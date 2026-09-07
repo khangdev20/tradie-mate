@@ -1,66 +1,100 @@
 import Image from "next/image";
+import { Icon, AppleLogo, GooglePlayLogo } from "@/components/icons";
+
+const TRUST_ITEMS = [
+  { icon: "dollar" as const, label: "GST auto-calculated" },
+  { icon: "check-circle" as const, label: "ABN verified" },
+  { icon: "sync" as const, label: "Xero integrated" },
+  { icon: "wifi-off" as const, label: "Works offline" },
+];
 
 export default function Hero() {
   return (
-    <section className="pt-32 pb-16 px-margin-mobile md:px-margin-desktop bg-surface overflow-hidden">
-      <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-gutter-md items-center">
+    <section className="pt-32 pb-20 px-page-mobile md:px-page overflow-hidden">
+      <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
         <div>
-          <h1 className="font-headline-xl-mobile md:font-headline-xl text-headline-xl-mobile md:text-headline-xl text-on-surface mb-gutter-sm">
-            Know where to go. <br />
-            Know what to charge. <br />
-            <span className="text-primary">Get paid fast.</span>
+          <span className="badge b-c mb-6">
+            <span className="badge-icon">
+              <Icon name="check-circle" size={12} />
+            </span>
+            Built for the Australian working day
+          </span>
+          <h1 className="text-hero-mobile lg:text-hero text-ink mb-6">
+            Know where to go.
+            <br />
+            Know what to charge.
+            <br />
+            <span className="text-cta">Get paid fast.</span>
           </h1>
-          <p className="font-body text-body text-on-surface-variant mb-gutter-md max-w-md">
+          <p className="text-[17px] leading-relaxed text-ink-muted mb-8 max-w-md">
             Built for Australian tradies — plumbers, electricians, carpenters,
-            and more. Manage your business from your pocket.
+            and more. Quotes, invoices, tracking and paperwork handled, so you
+            can stay on the tools.
           </p>
-          <div className="flex flex-wrap gap-gutter-sm mb-gutter-md">
-            <button className="btn-primary px-8">Download Free</button>
-            <button className="btn-secondary px-8">See How It Works</button>
+          <div className="flex flex-wrap gap-3 mb-6">
+            <a href="#cta" className="btn btn-p btn-lg">
+              Download Free
+            </a>
+            <a href="#features" className="btn btn-o btn-lg">
+              See how it works
+            </a>
           </div>
-          <div className="flex gap-gutter-sm">
-            <div className="h-10 w-32 bg-on-background rounded flex items-center justify-center text-white text-[10px] font-bold uppercase tracking-wider border border-white/10">
-              App Store
-            </div>
-            <div className="h-10 w-32 bg-on-background rounded flex items-center justify-center text-white text-[10px] font-bold uppercase tracking-wider border border-white/10">
-              Google Play
-            </div>
+          <div id="download" className="flex flex-wrap gap-3">
+            <a
+              href="https://apps.apple.com/au"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="chip store-chip"
+            >
+              <AppleLogo size={20} />
+              <span>App Store</span>
+            </a>
+            <a
+              href="https://play.google.com/store"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="chip store-chip"
+            >
+              <GooglePlayLogo size={18} />
+              <span>Google Play</span>
+            </a>
           </div>
         </div>
-        <div className="relative">
-          <div className="tradie-card p-4 mx-auto max-w-xs md:max-w-md relative z-10">
+
+        <div className="relative mx-auto w-full max-w-[320px]">
+          <div className="card p-2 shadow-elevated">
             <Image
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuCyrNt_5ZbPuFr-gdu48eP5RJhrdtqrDRDFCC6R8-mB3aOQeCy4VIGcTYzZEoFiznGBjGSD6blJ2osETvt-IBfwXbPY-o70dk0gwLYQA3mP8DgZQIK_Ur7g7kygXaUvh6L6sID6epj4mzKj29SLmp5tnmS4s8ih21n9qKainDzjxWehqpsX2uCS93Mq2tbCNFxEqFvDDBK4KXVBoX9C55nCbSUhCsm-yvzOLYbmhaZQChqnOARQhqo62mCZMBnvwhQ9cHAzzOtm6gk"
               alt="Mobile app dashboard"
               width={500}
               height={800}
-              className="rounded-lg w-full object-cover"
+              className="w-full h-auto rounded-[10px]"
               priority
             />
           </div>
-          <div className="absolute -top-10 -right-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl -z-0"></div>
+
+          <span className="badge b-ok absolute -left-4 top-10 shadow-card">
+            <span className="badge-icon">
+              <Icon name="check" size={12} />
+            </span>
+            Paid · $450.00
+          </span>
+          <span className="badge b-c absolute -right-4 bottom-12 shadow-card">
+            <span className="badge-icon">
+              <Icon name="navigate" size={12} />
+            </span>
+            On the way · 12 min
+          </span>
         </div>
       </div>
-      {/* Trust Bar */}
-      <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-outline-variant flex flex-wrap justify-between gap-gutter-sm items-center opacity-70">
-        <span className="font-caption text-caption flex items-center gap-2">
-          <span className="material-symbols-outlined text-[16px]">
-            calculate
-          </span>{" "}
-          GST Auto-calculated
-        </span>
-        <span className="font-caption text-caption flex items-center gap-2">
-          <span className="material-symbols-outlined text-[16px]">verified</span>{" "}
-          ABN Verified
-        </span>
-        <span className="font-caption text-caption flex items-center gap-2">
-          <span className="material-symbols-outlined text-[16px]">sync</span> Xero
-          Integrated
-        </span>
-        <span className="font-caption text-caption flex items-center gap-2">
-          <span className="material-symbols-outlined text-[16px]">wifi_off</span>{" "}
-          Works Offline
-        </span>
+
+      <div className="max-w-6xl mx-auto mt-16 pt-6 border-t border-line flex flex-wrap justify-between gap-x-8 gap-y-3">
+        {TRUST_ITEMS.map((item) => (
+          <span key={item.label} className="flex items-center gap-2 text-cta">
+            <Icon name={item.icon} size={16} />
+            <span className="text-caption text-ink-muted">{item.label}</span>
+          </span>
+        ))}
       </div>
     </section>
   );

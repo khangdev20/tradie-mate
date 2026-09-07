@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { IconSprite } from "@/components/icons";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,7 +11,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "TradieMate | Know where to go. Get paid fast.",
-  description: "Built for Australian tradies — plumbers, electricians, carpenters, and more. Manage your business from your pocket.",
+  description:
+    "Built for Australian tradies — plumbers, electricians, carpenters, and more. Manage your business from your pocket.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#FAFAF8",
 };
 
 export default function RootLayout({
@@ -20,13 +26,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en-AU" className={`${inter.variable} antialiased`}>
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        />
-      </head>
-      <body className="text-on-surface bg-background">
+      <body className="bg-base text-ink">
+        <IconSprite />
         <Providers>{children}</Providers>
       </body>
     </html>

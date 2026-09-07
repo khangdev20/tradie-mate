@@ -1,91 +1,86 @@
+import { Icon } from "@/components/icons";
+
+const PLANS = [
+  {
+    name: "Free",
+    tagline: "Great for getting started.",
+    price: "$0",
+    popular: false,
+    features: [
+      "1 tradie account",
+      "10 jobs per month",
+      "5 invoices per month",
+      "Basic invoicing & GST",
+    ],
+    cta: "Start for Free",
+    ctaClass: "btn-o",
+  },
+  {
+    name: "Pro",
+    tagline: "Full power for growing businesses.",
+    price: "$29",
+    popular: true,
+    features: [
+      "Unlimited jobs & invoices",
+      "Xero sync",
+      "Live customer tracking",
+      "Tap-to-pay on site",
+      "Licence & document alerts",
+      "Priority support",
+    ],
+    cta: "Get Started Pro",
+    ctaClass: "btn-p",
+  },
+];
+
 export default function Pricing() {
   return (
-    <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface">
-      <div className="max-w-7xl mx-auto text-center mb-16">
-        <h2 className="font-headline-lg text-headline-lg">
-          Straightforward Pricing
-        </h2>
-        <p className="text-on-surface-variant">Choose the plan that fits your crew.</p>
-      </div>
-      <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-gutter-md">
-        <div className="tradie-card p-gutter-md flex flex-col">
-          <div className="mb-6">
-            <h3 className="font-headline-md text-headline-md">Free</h3>
-            <div className="text-4xl font-bold mt-2">
-              $0 <span className="text-caption font-normal">/mo</span>
-            </div>
-            <p className="text-caption text-on-surface-variant mt-2">
-              Great for getting started.
-            </p>
-          </div>
-          <ul className="space-y-4 mb-8 flex-1">
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
-                check
-              </span>{" "}
-              1 tradie account
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
-                check
-              </span>{" "}
-              10 jobs per month
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
-                check
-              </span>{" "}
-              Basic invoicing
-            </li>
-          </ul>
-          <button className="btn-secondary w-full">Start for Free</button>
+    <section id="pricing" className="py-20 md:py-24 px-page-mobile md:px-page bg-surface">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <span className="section-label mb-3">Pricing</span>
+          <h2 className="text-display text-ink mb-4">Straightforward pricing</h2>
+          <p className="text-[16px] leading-relaxed text-ink-muted">
+            Choose the plan that fits your crew. Prices in AUD, GST included.
+            No lock-in contracts.
+          </p>
         </div>
-        <div className="tradie-card p-gutter-md border-primary border-2 flex flex-col relative">
-          <div className="absolute -top-3 right-gutter-md bg-primary text-white text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest">
-            Most Popular
-          </div>
-          <div className="mb-6">
-            <h3 className="font-headline-md text-headline-md">Pro</h3>
-            <div className="text-4xl font-bold mt-2">
-              $29 <span className="text-caption font-normal">/mo</span>
+        <div className="max-w-3xl mx-auto grid md:grid-cols-2 gap-6 items-stretch">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.name}
+              className={`${plan.popular ? "card shadow-elevated border-line-strong" : "card-s"} relative flex flex-col p-8`}
+            >
+              {plan.popular && (
+                <span className="badge b-c absolute -top-3 left-1/2 -translate-x-1/2 shadow-card">
+                  Most popular
+                </span>
+              )}
+              <div className="mb-6">
+                <h3 className="text-card text-ink">{plan.name}</h3>
+                <div className="flex items-end gap-2 mt-3">
+                  <span className="text-[40px] font-semibold tracking-tight leading-none text-ink">
+                    {plan.price}
+                  </span>
+                  <span className="text-caption text-stone pb-1">/month</span>
+                </div>
+                <p className="text-caption text-ink-muted mt-2">{plan.tagline}</p>
+              </div>
+              <ul className="space-y-3 mb-8 flex-1">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-center gap-3 text-body text-ink">
+                    <span className="flex text-ok">
+                      <Icon name="check" size={16} />
+                    </span>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <a href="#cta" className={`btn ${plan.ctaClass} btn-block`}>
+                {plan.cta}
+              </a>
             </div>
-            <p className="text-caption text-on-surface-variant mt-2">
-              Full power for growing businesses.
-            </p>
-          </div>
-          <ul className="space-y-4 mb-8 flex-1">
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">
-                check
-              </span>{" "}
-              Unlimited jobs
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">
-                check
-              </span>{" "}
-              Xero sync
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">
-                check
-              </span>{" "}
-              Live customer tracking
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">
-                check
-              </span>{" "}
-              Licence & Doc mgmt
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">
-                check
-              </span>{" "}
-              Priority support
-            </li>
-          </ul>
-          <button className="btn-primary w-full">Get Started Pro</button>
+          ))}
         </div>
       </div>
     </section>
