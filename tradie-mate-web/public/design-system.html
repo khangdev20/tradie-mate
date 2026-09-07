@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradieMate Web — Design System v2.0 Visual Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════════════
+   TradieMate Web — Design System v2.0 · Visual spec
+   Tokens + component recipes duplicated verbatim from the web implementation
+   (tradie-mate-web/src/app/globals.css) so this page is fully standalone.
+   Design rules: max weight 600 · color-scheme: light · no blur glows.
+   ════════════════════════════════════════════════════════════════════════ */
+:root{
+  color-scheme: light;
+  --bg-base:#FAFAF8; --bg-surface:#EDECEA; --bg-elevated:#FFFFFF;
+  --border:#E8E6E0; --border-strong:#D4D1CB;
+  --text-primary:#1A1A1A; --text-muted:#605E58; --text-subtle:#686660;
+  --cta:#2E6B45; --cta-dark:#1F3D2B; --cta-light:#C0DD97; --cta-pale:#EAF3DE;
+  --success:#5B8E1F; --success-light:#C0DD97; --success-pale:#EAF3DE;
+  --warning:#B26F12; --warning-text:#8A5203; --warning-pale:#FAEEDA; --warning-light:#FAC775;
+  --danger:#D94140; --danger-pale:#FCEBEB; --danger-light:#F7C1C1;
+  --info:#2F7EC9; --info-pale:#E6F1FB; --info-light:#B5D4F4;
+  --stone:#5A5955; --stone-pale:#F1EFE8; --stone-light:#D3D1C7;
+  --star:#FACC15;
+  --sp1:4px; --sp2:8px; --sp3:12px; --sp4:16px; --sp5:20px; --sp6:24px; --sp8:32px; --sp10:40px; --sp12:48px; --sp16:64px;
+  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-pill:999px; --r-full:9999px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;
+  --mono:'SF Mono','Fira Code','Roboto Mono',monospace;
+  --duration-fast:120ms; --duration-base:200ms; --duration-slow:300ms;
+  --ease-standard:cubic-bezier(.2,0,0,1);
+  --shadow-hairline:0 0 0 1px rgba(0,0,0,.06);
+  --shadow-card:0 1px 3px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.025);
+  --shadow-elevated:0 2px 6px rgba(0,0,0,.03),0 10px 24px -4px rgba(0,0,0,.06);
+  --shadow-float:0 8px 30px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.04);
+}
+[data-theme="dark-preview-only"]{
+  --bg-base:#141514; --bg-surface:#1E201E; --bg-elevated:#262926;
+  --border:#323632; --border-strong:#454B45;
+  --text-primary:#F5F5F2; --text-muted:#A8A69E; --text-subtle:#8A8880;
+  --cta-pale:#1A3324; --success-pale:#1A3324; --warning-pale:#36260F;
+  --danger-pale:#361414; --info-pale:#12283D; --stone-pale:#282725;
+}
+@layer components{
+  button,.btn,.chip,.li,.icon-btn{transition:transform var(--duration-fast) var(--ease-standard),background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard),box-shadow var(--duration-fast) var(--ease-standard)}
+  button:active,.btn:active,.chip:active,.li:active{transform:scale(.975)}
+  .btn:disabled,.chip:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp2);min-height:var(--touch,44px);padding:0 var(--sp5);border-radius:var(--r-sm);border:none;font-family:var(--font);font-size:13.5px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none;--touch:44px}
+  .btn-p{background:var(--cta);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 6px rgba(46,107,69,.25)} .btn-p:hover{background:var(--cta-dark)}
+  .btn-s{background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border)} .btn-s:hover{background:var(--border)}
+  .btn-o{background:transparent;color:var(--cta);border:1px solid var(--cta)} .btn-o:hover{background:var(--cta-pale)}
+  .btn-g{background:transparent;color:var(--stone);border:1px solid var(--border)} .btn-g:hover{color:var(--text-primary);background:var(--bg-surface)}
+  .btn-d{background:var(--danger);color:#fff} .btn-d:hover{background:#bf3433}
+  .btn-sm{min-height:44px;padding:0 var(--sp4);font-size:12.5px;border-radius:8px}
+  .btn-lg{min-height:52px;padding:0 var(--sp8);font-size:15px}
+  .btn-block{width:100%}
+  .btn-white{background:#fff;color:var(--cta-dark);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 8px rgba(0,0,0,.18)} .btn-white:hover{background:var(--cta-light)}
+  .btn-ow{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)} .btn-ow:hover{background:rgba(255,255,255,.12)}
+  .card{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp5);box-shadow:var(--shadow-card)}
+  .card-s{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp5)}
+  .card-accent{border-left:4px solid var(--cta)}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--r-pill);font-size:11px;font-weight:500;line-height:1.4;white-space:nowrap}
+  .badge-icon{display:inline-flex;font-size:12px;line-height:0}
+  .b-ok{background:var(--success-pale);color:var(--success)} .b-w{background:var(--warning-pale);color:var(--warning-text)}
+  .b-d{background:var(--danger-pale);color:var(--danger)} .b-i{background:var(--info-pale);color:var(--info)}
+  .b-n{background:var(--stone-pale);color:var(--stone)} .b-c{background:var(--cta-pale);color:var(--cta)}
+  .xero-badge{background:#E6F4FA;color:#137B9C;border:1px solid #B8E4F2;display:inline-flex;gap:4px;padding:4px 10px;border-radius:var(--r-pill);font-size:11px;font-weight:500}
+  .chip{display:inline-flex;align-items:center;gap:var(--sp2);padding:10px 16px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--bg-elevated);font-family:var(--font);font-size:13px;color:var(--text-primary);min-height:44px;cursor:pointer}
+  .chip:hover{border-color:var(--cta-light);background:var(--cta-pale)} .chip.on{background:var(--cta);border-color:var(--cta);color:#fff}
+  .fl{display:block;font-size:12px;font-weight:500;color:var(--text-primary);margin-bottom:6px}
+  .fh{font-size:11px;color:var(--stone);margin-top:6px}
+  .input{width:100%;min-height:44px;padding:0 var(--sp4);border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--bg-elevated);font-family:var(--font);font-size:14px;color:var(--text-primary);outline:none}
+  .input:focus{border-color:var(--cta);box-shadow:0 0 0 3px var(--cta-pale)} .input::placeholder{color:var(--text-subtle)}
+  .input-ok{border-color:var(--success)} .input-ok:focus{border-color:var(--success);box-shadow:0 0 0 3px var(--success-pale)}
+  .input-err{border-color:var(--danger)} .input-err:focus{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-pale)}
+  .ferr{font-size:11px;color:var(--danger);margin-top:6px}
+  .li{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp4);background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-card);cursor:pointer}
+  .li:hover{background:var(--bg-surface)}
+  .liico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:var(--r-sm);background:var(--cta-pale);color:var(--cta)}
+  .lit{font-size:14px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lis{font-size:12px;color:var(--stone)}
+  .lia{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary);white-space:nowrap}
+  .tm-empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 20px;background:var(--bg-elevated);border:1px dashed var(--border-strong);border-radius:var(--r-lg)}
+  .tm-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:var(--r-full);background:var(--bg-surface);color:var(--stone);margin-bottom:12px}
+  .tm-empty-title{font-size:15px;font-weight:600;color:var(--text-primary)}
+  .tm-empty-desc{font-size:12.5px;color:var(--stone);max-width:280px;margin:4px auto 0;line-height:1.5}
+  .tm-empty-action{margin-top:16px}
+  .tm-skeleton{background:linear-gradient(90deg,var(--bg-surface) 25%,var(--border) 50%,var(--bg-surface) 75%);background-size:200% 100%;animation:tm-shimmer 1.6s infinite;border-radius:var(--r-sm)}
+  @keyframes tm-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .av{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--r-full);background:var(--cta-pale);color:var(--cta);font-size:13.5px;font-weight:600}
+  .av-lg{width:56px;height:56px;font-size:18px} .av-sm{width:32px;height:32px;font-size:11px}
+  .sec-title{font-size:22px;font-weight:600;letter-spacing:-.4px;color:var(--text-primary)}
+  .section-label{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--stone)}
+  .sv{font-size:22px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .sl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--stone)}
+  .map-panel{position:relative;overflow:hidden;border-radius:var(--r-md);border:1px solid var(--border);background:var(--bg-surface);box-shadow:var(--shadow-card)}
+  .tm-table{width:100%;border-collapse:collapse}
+  .tm-table th{font-size:11.5px;font-weight:600;color:var(--stone);text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);background:var(--bg-base)}
+  .tm-table td{padding:12px 10px;border-bottom:1px solid var(--border);font-size:14px}
+  .stars{display:inline-flex;gap:2px;color:var(--star)}
+}
+
+/* ——— gallery (documentation) chrome ——— */
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--bg-base);color:var(--text-primary);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;font-feature-settings:"cv02","cv03","cv04","cv11","tnum"}
+.doc-header{padding:56px 24px 40px;border-bottom:1px solid var(--border);background:var(--bg-elevated)}
+.doc-wrap{max-width:1080px;margin:0 auto}
+.doc-title{font-size:34px;font-weight:600;letter-spacing:-1px;margin:8px 0 0;line-height:1.1}
+.doc-sub{color:var(--text-muted);max-width:680px;margin-top:12px}
+.doc-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.doc-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg-elevated) 88%,transparent);border-bottom:1px solid var(--border);padding:10px 0}
+.doc-nav ul{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:0;padding:0}
+.doc-nav a{color:var(--stone);text-decoration:none;font-size:12px;font-weight:500;transition:color var(--duration-fast)}
+.doc-nav a:hover{color:var(--cta)}
+.doc-body{padding:40px 24px 80px}
+.doc-section{margin:0 0 56px}
+.doc-h2{font-size:22px;font-weight:600;letter-spacing:-.4px;margin:0 0 4px;scroll-margin-top:60px}
+.doc-h2 .h2-idx{color:var(--cta);font-variant-numeric:tabular-nums}
+.doc-lead{color:var(--text-muted);margin:0 0 20px;font-size:13px}
+.doc-panel{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;margin-top:20px}
+.doc-rule{background:var(--warning-pale);border:1px solid var(--warning-light);color:var(--warning-text);border-radius:var(--r-sm);padding:10px 14px;font-size:12.5px;margin-top:16px}
+.doc-note{background:var(--info-pale);border:1px solid var(--info-light);color:var(--info);border-radius:var(--r-sm);padding:10px 14px;font-size:12.5px;margin-top:16px}
+code{font-family:var(--mono);font-size:11px;background:var(--bg-surface);border-radius:5px;padding:1px 5px;color:var(--text-primary)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.sw{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.sw-b{height:60px;border-bottom:1px solid var(--border)}
+.sw-m{padding:10px 12px}
+.sw-name{font-size:11.5px;font-weight:600;display:block}
+.sw-var{font-family:var(--mono);font-size:10px;color:var(--stone);display:block;margin-top:2px}
+.sw-hex{font-family:var(--mono);font-size:10px;color:var(--stone);display:block}
+.sw-use{font-size:10.5px;color:var(--text-subtle);display:block;margin-top:4px}
+.demo-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:14px}
+.demo-row + .demo-row{margin-top:8px}
+.demo-cap{font-family:var(--mono);font-size:10px;color:var(--stone);display:block;margin-top:6px}
+.type-row{display:flex;align-items:baseline;gap:20px;padding:12px 0;border-bottom:1px solid var(--border)}
+.type-row:last-child{border-bottom:none}
+.type-sample{flex:1;min-width:0}
+.type-meta{width:190px;flex:none;font-family:var(--mono);font-size:10.5px;color:var(--stone);text-align:right}
+.sp-bar{display:flex;align-items:center;gap:12px;padding:6px 0}
+.sp-bar i{display:block;height:24px;background:var(--cta);border-radius:4px}
+.sp-bar span{font-family:var(--mono);font-size:11px;color:var(--stone)}
+.rad-row{display:flex;flex-wrap:wrap;gap:22px}
+.rad-demo{width:88px;height:88px;background:var(--cta-pale);display:flex;align-items:center;justify-content:center;color:var(--cta);font-family:var(--mono);font-size:11px}
+.elev-row{display:flex;flex-wrap:wrap;gap:18px}
+.elev-card{width:220px;background:var(--bg-elevated);border-radius:var(--r-md);padding:18px;font-size:12.5px}
+.elev-card b{display:block;margin-bottom:6px;font-weight:600}
+.elev-card small{color:var(--stone);font-family:var(--mono);font-size:10px;display:block;margin-top:6px}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--stone)}
+.ic:hover{color:var(--cta);border-color:var(--cta-light);background:var(--cta-pale)}
+.ic small{font-family:var(--mono);font-size:9.5px;color:var(--text-subtle)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.darkband{background:var(--cta-dark);border-radius:var(--r-lg);padding:28px;color:#fff;margin-top:18px}
+.av-demo{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dark-preview-panel{background:var(--bg-base);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;margin-top:18px}
+.doc-footer{padding:28px 24px;border-top:1px solid var(--border);color:var(--stone);font-size:12px;background:var(--bg-surface)}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z"/></symbol>
+<symbol id="i-lightning" viewBox="0 0 24 24"><path d="M11 15H6L13 1V9H18L11 23V15Z"/></symbol>
+<symbol id="i-hammer" viewBox="0 0 24 24"><path d="M2 19.63L13.43 8.2L12.72 7.5L14.14 6.07L12 3.89C13.2 2.7 15.09 2.7 16.27 3.89L19.87 7.5L18.45 8.91H21.29L22 9.62L18.45 13.21L17.74 12.5V9.62L16.27 11.04L15.56 10.33L4.13 21.76L2 19.63Z"/></symbol>
+<symbol id="i-hardhat" viewBox="0 0 24 24"><path d="M12,15C7.58,15 4,16.79 4,19V21H20V19C20,16.79 16.42,15 12,15M8,9A4,4 0 0,0 12,13A4,4 0 0,0 16,9M11.5,2C11.2,2 11,2.21 11,2.5V5.5H10V3C10,3 7.75,3.86 7.75,6.75C7.75,6.75 7,6.89 7,8H17C16.95,6.89 16.25,6.75 16.25,6.75C16.25,3.86 14,3 14,3V5.5H13V2.5C13,2.21 12.81,2 12.5,2H11.5Z"/></symbol>
+<symbol id="i-marker" viewBox="0 0 24 24"><path d="M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z"/></symbol>
+<symbol id="i-navigate" viewBox="0 0 24 24"><path d="M12,2L4.5,20.29L5.21,21L12,18L18.79,21L19.5,20.29L12,2Z"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.62,10.79C8.06,13.62 10.38,15.94 13.21,17.38L15.41,15.18C15.69,14.9 16.08,14.82 16.43,14.93C17.55,15.3 18.75,15.5 20,15.5A1,1 0 0,1 21,16.5V20A1,1 0 0,1 20,21A17,17 0 0,1 3,4A1,1 0 0,1 4,3H7.5A1,1 0 0,1 8.5,4C8.5,5.25 8.7,6.45 9.07,7.57C9.18,7.92 9.1,8.31 8.82,8.59L6.62,10.79Z"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M20,2H4A2,2 0 0,0 2,4V22L6,18H20A2,2 0 0,0 22,16V4A2,2 0 0,0 20,2M6,9H18V11H6M14,14H6V12H14M18,8H6V6H18"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M13,9H18.5L13,3.5V9M6,2H14L20,8V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V4C4,2.89 4.89,2 6,2M15,18V16H6V18H15M18,14V12H6V14H18Z"/></symbol>
+<symbol id="i-dollar" viewBox="0 0 24 24"><path d="M7,15H9C9,16.08 10.37,17 12,17C13.63,17 15,16.08 15,15C15,13.9 13.96,13.5 11.76,12.97C9.64,12.44 7,11.78 7,9C7,7.21 8.47,5.69 10.5,5.18V3H13.5V5.18C15.53,5.69 17,7.21 17,9H15C15,7.92 13.63,7 12,7C10.37,7 9,7.92 9,9C9,10.1 10.04,10.5 12.24,11.03C14.36,11.56 17,12.22 17,15C17,16.79 15.53,18.31 13.5,18.82V21H10.5V18.82C8.47,18.31 7,16.79 7,15Z"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/></symbol>
+<symbol id="i-close-circle" viewBox="0 0 24 24"><path d="M12,2C17.53,2 22,6.47 22,12C22,17.53 17.53,22 12,22C6.47,22 2,17.53 2,12C2,6.47 6.47,2 12,2M15.59,7L12,10.59L8.41,7L7,8.41L10.59,12L7,15.59L8.41,17L12,13.41L15.59,17L17,15.59L13.41,12L17,8.41L15.59,7Z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M13,9H11V7H13M13,17H11V11H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.75,15C10.5,15.07 9.34,15.5 8.4,16.2L12,21L14.46,17.73L17.74,21L19,19.72M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4,6H6V18H4V6M7,6H8V18H7V6M9,6H12V18H9V6M13,6H14V18H13V6M16,6H18V18H16V6M19,6H20V18H19V6M2,4V8H0V4A2,2 0 0,1 2,2H6V4H2M22,2A2,2 0 0,1 24,4V8H22V4H18V2H22M2,16V20H6V22H2A2,2 0 0,1 0,20V16H2M22,20V16H24V20A2,2 0 0,1 22,22H18V20H22Z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"/></symbol>
+<symbol id="i-account" viewBox="0 0 24 24"><path d="M12,19.2C9.5,19.2 7.29,17.92 6,16C6.03,14 10,12.9 12,12.9C14,12.9 17.97,14 18,16C16.71,17.92 14.5,19.2 12,19.2M12,5A3,3 0 0,1 15,8A3,3 0 0,1 12,11A3,3 0 0,1 9,8A3,3 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4C2.89,21 2,20.1 2,19V8C2,6.89 2.89,6 4,6H8V4C8,2.89 8.89,2 10,2M14,6V4H10V6H14Z"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M3 22L4.5 20.5L6 22L7.5 20.5L9 22L10.5 20.5L12 22L13.5 20.5L15 22L16.5 20.5L18 22L19.5 20.5L21 22V2L19.5 3.5L18 2L16.5 3.5L15 2L13.5 3.5L12 2L10.5 3.5L9 2L7.5 3.5L6 2L4.5 3.5L3 2"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M18,18.5A1.5,1.5 0 0,1 16.5,17A1.5,1.5 0 0,1 18,15.5A1.5,1.5 0 0,1 19.5,17A1.5,1.5 0 0,1 18,18.5M19.5,9.5L21.46,12H17V9.5M6,18.5A1.5,1.5 0 0,1 4.5,17A1.5,1.5 0 0,1 6,15.5A1.5,1.5 0 0,1 7.5,17A1.5,1.5 0 0,1 6,18.5M20,8H17V4H3C1.89,4 1,4.89 1,6V17H3A3,3 0 0,0 6,20A3,3 0 0,0 9,17H15A3,3 0 0,0 18,20A3,3 0 0,0 21,17H23V12L20,8Z"/></symbol>
+<symbol id="i-water" viewBox="0 0 24 24"><path d="M19,14.5C19,14.5 21,16.67 21,18A2,2 0 0,1 19,20A2,2 0 0,1 17,18C17,16.67 19,14.5 19,14.5M5,18V9A2,2 0 0,1 3,7A2,2 0 0,1 5,5V4A2,2 0 0,1 7,2H9A2,2 0 0,1 11,4V5H19A2,2 0 0,1 21,7V9L21,11A1,1 0 0,1 22,12A1,1 0 0,1 21,13H17A1,1 0 0,1 16,12A1,1 0 0,1 17,11V9H11V18H12A2,2 0 0,1 14,20V22H2V20A2,2 0 0,1 4,18H5Z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M12,18A6,6 0 0,1 6,12C6,11 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15V18M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4Z"/></symbol>
+<symbol id="i-signature" viewBox="0 0 24 24"><path d="M2.4,17.4L9.6,10.2L13.8,14.4L6.6,21.6L2.4,17.4M16.5,7.5L14.7,5.7C14.3,5.3 13.7,5.3 13.3,5.7L10.8,8.2L15,12.4L17.5,9.9C17.9,9.5 17.9,8.9 17.5,8.5L16.5,7.5M2,22L4,21.5L2.5,20L2,22Z"/></symbol>
+<symbol id="i-camera-plus" viewBox="0 0 24 24"><path d="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M11,10V11H10V13H11V14H13V13H14V11H13V10H11Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></symbol>
+<symbol id="i-cellphone" viewBox="0 0 24 24"><path d="M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z"/></symbol>
+<symbol id="i-xero" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/></symbol>
+</svg>
+
+<header class="doc-header">
+  <div class="doc-wrap">
+    <span class="badge b-c"><span class="badge-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-wrench"/></svg></span>TradieMate · Design System v2.0</span>
+    <h1 class="doc-title">Web Design System — Visual Spec</h1>
+    <p class="doc-sub">Implementation reference for the web app: marketing site + public pages. Values are transcribed verbatim from <code>TradieMate_Design_System.html</code> and mirror <code>tradie-mate-web/src/app/globals.css</code>, <code>packages/ui/src/tokens.ts</code> and <code>src/components/icons</code>.</p>
+    <div class="doc-meta">
+      <span class="badge b-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check"/></svg>WCAG AA text contrast</span>
+      <span class="badge b-n">Max weight 600</span>
+      <span class="badge b-n">color-scheme: light</span>
+      <span class="badge b-i">Inter 400 · 500 · 600</span>
+      <span class="badge b-n">MCI outline icons · inline SVG</span>
+    </div>
+  </div>
+</header>
+
+<nav class="doc-nav"><div class="doc-wrap">
+  <ul>
+    <li><a href="#colors">Colors</a></li>
+    <li><a href="#type">Typography</a></li>
+    <li><a href="#space">Spacing · Radii · Elevation</a></li>
+    <li><a href="#icons">Icons</a></li>
+    <li><a href="#buttons">Buttons</a></li>
+    <li><a href="#badges">Badges &amp; Chips</a></li>
+    <li><a href="#cards">Cards</a></li>
+    <li><a href="#forms">Forms</a></li>
+    <li><a href="#lists">Lists · Avatars</a></li>
+    <li><a href="#feedback">Feedback states</a></li>
+    <li><a href="#data">Data display</a></li>
+    <li><a href="#dark">Dark preview</a></li>
+  </ul>
+</div></nav>
+
+<div class="doc-body"><div class="doc-wrap">
+
+<!-- ═══════════ 1 · COLORS ═══════════ -->
+<section class="doc-section" id="colors">
+  <h2 class="doc-h2"><span class="h2-idx">01</span> · Colors</h2>
+  <p class="doc-lead">Light mode only — locked for Australian field sunlight. Dark tokens exist for preview only (see §12). Tailwind utilities are generated from the same values (<code>bg-base</code>, <code>text-ink</code>, <code>border-line</code>, <code>text-cta</code>, …).</p>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Canvas · Surfaces · Borders</div>
+    <div class="swatches">
+      <div class="sw"><div class="sw-b" style="background:var(--bg-base);border:1px solid var(--border)"></div><div class="sw-m"><span class="sw-name">Base</span><span class="sw-var">--bg-base</span><span class="sw-hex">#FAFAF8</span><span class="sw-use">Page canvas — warm, sunlight readable</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--bg-surface)"></div><div class="sw-m"><span class="sw-name">Surface</span><span class="sw-var">--bg-surface</span><span class="sw-hex">#EDECEA</span><span class="sw-use">Flat/surface cards, pressed rows</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--bg-elevated);border:1px solid var(--border)"></div><div class="sw-m"><span class="sw-name">Elevated</span><span class="sw-var">--bg-elevated</span><span class="sw-hex">#FFFFFF</span><span class="sw-use">Cards, inputs, sheets</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--border)"></div><div class="sw-m"><span class="sw-name">Border</span><span class="sw-var">--border</span><span class="sw-hex">#E8E6E0</span><span class="sw-use">Hairlines, card outlines</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--border-strong)"></div><div class="sw-m"><span class="sw-name">Border strong</span><span class="sw-var">--border-strong</span><span class="sw-hex">#D4D1CB</span><span class="sw-use">Input edges, dashed empty state</span></div></div>
+    </div>
+  </div>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Text (WCAG AA ≥ 4.5:1)</div>
+    <div class="swatches">
+      <div class="sw"><div class="sw-b" style="background:var(--text-primary)"></div><div class="sw-m"><span class="sw-name">Primary</span><span class="sw-var">--text-primary</span><span class="sw-hex">#1A1A1A</span><span class="sw-use">Headings &amp; body — 16.5:1</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--text-muted)"></div><div class="sw-m"><span class="sw-name">Muted</span><span class="sw-var">--text-muted</span><span class="sw-hex">#605E58</span><span class="sw-use">Secondary copy — 5.8:1</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--text-subtle)"></div><div class="sw-m"><span class="sw-name">Subtle</span><span class="sw-var">--text-subtle</span><span class="sw-hex">#686660</span><span class="sw-use">Placeholders — 4.8:1</span></div></div>
+    </div>
+  </div>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Primary action — forest green</div>
+    <div class="swatches">
+      <div class="sw"><div class="sw-b" style="background:var(--cta)"></div><div class="sw-m"><span class="sw-name">CTA</span><span class="sw-var">--cta</span><span class="sw-hex">#2E6B45</span><span class="sw-use">Primary buttons, links, accents</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--cta-dark)"></div><div class="sw-m"><span class="sw-name">CTA dark</span><span class="sw-var">--cta-dark</span><span class="sw-hex">#1F3D2B</span><span class="sw-use">Hover, dark CTA band</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--cta-light)"></div><div class="sw-m"><span class="sw-name">CTA light</span><span class="sw-var">--cta-light</span><span class="sw-hex">#C0DD97</span><span class="sw-use">Chip hover border</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--cta-pale)"></div><div class="sw-m"><span class="sw-name">CTA pale</span><span class="sw-var">--cta-pale</span><span class="sw-hex">#EAF3DE</span><span class="sw-use">Badge/icon-tile tints, focus ring</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:#fff;border:1px solid var(--border)"></div><div class="sw-m"><span class="sw-name">On CTA</span><span class="sw-var">#fff</span><span class="sw-hex">#FFFFFF</span><span class="sw-use">Text/icon on solid buttons</span></div></div>
+    </div>
+  </div>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Semantic palettes (strong · light · pale)</div>
+    <div class="swatches">
+      <div class="sw"><div class="sw-b" style="background:var(--success)"></div><div class="sw-m"><span class="sw-name">Success</span><span class="sw-var">--success</span><span class="sw-hex">#5B8E1F</span><span class="sw-use">Paid, verified, complete</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--success-pale)"></div><div class="sw-m"><span class="sw-name">Success pale</span><span class="sw-var">--success-pale</span><span class="sw-hex">#EAF3DE</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--warning)"></div><div class="sw-m"><span class="sw-name">Warning</span><span class="sw-var">--warning</span><span class="sw-hex">#B26F12</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--warning-text)"></div><div class="sw-m"><span class="sw-name">Warning text</span><span class="sw-var">--warning-text</span><span class="sw-hex">#8A5203</span><span class="sw-use">High-contrast on pale</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--warning-pale)"></div><div class="sw-m"><span class="sw-name">Warning pale</span><span class="sw-var">--warning-pale</span><span class="sw-hex">#FAEEDA</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--danger)"></div><div class="sw-m"><span class="sw-name">Danger</span><span class="sw-var">--danger</span><span class="sw-hex">#D94140</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--danger-pale)"></div><div class="sw-m"><span class="sw-name">Danger pale</span><span class="sw-var">--danger-pale</span><span class="sw-hex">#FCEBEB</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--info)"></div><div class="sw-m"><span class="sw-name">Info</span><span class="sw-var">--info</span><span class="sw-hex">#2F7EC9</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--info-pale)"></div><div class="sw-m"><span class="sw-name">Info pale</span><span class="sw-var">--info-pale</span><span class="sw-hex">#E6F1FB</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--stone)"></div><div class="sw-m"><span class="sw-name">Stone</span><span class="sw-var">--stone</span><span class="sw-hex">#5A5955</span><span class="sw-use">Neutral text, captions</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--stone-pale)"></div><div class="sw-m"><span class="sw-name">Stone pale</span><span class="sw-var">--stone-pale</span><span class="sw-hex">#F1EFE8</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--stone-light)"></div><div class="sw-m"><span class="sw-name">Stone light</span><span class="sw-var">--stone-light</span><span class="sw-hex">#D3D1C7</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--star)"></div><div class="sw-m"><span class="sw-name">Star</span><span class="sw-var">--star</span><span class="sw-hex">#FACC15</span><span class="sw-use">Ratings (brand literal → token)</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 2 · TYPOGRAPHY ═══════════ -->
+<section class="doc-section" id="type">
+  <h2 class="doc-h2"><span class="h2-idx">02</span> · Typography</h2>
+  <p class="doc-lead">Inter 400/500/600 only. <strong style="color:var(--danger)">Never weight 700.</strong> Text colours default to <code>--text-primary</code>; captions/labels use <code>--stone</code>. <code>tnum</code> + Inter cv features are on for all body text.</p>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:8px">Marketing display scale (landing only — hero / section titles)</div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:48px;font-weight:600;line-height:1.05;letter-spacing:-1.5px">Hero — 48 · landing H1</div></div><div class="type-meta">48px / 600 / -1.5px</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:32px;font-weight:600;line-height:1.15;letter-spacing:-.8px">Section title — 32 · landing H2</div></div><div class="type-meta">32px / 600 / -0.8px</div></div>
+  </div>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:8px">Product scale (screens, cards, pages)</div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.6px">Headline — 28 · page H1</div></div><div class="type-meta">28px / 600 / -0.6px</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.4px">Title — 22 · panel &amp; list titles</div></div><div class="type-meta">22px / 600 / -0.4px</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-.3px">Card title — 18</div></div><div class="type-meta">18px / 600 / -0.3px</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:15px;font-weight:500">List item title — 15</div></div><div class="type-meta">15px / 500</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:14px;line-height:1.6">Body — 14. The quick brown tradie gets paid before lunch. Descriptions, notes, invoice items use 14px with 1.6 line height and tabular numerals enabled.</div></div><div class="type-meta">14px / 400 / 1.6</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:12px;color:var(--stone)">Caption — 12 · timestamps, metadata</div></div><div class="type-meta">12px / 400 · stone</div></div>
+    <div class="type-row"><div class="type-sample"><div class="sl">Section label · uppercase · 10px</div></div><div class="type-meta">10px / 600 / +0.08em caps</div></div>
+    <div class="type-row"><div class="type-sample"><div style="font-size:13.5px;font-weight:500">Button label — 13.5</div></div><div class="type-meta">13.5px / 500</div></div>
+    <div class="type-row"><div class="type-sample"><span class="badge b-ok">Badge label — 11</span></div><div class="type-meta">11px / 500</div></div>
+  </div>
+  <div class="doc-rule">✕ Never use font weight 700 (Bold) — maximum weight is 600 (Semi-bold).</div>
+</section>
+
+<!-- ═══════════ 3 · SPACING / RADII / ELEVATION ═══════════ -->
+<section class="doc-section" id="space">
+  <h2 class="doc-h2"><span class="h2-idx">03</span> · Spacing · Radii · Elevation</h2>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Spacing — 4px base unit</div>
+    <div class="sp-bar"><i style="width:4px"></i><span>--sp1 · 4px</span></div>
+    <div class="sp-bar"><i style="width:8px"></i><span>--sp2 · 8px</span></div>
+    <div class="sp-bar"><i style="width:12px"></i><span>--sp3 · 12px</span></div>
+    <div class="sp-bar"><i style="width:16px"></i><span>--sp4 · 16px</span></div>
+    <div class="sp-bar"><i style="width:20px"></i><span>--sp5 · 20px · card padding</span></div>
+    <div class="sp-bar"><i style="width:24px"></i><span>--sp6 · 24px</span></div>
+    <div class="sp-bar"><i style="width:32px"></i><span>--sp8 · 32px</span></div>
+    <div class="sp-bar"><i style="width:40px"></i><span>--sp10 · 40px</span></div>
+    <div class="sp-bar"><i style="width:48px"></i><span>--sp12 · 48px</span></div>
+    <div class="sp-bar"><i style="width:64px"></i><span>--sp16 · 64px</span></div>
+  </div>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Radii — squircle scale</div>
+    <div class="rad-row">
+      <div><div class="rad-demo" style="border-radius:var(--r-xs)">xs</div><span class="demo-cap">--r-xs · 6</span></div>
+      <div><div class="rad-demo" style="border-radius:var(--r-sm)">sm</div><span class="demo-cap">--r-sm · 10 · buttons</span></div>
+      <div><div class="rad-demo" style="border-radius:var(--r-md)">md</div><span class="demo-cap">--r-md · 14 · cards</span></div>
+      <div><div class="rad-demo" style="border-radius:var(--r-lg)">lg</div><span class="demo-cap">--r-lg · 18</span></div>
+      <div><div class="rad-demo" style="border-radius:var(--r-xl)">xl</div><span class="demo-cap">--r-xl · 24</span></div>
+      <div><div class="rad-demo" style="border-radius:var(--r-pill)">pill</div><span class="demo-cap">--r-pill · 999</span></div>
+    </div>
+  </div>
+
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Elevation — micro-depth only · no colored blur glow</div>
+    <div class="elev-row">
+      <div class="elev-card" style="box-shadow:var(--shadow-hairline)"><b>Hairline</b>focus ring substitute for outlined rows<small>0 0 0 1px rgba(0,0,0,.06)</small></div>
+      <div class="elev-card" style="box-shadow:var(--shadow-card)"><b>Card</b>default cards &amp; list rows<small>0 1px 3px / 0 4px 12px</small></div>
+      <div class="elev-card" style="box-shadow:var(--shadow-elevated)"><b>Elevated</b>promoted cards, floating status pills<small>0 2px 6px / 0 10px 24px</small></div>
+      <div class="elev-card" style="box-shadow:var(--shadow-float)"><b>Float</b>menus, sheets, toasts<small>0 8px 30px / 0 2px 8px</small></div>
+    </div>
+    <div class="doc-note">Interaction min-heights: <code>--touch</code> 44px (all controls) · field actions 48px. Press feedback: <code>scale(0.975)</code> with 120ms ease-standard.</div>
+  </div>
+</section>
+
+<!-- ═══════════ 4 · ICONS ═══════════ -->
+<section class="doc-section" id="icons">
+  <h2 class="doc-h2"><span class="h2-idx">04</span> · Icons</h2>
+  <p class="doc-lead">MaterialCommunityIcons — outline system, delivered as an inline SVG sprite (36 glyphs, fill-based, tinted via <code>currentColor</code>). Render once and reference with <code>&lt;use href="#i-name"/&gt;</code>.</p>
+  <div class="doc-panel">
+    <div class="icon-grid">
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-wrench"/></svg><small>wrench</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-lightning"/></svg><small>lightning</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-hammer"/></svg><small>hammer</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-hardhat"/></svg><small>hardhat</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-marker"/></svg><small>marker</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-navigate"/></svg><small>navigate</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-phone"/></svg><small>phone</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-message"/></svg><small>message</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-bell"/></svg><small>bell</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-file"/></svg><small>file</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-dollar"/></svg><small>dollar</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check-circle"/></svg><small>check-circle</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-alert"/></svg><small>alert</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-close-circle"/></svg><small>close-circle</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-info"/></svg><small>info</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-wifi-off"/></svg><small>wifi-off</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-wifi"/></svg><small>wifi</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-plus"/></svg><small>plus</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-camera"/></svg><small>camera</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-scan"/></svg><small>scan</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-star"/></svg><small>star</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-account"/></svg><small>account</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-calendar"/></svg><small>calendar</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-home"/></svg><small>home</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-briefcase"/></svg><small>briefcase</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-receipt"/></svg><small>receipt</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-truck"/></svg><small>truck</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-water"/></svg><small>water</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-menu"/></svg><small>menu</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-close"/></svg><small>close</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-sync"/></svg><small>sync</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-signature"/></svg><small>signature</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-camera-plus"/></svg><small>camera-plus</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check"/></svg><small>check</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-cellphone"/></svg><small>cellphone</small></div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-xero"/></svg><small>xero</small></div>
+    </div>
+    <div class="demo-row">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check"/></svg><span class="demo-cap">12 · badge micro</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check-circle"/></svg><span class="demo-cap">16 · dense buttons</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><use href="#i-sync"/></svg><span class="demo-cap">18 · buttons</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#i-file"/></svg><span class="demo-cap">22 · list tiles</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-marker"/></svg><span class="demo-cap">24 · standalone</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 5 · BUTTONS ═══════════ -->
+<section class="doc-section" id="buttons">
+  <h2 class="doc-h2"><span class="h2-idx">05</span> · Buttons</h2>
+  <p class="doc-lead">Base <code>.btn</code>: inline-flex, gap 8, min-height 44px, padding 0 20px, radius 10, 13.5px/500. Hover + <code>scale(0.975)</code> press states come free.</p>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Variants</div>
+    <div class="demo-row"><button class="btn btn-p">Primary</button><button class="btn btn-s">Secondary</button><button class="btn btn-o">Outline</button><button class="btn btn-g">Ghost</button><button class="btn btn-d">Danger</button></div>
+    <div class="sl" style="margin:20px 0 12px">Sizes &amp; block</div>
+    <div class="demo-row"><button class="btn btn-p btn-sm">Small</button><button class="btn btn-p">Default</button><button class="btn btn-p btn-lg">Large</button></div>
+    <div class="demo-row" style="max-width:320px"><button class="btn btn-p btn-block">Block</button></div>
+    <div class="sl" style="margin:20px 0 12px">Disabled (deliberate addition — spec silent)</div>
+    <div class="demo-row"><button class="btn btn-p" disabled>Primary disabled</button><button class="btn btn-o" disabled>Outline disabled</button></div>
+    <div class="sl" style="margin:20px 0 12px">With icons</div>
+    <div class="demo-row">
+      <button class="btn btn-p"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check"/></svg>Done</button>
+      <button class="btn btn-o"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><use href="#i-sync"/></svg>Sync</button>
+    </div>
+  </div>
+  <div class="darkband">
+    <div class="sl" style="color:rgba(255,255,255,.7);margin-bottom:14px">On dark CTA band (bg cta-dark)</div>
+    <div class="demo-row"><button class="btn btn-white">Primary on dark</button><button class="btn btn-ow">Outline on dark</button></div>
+  </div>
+</section>
+
+<!-- ═══════════ 6 · BADGES & CHIPS ═══════════ -->
+<section class="doc-section" id="badges">
+  <h2 class="doc-h2"><span class="h2-idx">06</span> · Badges &amp; Chips</h2>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Badges — borderless pill · pale bg + strong text · 11px/500</div>
+    <div class="demo-row"><span class="badge b-ok">Success</span><span class="badge b-w">Warning</span><span class="badge b-d">Danger</span><span class="badge b-i">Info</span><span class="badge b-n">Neutral</span><span class="badge b-c">Brand</span></div>
+    <div class="demo-row">
+      <span class="badge b-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check"/></svg>Paid · $450</span>
+      <span class="badge b-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-check-circle"/></svg>Licence verified</span>
+      <span class="badge b-n"><span class="stars"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-star"/></svg></span>4.8 · 12 reviews</span>
+      <span class="badge b-w"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-alert"/></svg>Expires soon</span>
+      <span class="badge b-d"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-close-circle"/></svg>Overdue</span>
+    </div>
+    <div class="demo-row"><span class="xero-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><use href="#i-xero"/></svg>Connected to Xero</span><span class="demo-cap">Brand exception — literal sky trio #E6F4FA / #137B9C / #B8E4F2</span></div>
+  </div>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Chips — filter / selection (44px min, hover → cta-pale)</div>
+    <div class="demo-row"><button class="chip on">Plumbing</button><button class="chip">Electrical</button><button class="chip">Carpentry</button><button class="chip">HVAC</button></div>
+  </div>
+</section>
+
+<!-- ═══════════ 7 · CARDS ═══════════ -->
+<section class="doc-section" id="cards">
+  <h2 class="doc-h2"><span class="h2-idx">07</span> · Cards</h2>
+  <p class="doc-lead"><code>.card</code> = elevated white + shadow-card · <code>.card-s</code> = flat surface (no shadow) · <code>.card-accent</code> adds a 4px cta bar.</p>
+  <div class="doc-panel">
+    <div class="grid3">
+      <div class="card">
+        <div class="sl" style="margin-bottom:6px">Next job</div>
+        <div class="text" style="font-size:18px;font-weight:600;letter-spacing:-.3px">Fix leaking tap — Unit 4B</div>
+        <div class="text" style="color:var(--stone);font-size:13px;margin-top:6px">12 Seaview Rd, Manly NSW</div>
+        <div class="demo-row" style="margin-top:16px;margin-bottom:0"><button class="btn btn-p btn-sm">Navigate</button><span class="badge b-c">In 20 min</span></div>
+      </div>
+      <div class="card-s">
+        <div style="font-size:18px;font-weight:600;letter-spacing:-.3px">Surface card</div>
+        <p class="lis" style="margin:8px 0 0">Flat treatment for quiet content — stats, filters, app-store chips.</p>
+      </div>
+      <div class="card card-accent">
+        <div style="font-size:18px;font-weight:600;letter-spacing:-.3px">Accent card</div>
+        <p class="lis" style="margin:8px 0 0">4px cta bar marks the “next action” item.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 8 · FORMS ═══════════ -->
+<section class="doc-section" id="forms">
+  <h2 class="doc-h2"><span class="h2-idx">08</span> · Forms</h2>
+  <p class="doc-lead">Persistent labels (<code>.fl</code>) above fields · 44px fields · radius 10 · focus = cta border + 3px cta-pale ring.</p>
+  <div class="doc-panel">
+    <div class="grid2">
+      <div>
+        <label class="fl" for="demo-name">Full name</label>
+        <input class="input" id="demo-name" placeholder="e.g. Dave Plumber">
+        <p class="fh">Optional helper text.</p>
+      </div>
+      <div>
+        <label class="fl" for="demo-ok">Valid field</label>
+        <input class="input input-ok" id="demo-ok" value="dave@tradiemate.com">
+        <p class="fh" style="color:var(--success)">Looks good.</p>
+      </div>
+      <div>
+        <label class="fl" for="demo-err">ABN</label>
+        <input class="input input-err" id="demo-err" value="123 456 789">
+        <p class="ferr">This ABN is not registered to the GST register.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 9 · LISTS & AVATARS ═══════════ -->
+<section class="doc-section" id="lists">
+  <h2 class="doc-h2"><span class="h2-idx">09</span> · Lists &amp; Avatars</h2>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Row — .li (44px touch · hover → surface)</div>
+    <div class="li" style="max-width:520px;cursor:default">
+      <span class="liico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#i-wrench"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="lit">Replace hot water system</div>
+        <div class="lis">4 Casuarina St, Castle Hill · Today 2:00 pm</div>
+      </div>
+      <div style="text-align:right"><div class="lia">$1,240.00</div><div class="litm" style="font-size:11px;color:var(--stone)">Invoiced</div></div>
+    </div>
+    <div class="li" style="max-width:520px;cursor:default;margin-top:12px">
+      <span class="liico" style="background:var(--warning-pale);color:var(--warning-text)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#i-alert"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="lit">Insurance renewal — 7 days</div>
+        <div class="lis">Public liability · $2.4m cover</div>
+      </div>
+      <span class="badge b-w">Action needed</span>
+    </div>
+    <div class="sl" style="margin:24px 0 12px">Avatars</div>
+    <div class="av-demo">
+      <span class="av av-sm">J</span>
+      <span class="av">DK</span>
+      <span class="av av-lg">SP</span>
+      <span class="av av-sm" style="background:var(--stone-pale);color:var(--stone)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><use href="#i-account"/></svg></span>
+      <span class="demo-cap">sm 32 · md 44 · lg 56 · neutral = stone-pale</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 10 · FEEDBACK ═══════════ -->
+<section class="doc-section" id="feedback">
+  <h2 class="doc-h2"><span class="h2-idx">10</span> · Feedback states</h2>
+  <div class="doc-panel">
+    <div class="sl" style="margin-bottom:12px">Empty state — dashed border-strong · 52px icon circle</div>
+    <div class="tm-empty-state" style="max-width:420px;margin:0 auto">
+      <div class="tm-empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#i-file"/></svg></div>
+      <div class="tm-empty-title">No documents yet</div>
+      <div class="tm-empty-desc">Upload your trade licence or insurance certificate to start tracking renewals.</div>
+      <div class="tm-empty-action"><button class="btn btn-p btn-sm">Upload document</button></div>
+    </div>
+    <div class="sl" style="margin:28px 0 12px">Skeleton shimmer — 1.6s</div>
+    <div class="card" style="max-width:420px">
+      <div class="tm-skeleton" style="height:16px;width:55%"></div>
+      <div class="tm-skeleton" style="height:12px;width:85%;margin-top:12px"></div>
+      <div class="tm-skeleton" style="height:12px;width:70%;margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 11 · DATA DISPLAY ═══════════ -->
+<section class="doc-section" id="data">
+  <h2 class="doc-h2"><span class="h2-idx">11</span> · Data display</h2>
+  <div class="doc-panel">
+    <div class="grid2">
+      <div>
+        <div class="sl" style="margin-bottom:10px">Stat block</div>
+        <div class="card-s" style="padding:18px">
+          <div class="sl">This month</div>
+          <div class="sv" style="margin-top:4px">$8,420.00</div>
+          <div style="font-size:10.5px;color:var(--text-subtle);margin-top:4px">+12% vs last month</div>
+        </div>
+        <div class="sec-title" style="margin-top:20px">Section title helper</div>
+        <div class="sl" style="margin-top:4px">Uppercase label helper</div>
+      </div>
+      <div>
+        <div class="sl" style="margin-bottom:10px">Table</div>
+        <table class="tm-table">
+          <thead><tr><th>Invoice</th><th>Job</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>INV-1042</td><td>Hot water system</td><td>$1,240.00</td><td><span class="badge b-ok">Paid</span></td></tr>
+            <tr><td>INV-1041</td><td>Kitchen reno — stage 2</td><td>$860.00</td><td><span class="badge b-w">Overdue</span></td></tr>
+            <tr><td>INV-1040</td><td>Gutter replacement</td><td>$540.00</td><td><span class="badge b-n">Draft</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 12 · DARK PREVIEW ═══════════ -->
+<section class="doc-section" id="dark">
+  <h2 class="doc-h2"><span class="h2-idx">12</span> · Dark preview (dormant)</h2>
+  <p class="doc-lead">Spec overrides only 15 tokens under <code>[data-theme="dark-preview-only"]</code> — CTA, semantic strong colours, typography and elevation are unchanged. Not active on the site (<code>color-scheme: light</code>); shown here for parity reference.</p>
+  <div class="dark-preview-panel" data-theme="dark-preview-only">
+    <div class="sl" style="margin-bottom:10px;color:var(--stone)">data-theme=&quot;dark-preview-only&quot;</div>
+    <div class="swatches" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">
+      <div class="sw"><div class="sw-b" style="background:var(--bg-base)"></div><div class="sw-m"><span class="sw-name">Base</span><span class="sw-hex">#141514</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--bg-surface)"></div><div class="sw-m"><span class="sw-name">Surface</span><span class="sw-hex">#1E201E</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--bg-elevated)"></div><div class="sw-m"><span class="sw-name">Elevated</span><span class="sw-hex">#262926</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--border)"></div><div class="sw-m"><span class="sw-name">Border</span><span class="sw-hex">#323632</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--text-primary)"></div><div class="sw-m"><span class="sw-name">Text primary</span><span class="sw-hex">#F5F5F2</span></div></div>
+      <div class="sw"><div class="sw-b" style="background:var(--cta-pale)"></div><div class="sw-m"><span class="sw-name">CTA pale</span><span class="sw-hex">#1A3324</span></div></div>
+    </div>
+    <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--text-primary)">
+      <button class="btn btn-p">Primary</button>
+      <button class="btn btn-s">Secondary</button>
+      <span class="badge b-ok">Badge ok</span>
+      <span class="badge b-c">Badge brand</span>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<footer class="doc-footer"><div class="doc-wrap">
+  TradieMate Design System v2.0 · Web implementation visual spec. Sources: <code>TradieMate_Design_System.html</code> (canonical) · <code>docs/web_design_system_v2_spec.md</code> (audit &amp; gap spec) · <code>tradie-mate-web/src/app/globals.css</code> · <code>packages/ui/src/tokens.ts</code> · <code>tradie-mate-web/src/components/icons</code>. Colour tokens verbatim from the canonical file’s light <code>:root</code>; this page is fully standalone (no app dependencies).
+</div></footer>
+</body>
+</html>

@@ -1,37 +1,39 @@
 import React from 'react'
-import { colors } from './tokens'
 
-const variantColors: Record<string, string> = {
-  success: colors.success,
-  warning: colors.warning,
-  danger: colors.danger,
-  info: colors.info,
-  neutral: colors.textMuted,
+/**
+ * v2 recipe: `.badge` — borderless pill, pale background + strong text
+ * (e.g. success = #EAF3DE bg / #5B8E1F text).
+ */
+type StatusBadgeProps = React.HTMLAttributes<HTMLSpanElement> & {
+  label?: string
+  variant?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand'
+  icon?: React.ReactNode
+}
+
+const variantClass: Record<NonNullable<StatusBadgeProps['variant']>, string> = {
+  success: 'b-ok',
+  warning: 'b-w',
+  danger: 'b-d',
+  info: 'b-i',
+  neutral: 'b-n',
+  brand: 'b-c',
 }
 
 export function StatusBadge({
   label,
   variant = 'neutral',
-}: {
-  label: string
-  variant?: keyof typeof variantColors
-}) {
-  const color = variantColors[variant] ?? colors.textMuted
+  icon,
+  className,
+  style,
+  children,
+  ...props
+}: StatusBadgeProps) {
+  const classes = ['badge', variantClass[variant], className].filter(Boolean).join(' ')
+
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-        padding: '4px 10px',
-        borderRadius: 8,
-        border: `0.5px solid ${color}`,
-        color,
-        fontSize: 12,
-        fontWeight: 600,
-      }}
-    >
-      {label}
+    <span className={classes} style={style} {...props}>
+      {icon && <span className="badge-icon">{icon}</span>}
+      {children ?? label}
     </span>
   )
 }

@@ -1,24 +1,16 @@
 import React from 'react'
-import { colors } from './tokens'
 
-export function MapPanel({
-  children,
-  height = 280,
-}: {
-  children?: React.ReactNode
-  height?: number
-}) {
+/**
+ * v2 map surface: `.map-panel` — elevated card frame, content clipped.
+ */
+type MapPanelProps = React.HTMLAttributes<HTMLDivElement> & {
+  height?: number | string
+}
+
+export function MapPanel({ children, height = 280, className, style, ...props }: MapPanelProps) {
+  const classes = ['map-panel', className].filter(Boolean).join(' ')
   return (
-    <div
-      style={{
-        height,
-        borderRadius: 12,
-        border: `0.5px solid ${colors.border}`,
-        background: colors.ctaPale,
-        overflow: 'hidden',
-        position: 'relative',
-      }}
-    >
+    <div className={classes} style={{ height, ...style }} {...props}>
       {children}
     </div>
   )

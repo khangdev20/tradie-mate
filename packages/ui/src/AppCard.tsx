@@ -1,20 +1,27 @@
 import React from 'react'
-import { colors } from './tokens'
 
-type CardProps = React.HTMLAttributes<HTMLDivElement>
+/**
+ * v2 recipe: `.card` (elevated, shadow-card) or `.card-s` (surface, flat).
+ */
+type AppCardProps = React.HTMLAttributes<HTMLDivElement> & {
+  variant?: 'elevated' | 'surface'
+  accent?: boolean // left cta accent bar (Next-Job card pattern)
+}
 
-export function AppCard({ style, children, ...props }: CardProps) {
+export function AppCard({
+  variant = 'elevated',
+  accent,
+  className,
+  style,
+  children,
+  ...props
+}: AppCardProps) {
+  const classes = ['card', variant === 'surface' && 'card-s', accent && 'card-accent', className]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div
-      style={{
-        background: colors.elevated,
-        borderRadius: 12,
-        border: `0.5px solid ${colors.border}`,
-        padding: 16,
-        ...style,
-      }}
-      {...props}
-    >
+    <div className={classes} style={style} {...props}>
       {children}
     </div>
   )
