@@ -31,22 +31,20 @@ The dev DB role/db used by `.env` is `tradiemate`/`tradiemate` on `127.0.0.1:543
 - `FIREBASE_PRIVATE_KEY` must be a **real, parseable** PEM RSA key (firebase-admin parses it at boot). A throwaway key from `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048` works; store it with literal `\n` escapes inside double quotes.
 
 ### Running and migrating
-From `tradie-mate-api`: `npm run db:migrate` then `npm run db:seed`, then `npm run dev` (listens on `:3000`, Swagger UI at `/docs`, health at `/health`). The BullMQ background worker is a separate process: `npm run queue:worker`.
+From `tradie-mate-api`: `npm run db:migrate` then `npm run db:seed`, then `npm run dev` (listens on `:3000`, Swagger UI at `/docs`, health at `/health`). The BullMQ background worker is a separate process: `npm run queue:worker`. On start it registers two repeatable jobs: `licence-schedule` (02:00 Australia/Brisbane — document expiry reminders + licence registry re-checks) and `webhook-replay` (every 5 min — retries Twilio/Vapi calls saved to `raw_webhooks` when processing failed).
+
+Server-side pushes go through `NotificationService.notifyTradie` (stores a `notifications` row, then FCM to all `fcm_tokens`); it never throws, so a push failure cannot fail the action that triggered it.
 
 The seed creates a default test tradie "Dave Plumber" (`test@tradiemate.com`, authUserId `00000000-0000-0000-0000-000000000000`) plus a demo customer, jobs, and invoices. It degrades gracefully when Supabase Auth is unreachable (falls back to that mock auth user id).
 
 ### Authenticating to protected endpoints in dev
 Route auth (`src/middleware/auth.middleware.ts`) verifies the bearer token via `supabaseAdmin.auth.getUser(token)`, i.e. it calls `${SUPABASE_URL}/auth/v1/user`. With placeholder Supabase creds this fails, so to exercise authenticated endpoints locally point `SUPABASE_URL` at a tiny local stub that returns the seeded user JSON (id `00000000-0000-0000-0000-000000000000`) for `/auth/v1/user`, then send any `Authorization: Bearer <token>`. (Note: the *other*, currently-unused middleware at `src/middleware/requireAuth.ts` instead supports a `mock-token...` bearer in development.)
 
-### Known bug (not an environment issue)
-`src/services/entitlement.service.ts` builds a raw `sql\`... > ${now}\`` fragment with a JS `Date`. drizzle-orm passes the `Date` to postgres-js untyped, which throws `The "string" argument must be of type string ... Received an instance of Date`. This 500s any flow that calls `getEffectiveEntitlements` — notably **creating jobs (`POST /jobs`) and invoices**. It reproduces on Node 20 and 22 and on postgres-js 3.4.5/3.4.9, so it is a code bug, not a version/setup problem. Read/update endpoints that skip entitlement checks (e.g. `GET /jobs`, `PATCH /jobs/:id`, `/jobs/:id/reschedule`, `/billing/plans`) work fine.
+### Entitlement `Date` bug (fixed)
+`src/services/entitlement.service.ts` used to interpolate a JS `Date` into a raw `sql` fragment, which 500'd `POST /jobs` and invoice creation. It now uses drizzle's typed `gt(column, now)`; avoid raw `sql\`... ${date}\`` with `Date` values elsewhere.
 
 ### Mobile app (`tradie-mate-app`) known states
-These are pre-existing repo states, not environment problems — the toolchain is installed and runs:
-
-- `npm run type-check` passes cleanly.
-- `npm run lint` currently reports pre-existing violations (~38 errors / ~41 warnings: unused vars, bitwise/`no-void` warnings). Lint itself works.
-- `npm test` (jest) currently fails to run the single suite `__tests__/App.test.tsx` with `SyntaxError: Cannot use import statement outside a module` from `@react-native-firebase/firestore`. The repo's jest config does not include `@react-native-firebase` in `transformIgnorePatterns`, so the ESM module isn't transformed. Fixing requires a jest config change (out of scope for setup).
+- `npm run type-check`, `npm test -- --runInBand` (jest) and `npm run lint` all pass; lint reports warnings only (inline styles, bitwise/`no-void`). CI fails on any lint **error**, so keep it at 0 errors.
 
 ### Migration metadata
 `drizzle/meta/_journal.json` was malformed (missing `},` between entries) which silently broke `npm run db:migrate`; this has been fixed in the repo.
