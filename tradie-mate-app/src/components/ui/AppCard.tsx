@@ -9,6 +9,7 @@ interface AppCardProps {
   variant?: 'elevated' | 'surface'
 }
 
+/** @deprecated Use the matching component from src/components/ds (see docs/decisions/2026-11-28-mobile-ui-component-library.md). */
 export function AppCard({ children, style, variant = 'elevated' }: AppCardProps) {
   const cardStyle = [
     styles.card,

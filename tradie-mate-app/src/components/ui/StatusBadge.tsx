@@ -13,6 +13,7 @@ interface StatusBadgeProps {
   showDot?: boolean
 }
 
+/** @deprecated Use the matching component from src/components/ds (see docs/decisions/2026-11-28-mobile-ui-component-library.md). */
 export function StatusBadge({
   label,
   variant = 'stone',

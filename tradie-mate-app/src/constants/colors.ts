@@ -1,4 +1,5 @@
 // src/constants/colors.ts
+// @deprecated for new UI — use useTheme().colors from src/theme (light + dark).
 export const Colors = {
   // Backgrounds & Surfaces
   background:    '#FAFAF8',  // --bg-base Warm canvas
@@ -12,8 +13,8 @@ export const Colors = {
   
   // Text
   textPrimary:   '#1A1A1A',  // --text-primary
-  textMuted:     '#888888',  // --text-muted
-  textSubtle:    '#AAAAAA',  // --text-subtle
+  textMuted:     '#605E58',  // design-rules v2.2 muted (6.2:1 on canvas; #888 was 3.4:1)
+  textSubtle:    '#686660',  // design-rules v2.2 subtle (5.5:1; #AAA failed AA)
   textDisabled:  '#C4C2BC',
 
   // Actions / CTA (Forest Green)

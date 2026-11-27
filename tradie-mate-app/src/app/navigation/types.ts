@@ -46,4 +46,6 @@ export type ProfileStackParamList = {
   Integrations: undefined
   VoiceAgent: undefined
   Language: undefined
+  /** Dev-only design system catalogue */
+  DesignCatalog: undefined
 }

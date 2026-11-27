@@ -14,6 +14,7 @@ interface EmptyStateProps {
   style?: StyleProp<ViewStyle>
 }
 
+/** @deprecated Use the matching component from src/components/ds (see docs/decisions/2026-11-28-mobile-ui-component-library.md). */
 export function EmptyState({
   title,
   description,

@@ -223,6 +223,7 @@ export function ProfileScreen({ navigation }: any) {
             { label: 'Integrations', screen: 'Integrations', icon: 'connection' },
             { label: 'AI Voice Agent', screen: 'VoiceAgent', icon: 'phone-in-talk' },
             { label: t('language.title'), screen: 'Language', icon: 'translate' },
+            ...(__DEV__ ? [{ label: 'Design catalog (dev)', screen: 'DesignCatalog', icon: 'palette-swatch' }] : []),
           ].map((item) => (
             <TouchableOpacity
               key={item.screen}

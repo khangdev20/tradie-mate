@@ -10,6 +10,7 @@ interface SlideToConfirmProps {
   text: string
 }
 
+/** @deprecated Use the matching component from src/components/ds (see docs/decisions/2026-11-28-mobile-ui-component-library.md). */
 export function SlideToConfirm({ onComplete, text }: SlideToConfirmProps) {
   const [width, setWidth] = useState(0)
   const pan = useRef(new Animated.Value(0)).current

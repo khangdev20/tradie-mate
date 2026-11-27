@@ -19,6 +19,7 @@ import { useAutoSync } from '../hooks/useAutoSync'
 import { trackEvent } from '../services/analytics'
 import api from '../services/apiService'
 import { AppConfig } from '../constants/config'
+import { ThemeProvider } from '../theme'
 import '../offline/database'
 
 const queryClient = new QueryClient()
@@ -96,7 +97,10 @@ function App() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <I18nextProvider i18n={i18n}>
-            <AppContent />
+            {/* Pinned to light until every screen uses components/ds; then switch to 'system'. */}
+            <ThemeProvider scheme="light">
+              <AppContent />
+            </ThemeProvider>
           </I18nextProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

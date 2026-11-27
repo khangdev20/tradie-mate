@@ -11,6 +11,7 @@ import { SuppliesScreen } from '../supplies/SuppliesScreen'
 import { IntegrationsScreen } from '../integrations/IntegrationsScreen'
 import { VoiceAgentScreen } from '../voice-agent/VoiceAgentScreen'
 import { LanguageScreen } from '../settings/LanguageScreen'
+import { DesignCatalogScreen } from '../dev/DesignCatalogScreen'
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>()
 
@@ -27,6 +28,7 @@ export function ProfileNavigator() {
       <Stack.Screen name="Integrations" component={IntegrationsScreen} />
       <Stack.Screen name="VoiceAgent" component={VoiceAgentScreen} />
       <Stack.Screen name="Language" component={LanguageScreen} />
+      {__DEV__ ? <Stack.Screen name="DesignCatalog" component={DesignCatalogScreen} /> : null}
     </Stack.Navigator>
   )
 }
