@@ -645,3 +645,121 @@ summary:active {
   font-weight: 600;
   letter-spacing: -0.2px;
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Claude Design tokens (design/design-rules.json v2.2, incl. "web")
+   Used ONLY by src/components/ds. The v2 tokens above stay for the
+   existing pages until each page is rebuilt.
+   See docs/decisions/2026-11-28-web-ui-component-library.md
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+  --tm-canvas: #FAFAF8;
+  --tm-surface: #FFFFFF;
+  --tm-fill: #F3F2EE;
+  --tm-fill-button: #EEEDE8;
+  --tm-fill-soft: #F1EFE8;
+  --tm-ink: #1A1A1A;
+  --tm-muted: #605E58;
+  --tm-subtle: #686660;
+  --tm-hairline: #E8E6E0;
+  --tm-hairline-strong: #C9C6BD;
+  --tm-hairline-on-fill: #DAD7CE;
+  --tm-track: #D3D1C7;
+  --tm-cta: #2E6B45;
+  --tm-cta-hover: #1F3D2B;
+  --tm-cta-tint: #EAF1EC;
+  --tm-cta-tint-text: #1F3D2B;
+  --tm-warn-text: #8A5203;
+  --tm-warn-dot: #BA7517;
+  --tm-warn-tint: #FBF3E2;
+  --tm-danger-text: #A32B2A;
+  --tm-danger-dot: #D94140;
+  --tm-danger-tint: #FCEBEB;
+  --tm-neutral-dot: #9A978E;
+  --tm-forest: #1F3D2B;
+  --tm-forest-line: #2A4A37;
+  --tm-on-forest-muted: #CFE0D3;
+  --tm-on-forest-icon: #C0DD97;
+  --tm-grid-line: #EFEDE6;
+  --tm-grid-line-soft: #E3E0D6;
+  --tm-leader: #B9B6AC;
+}
+
+@theme inline {
+  --color-tm-canvas: var(--tm-canvas);
+  --color-tm-surface: var(--tm-surface);
+  --color-tm-fill: var(--tm-fill);
+  --color-tm-fill-button: var(--tm-fill-button);
+  --color-tm-fill-soft: var(--tm-fill-soft);
+  --color-tm-ink: var(--tm-ink);
+  --color-tm-muted: var(--tm-muted);
+  --color-tm-subtle: var(--tm-subtle);
+  --color-tm-hairline: var(--tm-hairline);
+  --color-tm-hairline-strong: var(--tm-hairline-strong);
+  --color-tm-hairline-on-fill: var(--tm-hairline-on-fill);
+  --color-tm-track: var(--tm-track);
+  --color-tm-cta: var(--tm-cta);
+  --color-tm-cta-hover: var(--tm-cta-hover);
+  --color-tm-cta-tint: var(--tm-cta-tint);
+  --color-tm-cta-tint-text: var(--tm-cta-tint-text);
+  --color-tm-warn-text: var(--tm-warn-text);
+  --color-tm-warn-dot: var(--tm-warn-dot);
+  --color-tm-warn-tint: var(--tm-warn-tint);
+  --color-tm-danger-text: var(--tm-danger-text);
+  --color-tm-danger-dot: var(--tm-danger-dot);
+  --color-tm-danger-tint: var(--tm-danger-tint);
+  --color-tm-neutral-dot: var(--tm-neutral-dot);
+  --color-tm-forest: var(--tm-forest);
+  --color-tm-forest-line: var(--tm-forest-line);
+  --color-tm-on-forest-muted: var(--tm-on-forest-muted);
+  --color-tm-on-forest-icon: var(--tm-on-forest-icon);
+  --color-tm-leader: var(--tm-leader);
+
+  --radius-tm-control: 12px;
+  --radius-tm-card: 16px;
+  --radius-tm-mock: 20px;
+  --radius-tm-feature: 24px;
+
+  --text-tm-hero: clamp(40px, 5.2vw, 64px);
+  --text-tm-hero--line-height: 1.04;
+  --text-tm-hero--letter-spacing: -2.2px;
+  --text-tm-hero--font-weight: 600;
+  --text-tm-h2: clamp(30px, 3.6vw, 40px);
+  --text-tm-h2--line-height: 1.15;
+  --text-tm-h2--letter-spacing: -1.2px;
+  --text-tm-h2--font-weight: 600;
+  --text-tm-h3: 20px;
+  --text-tm-h3--line-height: 1.3;
+  --text-tm-h3--letter-spacing: -0.4px;
+  --text-tm-h3--font-weight: 600;
+  --text-tm-figure: 40px;
+  --text-tm-figure--line-height: 1.15;
+  --text-tm-figure--letter-spacing: -1.2px;
+  --text-tm-figure--font-weight: 600;
+  --text-tm-lead: 19px;
+  --text-tm-lead--line-height: 1.55;
+  --text-tm-body: 16px;
+  --text-tm-body--line-height: 1.6;
+  --text-tm-small: 15px;
+  --text-tm-small--line-height: 1.5;
+  --text-tm-caption: 13px;
+  --text-tm-caption--line-height: 1.4;
+}
+
+/* 44px graph-paper background (the one allowed gradient: it draws lines). */
+@utility tm-grid {
+  background-image:
+    linear-gradient(var(--tm-grid-color, var(--tm-grid-line)) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tm-grid-color, var(--tm-grid-line)) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* FAQ / Disclosure chevron */
+.tm-details > summary { list-style: none; }
+.tm-details > summary::-webkit-details-marker { display: none; }
+.tm-details[open] > summary .tm-chevron { transform: rotate(180deg); }
+.tm-chevron { transition: transform 180ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-chevron { transition: none; }
+}
