@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join TradieMate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button,input{font-family:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;font-size:12px;font-weight:500;color:#686660;text-decoration:none}
+button{border:0;padding:0;background:none;color:inherit;cursor:pointer}
+.tm-btn{transition:opacity .15s ease}
+.tm-btn:hover{opacity:.88}
+.tm-in{outline:none}
+.tm-in::placeholder{color:#686660}
+.tm-in:focus{background:#EEEDE8}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:row;background:#FAFAF8;overflow:hidden">
+
+  <div style="width:560px;flex:none;box-sizing:border-box;height:900px;background:#F3F2EE;padding:64px;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;flex:none;border-radius:10px;background:#2E6B45;display:flex;align-items:center;justify-content:center;color:#FFFFFF">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <div style="font-size:17px;font-weight:600;letter-spacing:-0.2px">TradieMate</div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+      <div style="font-size:44px;font-weight:600;letter-spacing:-1px;line-height:50px">Get set up in about 10 minutes</div>
+      <div style="font-size:17px;color:#605E58;line-height:26px;margin-top:16px">Quotes, invoices and payments, built for tradies.</div>
+
+      <div style="display:flex;flex-direction:column;gap:18px;margin-top:36px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <span style="display:flex;color:#2E6B45;flex:none"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>
+          <span style="font-size:16px;line-height:22px">Get paid straight to your bank</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <span style="display:flex;color:#2E6B45;flex:none"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>
+          <span style="font-size:16px;line-height:22px">Quotes, invoices and GST done for you</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <span style="display:flex;color:#2E6B45;flex:none"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>
+          <span style="font-size:16px;line-height:22px">Bring your existing customers in with one text</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:#605E58">Free to start. No lock-in.</div>
+  </div>
+
+  <div style="flex:1;min-width:0;box-sizing:border-box;height:900px;padding:64px;display:flex;align-items:center;justify-content:center">
+    <div id="tm-form" style="width:100%;max-width:440px"></div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+  if (!this._booted) {
+    this._booted = true;
+    this.step = 0;
+    this.done = false;
+    this.trade = '';
+    this.uploads = { licence: false, insurance: false, white: false };
+    this.vals = { mobile: '', email: '', business: '', abn: '', area: 'Brisbane, 25 km' };
+    const boot = () => {
+      const host = document.getElementById('tm-form');
+      if (!host) { setTimeout(boot, 30); return; }
+      this.host = host;
+      this.paint();
+    };
+    setTimeout(boot, 0);
+  }
+  return {};
+}
+
+paint() {
+  if (!this.host || !this.host.isConnected) {
+    this.host = document.getElementById('tm-form');
+    if (!this.host) return;
+  }
+  this.host.innerHTML = this.done ? this.doneHTML() : this.stepHTML();
+  this.bind();
+}
+
+bind() {
+  const host = this.host;
+  host.querySelectorAll('[data-field]').forEach(el => {
+    el.addEventListener('input', () => { this.vals[el.getAttribute('data-field')] = el.value; });
+  });
+  host.querySelectorAll('[data-trade]').forEach(el => {
+    el.addEventListener('click', () => { this.trade = el.getAttribute('data-trade'); this.paint(); });
+  });
+  host.querySelectorAll('[data-upload]').forEach(el => {
+    el.addEventListener('click', () => {
+      const k = el.getAttribute('data-upload');
+      this.uploads[k] = !this.uploads[k];
+      this.paint();
+    });
+  });
+  host.querySelectorAll('[data-act]').forEach(el => {
+    el.addEventListener('click', () => {
+      const a = el.getAttribute('data-act');
+      if (a === 'next') { if (this.step < 3) { this.step++; } else { this.done = true; } this.paint(); }
+      else if (a === 'back') { if (this.step > 0) { this.step--; this.paint(); } }
+    });
+  });
+}
+
+field(label, inner) {
+  return '<div><div style="font-size:14px;color:#605E58;margin-bottom:8px">' + label + '</div>' + inner + '</div>';
+}
+
+input(name, ph, type) {
+  const v = (this.vals[name] || '').replace(/"/g, '&quot;');
+  return '<input class="tm-in" data-field="' + name + '" type="' + (type || 'text') + '" value="' + v + '" placeholder="' + ph + '" style="flex:1;width:100%;min-width:0;height:56px;box-sizing:border-box;background:#F3F2EE;border:0;border-radius:12px;padding:0 16px;font-size:16px;color:#1A1A1A">';
+}
+
+primary(label, act) {
+  return '<button class="tm-btn" data-act="' + act + '" style="width:100%;height:56px;border-radius:12px;background:#2E6B45;color:#FFFFFF;font-size:16px;font-weight:500">' + label + '</button>';
+}
+
+secondary(label, act, extra) {
+  return '<button class="tm-btn" data-act="' + act + '" style="height:56px;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:500;' + (extra || '') + '">' + label + '</button>';
+}
+
+stepHTML() {
+  const s = this.step;
+  const titles = ['Create your account', 'Your business', 'Licences and insurance', 'Get paid'];
+  let segs = '';
+  for (let i = 0; i < 4; i++) {
+    segs += '<div style="flex:1;height:4px;border-radius:2px;background:' + (i <= s ? '#1A1A1A' : '#E3E1DA') + '"></div>';
+  }
+
+  let body = '';
+  if (s === 0) {
+    body =
+      this.field('Mobile',
+        '<div style="display:flex;gap:8px">' +
+          '<div style="width:72px;flex:none;height:56px;box-sizing:border-box;background:#F3F2EE;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px">+61</div>' +
+          this.input('mobile', '400 000 000', 'tel') +
+        '</div>') +
+      this.field('Email', this.input('email', 'you@example.com', 'email')) +
+      '<div style="font-size:13px;color:#605E58;line-height:19px">You stay an independent business. TradieMate doesn\'t employ you, assign jobs or guarantee work. We provide the tools.</div>';
+  } else if (s === 1) {
+    const trades = ['Plumber', 'Electrician', 'Carpenter', 'Gas fitter', 'Other'];
+    let chips = '';
+    trades.forEach(t => {
+      const sel = this.trade === t;
+      chips += '<button class="tm-btn" data-trade="' + t + '" style="height:44px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:500;background:' + (sel ? '#1A1A1A' : '#EEEDE8') + ';color:' + (sel ? '#FFFFFF' : '#1A1A1A') + '">' + t + '</button>';
+    });
+    body =
+      this.field('Business name', this.input('business', 'Smith Plumbing Co')) +
+      this.field('ABN', this.input('abn', '11 digits')) +
+      this.field('Trade', '<div style="display:flex;flex-wrap:wrap;gap:8px">' + chips + '</div>') +
+      this.field('Service area',
+        '<button class="tm-btn" data-act="area" style="width:100%;height:56px;box-sizing:border-box;background:#F3F2EE;border-radius:12px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#1A1A1A">' +
+          '<span>' + this.vals.area + '</span>' +
+          '<span style="display:flex;color:#605E58"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></span>' +
+        '</button>');
+  } else if (s === 2) {
+    const rows = [
+      { k: 'licence', t: 'Trade licence', d: 'QBCC or state equivalent' },
+      { k: 'insurance', t: 'Public liability insurance', d: 'Certificate of currency' },
+      { k: 'white', t: 'White Card', d: 'Construction induction card' }
+    ];
+    let list = '<div style="border-top:1px solid #E8E6E0">';
+    rows.forEach(r => {
+      const up = this.uploads[r.k];
+      const btn = '<button class="tm-btn" data-upload="' + r.k + '" style="height:44px;flex:none;padding:0 18px;border-radius:12px;background:#EEEDE8;font-size:14px;font-weight:500;color:#1A1A1A;display:inline-flex;align-items:center;gap:8px">' +
+        (up ? '<span style="width:7px;height:7px;border-radius:50%;background:#2E6B45;display:block"></span>Uploaded' : 'Upload') +
+        '</button>';
+      list += '<div style="min-height:72px;box-sizing:border-box;padding:12px 0;border-bottom:1px solid #E8E6E0;display:flex;align-items:center;justify-content:space-between;gap:16px">' +
+        '<div><div style="font-size:16px;font-weight:500">' + r.t + '</div>' +
+        '<div style="font-size:13px;color:#605E58;margin-top:4px">' + r.d + '</div></div>' + btn + '</div>';
+    });
+    list += '</div>';
+    body = '<div>' + list + '<div style="font-size:13px;color:#605E58;margin-top:16px">We check these within 1 to 2 business days.</div></div>';
+  } else {
+    body =
+      '<div style="font-size:16px;line-height:24px">Connect your bank so customer payments go straight to you. TradieMate never holds your money.</div>' +
+      this.secondary('Connect bank with Stripe', 'stripe', 'width:100%');
+  }
+
+  const back = s > 0
+    ? '<button class="tm-btn" data-act="back" style="width:100%;height:44px;margin-top:8px;font-size:14px;font-weight:500;color:#605E58">Back</button>'
+    : '';
+
+  return '<div style="font-size:14px;color:#605E58">Step ' + (s + 1) + ' of 4</div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px">' + segs + '</div>' +
+    '<div style="font-size:28px;font-weight:600;letter-spacing:-0.5px;margin-top:28px">' + titles[s] + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:18px;margin-top:24px">' + body + '</div>' +
+    '<div style="margin-top:28px">' + this.primary(s === 3 ? 'Finish' : 'Continue', 'next') + '</div>' +
+    back;
+}
+
+qr() {
+  const n = 25;
+  let seed = 12345;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const inFinder = (x, y) => (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
+  let r = '';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (inFinder(x, y)) continue;
+      if (x > 17 && y > 17) continue;
+      if (rnd() > 0.52) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#1A1A1A" stroke="none"/>';
+    }
+  }
+  const finder = (x, y) =>
+    '<rect x="' + x + '" y="' + y + '" width="7" height="7" fill="#1A1A1A" stroke="none"/>' +
+    '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="5" height="5" fill="#FFFFFF" stroke="none"/>' +
+    '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="3" height="3" fill="#1A1A1A" stroke="none"/>';
+  const align =
+    '<rect x="18" y="18" width="5" height="5" fill="#1A1A1A" stroke="none"/>' +
+    '<rect x="19" y="19" width="3" height="3" fill="#FFFFFF" stroke="none"/>' +
+    '<rect x="20" y="20" width="1" height="1" fill="#1A1A1A" stroke="none"/>';
+  return '<svg width="96" height="96" viewBox="0 0 25 25" style="stroke:none">' + r + finder(0, 0) + finder(18, 0) + finder(0, 18) + align + '</svg>';
+}
+
+doneHTML() {
+  return '<div style="display:flex;flex-direction:column;align-items:center;text-align:center">' +
+      '<div style="width:112px;height:112px;border-radius:50%;background:#2E6B45;display:flex;align-items:center;justify-content:center;color:#FFFFFF">' +
+        '<svg width="52" height="52" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg>' +
+      '</div>' +
+      '<div style="font-size:32px;font-weight:600;letter-spacing:-0.5px;margin-top:28px">You\'re in</div>' +
+      '<div style="font-size:16px;color:#605E58;margin-top:10px">Next: invite your first customers.</div>' +
+    '</div>' +
+    '<div style="margin-top:32px">' + this.primary('Invite customers', 'invite') + '</div>' +
+    '<div style="display:flex;gap:16px;align-items:flex-start;margin-top:12px">' +
+      this.secondary('Get the app', 'app', 'flex:1;min-width:0') +
+      '<div style="width:120px;flex:none">' +
+        '<div style="width:120px;height:120px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E8E6E0;border-radius:12px;display:flex;align-items:center;justify-content:center">' + this.qr() + '</div>' +
+        '<div style="font-size:13px;color:#605E58;margin-top:8px;text-align:center">Scan to get the app</div>' +
+      '</div>' +
+    '</div>';
+}
+}
+</script>
+</body>
+</html>

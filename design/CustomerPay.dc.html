@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pay invoice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button,input{font-family:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;font-size:12px;font-weight:500;color:#686660;text-decoration:none}
+.pm{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 16px;box-sizing:border-box;background:none;border:0;text-align:left;font-size:16px;font-weight:500;color:#1A1A1A;cursor:pointer}
+.pm+.pm{border-top:1px solid #E8E6E0}
+.pm-ico{width:22px;height:22px;flex:none;color:#605E58}
+.pm-radio{width:22px;height:22px;flex:none;border-radius:50%;border:1.75px solid #E8E6E0;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.pm-radio span{width:11px;height:11px;border-radius:50%;background:transparent}
+.pm[aria-checked="true"] .pm-radio{border-color:#2E6B45}
+.pm[aria-checked="true"] .pm-radio span{background:#2E6B45}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden">
+
+  <div id="payView" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div style="flex:1;overflow:auto;padding:28px 24px 12px">
+      <div style="font-size:14px;color:#605E58">Jake Morgan · Plumber</div>
+      <div style="font-size:28px;font-weight:600;letter-spacing:-0.6px;line-height:34px;margin-top:6px">Invoice INV-0042</div>
+      <div style="font-size:14px;color:#605E58;margin-top:6px">Blocked drain, Kitchen · 23 Nov</div>
+
+      <div style="margin-top:24px;border-top:1px solid #E8E6E0">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #E8E6E0">
+          <div>
+            <div style="font-size:16px;font-weight:500">Call-out fee</div>
+            <div style="font-size:14px;color:#605E58;margin-top:3px">1 × $90.00</div>
+          </div>
+          <div style="font-size:16px;font-weight:500">$90.00</div>
+        </div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #E8E6E0">
+          <div>
+            <div style="font-size:16px;font-weight:500">Labour</div>
+            <div style="font-size:14px;color:#605E58;margin-top:3px">1.5 hrs × $95.00</div>
+          </div>
+          <div style="font-size:16px;font-weight:500">$142.50</div>
+        </div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #E8E6E0">
+          <div>
+            <div style="font-size:16px;font-weight:500">Pipe fitting</div>
+            <div style="font-size:14px;color:#605E58;margin-top:3px">1 × $27.50</div>
+          </div>
+          <div style="font-size:16px;font-weight:500">$27.50</div>
+        </div>
+      </div>
+
+      <div style="padding:14px 0;border-bottom:1px solid #E8E6E0">
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#605E58">
+          <span>Subtotal</span><span>$260.00</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#605E58;margin-top:8px">
+          <span>GST (10%)</span><span>$26.00</span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 4px">
+        <div style="font-size:16px;font-weight:500">Total</div>
+        <div style="font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:44px">$286.00</div>
+      </div>
+
+      <div style="font-size:14px;font-weight:600;color:#605E58;margin:20px 0 10px">Pay with</div>
+      <div style="border:1px solid #E8E6E0;border-radius:16px;overflow:hidden">
+        <button type="button" class="pm" data-method="card" role="radio" aria-checked="true">
+          <svg class="pm-ico" viewBox="0 0 24 24"><rect x="2.75" y="5.25" width="18.5" height="13.5" rx="2.5"/><path d="M2.75 9.75h18.5"/><path d="M6.5 14.75h3"/></svg>
+          <span style="flex:1">Card</span>
+          <span class="pm-radio"><span></span></span>
+        </button>
+        <button type="button" class="pm" data-method="applepay" role="radio" aria-checked="false">
+          <svg class="pm-ico" viewBox="0 0 24 24"><rect x="6.25" y="2.75" width="11.5" height="18.5" rx="2.5"/><path d="M10.5 18.25h3"/><path d="M9.5 8.5c1.2-1.2 3.3-1.2 4.5 0"/><path d="M11.2 11c.6-.6 1.6-.6 2.2 0"/></svg>
+          <span style="flex:1">Apple Pay</span>
+          <span class="pm-radio"><span></span></span>
+        </button>
+        <button type="button" class="pm" data-method="payid" role="radio" aria-checked="false">
+          <svg class="pm-ico" viewBox="0 0 24 24"><path d="M3.75 9.5 12 4l8.25 5.5"/><path d="M5.75 9.5v9"/><path d="M18.25 9.5v9"/><path d="M3.25 18.5h17.5"/><path d="M10 12.5v3.5"/><path d="M14 12.5v3.5"/></svg>
+          <span style="flex:1">PayID</span>
+          <span class="pm-radio"><span></span></span>
+        </button>
+      </div>
+    </div>
+
+    <div style="flex:none;padding:16px 24px 24px;border-top:1px solid #E8E6E0;background:#FAFAF8">
+      <button id="payBtn" type="button" style="width:100%;height:56px;border:0;border-radius:12px;background:#2E6B45;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Pay $286.00</button>
+      <div style="font-size:13px;color:#605E58;text-align:center;margin-top:12px">Paid straight to Jake. Secure payment.</div>
+    </div>
+  </div>
+
+  <div id="successView" style="flex:1;display:none;flex-direction:column;min-height:0">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;text-align:center">
+      <div style="width:112px;height:112px;border-radius:50%;background:#2E6B45;display:flex;align-items:center;justify-content:center;color:#FFFFFF">
+        <svg viewBox="0 0 24 24" style="width:52px;height:52px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <div style="font-size:24px;font-weight:600;letter-spacing:-0.4px;margin-top:28px">Payment received</div>
+      <div style="font-size:15px;color:#605E58;margin-top:10px">Receipt sent to sarah@email.com</div>
+    </div>
+    <div style="flex:none;padding:16px 24px 24px">
+      <a href="Home.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:600;text-decoration:none">Done</a>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+if (!this._wired) {
+this._wired = true;
+setTimeout(() => this.wire(), 0);
+}
+return {};
+}
+wire() {
+const rows = Array.prototype.slice.call(document.querySelectorAll('.pm'));
+if (!rows.length) return;
+rows.forEach((row) => {
+row.addEventListener('click', () => {
+rows.forEach((r) => r.setAttribute('aria-checked', r === row ? 'true' : 'false'));
+});
+});
+const payBtn = document.getElementById('payBtn');
+const payView = document.getElementById('payView');
+const successView = document.getElementById('successView');
+if (payBtn && payView && successView) {
+payBtn.addEventListener('click', () => {
+payView.style.display = 'none';
+successView.style.display = 'flex';
+});
+}
+}
+}
+</script>
+</body>
+</html>

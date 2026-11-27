@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:28px 24px 28px">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div style="font-size:14px;color:#605E58">{{ stepLabel }}</div>
+    <a href="Home.dc.html" style="min-height:44px;padding:0 4px;color:#605E58;font-size:15px;font-weight:500;text-decoration:none;display:flex;align-items:center">Skip</a>
+  </div>
+
+  <div style="display:flex;gap:6px;margin-top:4px">
+    <sc-for list="{{ dots }}" as="d" hint-placeholder-count="3">
+      <div style="{{ d.style }}"></div>
+    </sc-for>
+  </div>
+
+  <div style="font-size:36px;font-weight:600;letter-spacing:-1px;line-height:42px;margin-top:36px">{{ title }}</div>
+  <div style="font-size:16px;color:#605E58;line-height:24px;margin-top:10px">{{ body }}</div>
+
+  <div style="margin-top:32px;border-radius:16px;background:#F3F2EE;padding:20px">
+    <div style="font-size:13px;color:#686660">{{ sampleLabel }}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:10px">
+      <div>
+        <div style="font-size:17px;font-weight:500">{{ sampleTitle }}</div>
+        <div style="font-size:14px;color:#605E58;margin-top:2px">{{ sampleMeta }}</div>
+      </div>
+      <div style="{{ sampleActionStyle }}">{{ sampleAction }}</div>
+    </div>
+  </div>
+
+  <div style="margin-top:auto">
+    <button style="width:100%;min-height:56px;border:0;border-radius:12px;background:#2E6B45;color:#fff;font-size:17px;font-weight:500;cursor:pointer" onClick="{{ next }}">{{ cta }}</button>
+    <button style="{{ backStyle }}" onClick="{{ back }}">Back</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { i: 0 };
+}
+renderVals() {
+const steps = [
+{ title: 'Your quotes and invoices, here', body: 'Whenever Jake sends you a quote or invoice, it shows up here. No more hunting through texts and emails.', sampleLabel: 'Example', sampleTitle: 'Blocked drain, Kitchen', sampleMeta: 'Invoice · $286.00 incl. GST', sampleAction: 'Awaiting payment', pill: true },
+{ title: 'Pay in a tap', body: 'Pay by card, Apple Pay or PayID. The money goes straight to Jake and you get a receipt.', sampleLabel: 'Example', sampleTitle: '$286.00', sampleMeta: 'Blocked drain, Kitchen', sampleAction: 'Pay now', pill: false },
+{ title: 'Book again, see him arrive', body: 'Need Jake back? Pick a time. On the day you can watch him arrive, live.', sampleLabel: 'Example', sampleTitle: 'Jake is on his way', sampleMeta: 'Arriving in 8 min', sampleAction: 'Track', pill: false }
+];
+const i = this.state.i;
+const s = steps[i];
+const last = i === steps.length - 1;
+const dots = steps.map((x, k) => ({ style: 'flex:1;height:4px;border-radius:2px;background:' + (k <= i ? '#1A1A1A' : '#E3E1DA') }));
+const actionStyle = s.pill
+? 'font-size:14px;font-weight:500;color:#8A5203;display:flex;align-items:center;gap:6px;white-space:nowrap'
+: 'min-height:44px;padding:0 20px;border-radius:22px;background:#2E6B45;color:#fff;font-size:15px;font-weight:500;display:flex;align-items:center;white-space:nowrap';
+return {
+stepLabel: 'Step ' + (i + 1) + ' of ' + steps.length,
+dots,
+title: s.title, body: s.body,
+sampleLabel: s.sampleLabel, sampleTitle: s.sampleTitle, sampleMeta: s.sampleMeta,
+sampleAction: s.sampleAction, sampleActionStyle: actionStyle,
+cta: last ? 'See my jobs' : 'Next',
+backStyle: 'margin-top:10px;width:100%;min-height:56px;border:0;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:17px;font-weight:500;cursor:pointer;visibility:' + (i === 0 ? 'hidden' : 'visible'),
+next: () => { if (last) { window.location.href = 'Home.dc.html'; } else { this.setState({ i: i + 1 }); } },
+back: () => { if (i > 0) this.setState({ i: i - 1 }); }
+};
+}
+}
+</script>
+</body>
+</html>

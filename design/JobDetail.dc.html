@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+button{font-family:inherit}
+svg{fill:currentColor}
+.soft{flex:1;min-height:56px;border:0;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.h{font-size:14px;color:#605E58;margin-bottom:8px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:12px 24px 28px">
+  <a href="Jobs.dc.html" aria-label="Back" style="width:44px;height:44px;margin-left:-12px;border:0;background:transparent;color:#1A1A1A;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+
+  <div style="margin-top:8px">
+    <div style="display:flex;align-items:center;gap:6px;font-size:14px;color:#605E58"><span style="width:7px;height:7px;border-radius:50%;background:#2F7EC9"></span>Upcoming · 10:30 AM</div>
+    <div style="font-size:28px;font-weight:600;letter-spacing:-0.6px;line-height:34px;margin-top:8px">Blocked drain, Kitchen</div>
+    <div style="font-size:15px;color:#605E58;margin-top:6px;line-height:22px">14 Cleveland St, Paddington QLD<br>Sarah K.</div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-top:20px">
+    <button class="soft"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M5 4h4l1.8 4.6-2.3 1.4a11 11 0 0 0 5.5 5.5l1.4-2.3L20 15v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Call</button>
+    <button class="soft"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/></svg>Message</button>
+  </div>
+
+  <div role="img" aria-label="Route preview, 18 minutes" style="position:relative;height:150px;border-radius:20px;background:#EDECEA;margin-top:20px;overflow:hidden">
+    <svg viewBox="0 0 342 150" width="342" height="150" style="display:block;fill:none" aria-hidden="true">
+      <path d="M-10 110 H100 V50 H230 V100 H360" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M50 -10 V80 H190 V160" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M40 120 H100 V52 H230 V100 H300" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="40" cy="120" r="6" fill="#1A1A1A"/><circle cx="300" cy="100" r="7" fill="#2E6B45" stroke="#fff" stroke-width="3"/>
+    </svg>
+    <div style="position:absolute;left:12px;top:12px;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600">18 min · 7.4 km</div>
+  </div>
+
+  <div style="margin-top:24px">
+    <div class="h">Notes</div>
+    <div style="font-size:16px;line-height:24px">Kitchen sink backing up since yesterday. Bring a drain snake and a 40 mm trap.</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:24px;margin-top:8px">
+    <button style="align-self:flex-start;min-height:44px;padding:0;border:0;background:transparent;color:#2E6B45;font-size:15px;font-weight:500;cursor:pointer">+ Add photo</button>
+    <a href="Quote.dc.html" style="min-height:44px;display:flex;align-items:center;color:#2E6B45;font-size:15px;font-weight:500;text-decoration:none">Create quote</a>
+  </div>
+
+  <div role="group" aria-label="Slide to start commute" style="margin-top:auto;position:relative;height:64px;border-radius:999px;background:#2E6B45;display:flex;align-items:center;justify-content:center">
+    <div style="position:absolute;left:6px;top:6px;width:52px;height:52px;border-radius:50%;background:#fff;color:#2E6B45;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div style="font-size:16px;font-weight:500;color:#fff;padding-left:44px">Slide to start commute</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

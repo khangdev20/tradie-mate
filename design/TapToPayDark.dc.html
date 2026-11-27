@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tap to pay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#F2F1EC;background:#121211;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#121211;overflow:hidden;padding:12px 24px 28px">
+  <a href="InvoiceDark.dc.html" aria-label="Back" style="width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#F2F1EC"><svg viewBox="0 0 24 24" width="24" height="24" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+
+  <div style="margin-top:8px">
+    <div style="font-size:14px;color:#A3A19A">Sarah Kowalski · Blocked drain, Kitchen</div>
+    <div style="font-size:48px;font-weight:600;letter-spacing:-1.6px;line-height:54px;margin-top:4px">$286.00</div>
+  </div>
+
+  <button aria-label="Preview card tap" onClick="{{ advance }}" style="flex:1;margin:24px 0;border:0;border-radius:20px;background:#242422;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;cursor:pointer;color:#F2F1EC;padding:0 24px">
+    <div style="{{ iconWrap }}">
+      <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" style="{{ contactlessStyle }}"><path d="M14 17c3.5 4.3 3.5 9.7 0 14M21 13c6 6.5 6 15.5 0 22M28 9c8.5 8.7 8.5 21.3 0 30"/></svg>
+      <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" style="{{ checkStyle }}"><path d="M11 25l9 9 17-19"/></svg>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:24px;font-weight:600;letter-spacing:-0.4px;line-height:30px">{{ headline }}</div>
+      <div style="font-size:15px;color:#A3A19A;line-height:22px;margin-top:6px">{{ sub }}</div>
+    </div>
+  </button>
+
+  <div style="font-size:13px;color:#A3A19A;text-align:center;line-height:18px;margin-bottom:12px">{{ foot }}</div>
+  <a href="{{ ctaHref }}" style="{{ ctaStyle }}" onClick="{{ ctaClick }}">{{ cta }}</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { s: 0 };
+}
+renderVals() {
+const s = this.state.s;
+const ready = s === 0, reading = s === 1, done = s === 2;
+const base = 'fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;';
+return {
+advance: () => { if (this.state.s === 0) { this.setState({ s: 1 }); setTimeout(() => this.setState({ s: 2 }), 1200); } else if (this.state.s === 2) { this.setState({ s: 0 }); } },
+iconWrap: 'width:112px;height:112px;border-radius:56px;display:flex;align-items:center;justify-content:center;background:' + (done ? '#6FBF8A' : '#1C1C1A') + ';' + (reading ? 'opacity:0.6;' : ''),
+contactlessStyle: base + 'stroke:#F2F1EC;display:' + (done ? 'none' : 'block'),
+checkStyle: base + 'stroke:#121211;display:' + (done ? 'block' : 'none'),
+headline: ready ? 'Ready for payment' : (reading ? 'Reading card…' : 'Payment received'),
+sub: ready ? 'Hold a card, phone or watch near the top of this phone.' : (reading ? 'Keep it there for a moment.' : 'Receipt sent to Sarah by text.'),
+foot: ready ? 'Visa, Mastercard, Amex, Apple Pay, Google Pay. Paid to your bank, synced to Xero.' : (done ? 'Paid $286.00 · Visa ending 4242' : ' '),
+cta: done ? 'Done' : 'Other ways to pay',
+ctaHref: done ? 'Main.dc.html' : 'PayOptions.dc.html',
+ctaClick: () => {},
+ctaStyle: 'min-height:56px;border-radius:12px;text-decoration:none;font-size:17px;font-weight:500;display:flex;align-items:center;justify-content:center;' + (done ? 'background:#2E6B45;color:#FFFFFF' : 'background:#242422;color:#F2F1EC')
+};
+}
+}
+</script>
+</body>
+</html>

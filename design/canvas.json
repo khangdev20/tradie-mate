@@ -1,0 +1,311 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-23T02:50:00Z"
+  },
+  "title": "TradieMate — App & Website Screens",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Dashboard"
+    },
+    "JobDetail.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Job Detail"
+    },
+    "Invoice.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Invoice Builder"
+    },
+    "Notifications.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Notifications"
+    },
+    "Documents.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Licences & Documents"
+    },
+    "Earnings.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Earnings",
+      "is_interactive": true
+    },
+    "Landing.dc.html": {
+      "x": 0,
+      "y": 1200,
+      "w": 1440,
+      "h": 3900,
+      "title": "Website: Landing page",
+      "expand": "fill"
+    },
+    "Track.dc.html": {
+      "x": 1520,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Website: Customer tracking"
+    },
+    "Profile.dc.html": {
+      "x": 1990,
+      "y": 1200,
+      "w": 390,
+      "h": 980,
+      "title": "Website: Public profile"
+    },
+    "Signature.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Customer Signature"
+    },
+    "Invite.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Invite customers",
+      "is_interactive": true
+    },
+    "Welcome.dc.html": {
+      "x": 2460,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Website: Customer welcome"
+    },
+    "SignIn.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Sign in"
+    },
+    "Verify.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Verify code",
+      "is_interactive": true
+    },
+    "Guide.dc.html": {
+      "x": 2930,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Website: Customer guide (3 steps)",
+      "is_interactive": true
+    },
+    "Home.dc.html": {
+      "x": 3400,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Website: Customer home"
+    },
+    "TapToPay.dc.html": {
+      "x": 4700,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Collect payment: tap to pay",
+      "is_interactive": true
+    },
+    "Account.dc.html": {
+      "x": 5170,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Account"
+    },
+    "Settings.dc.html": {
+      "x": 5640,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Settings",
+      "is_interactive": true
+    },
+    "Jobs.dc.html": {
+      "x": 6110,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Jobs",
+      "is_interactive": true
+    },
+    "Invoices.dc.html": {
+      "x": 6580,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Invoices",
+      "is_interactive": true
+    },
+    "NewJob.dc.html": {
+      "x": 7050,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "New job",
+      "is_interactive": true
+    },
+    "Customers.dc.html": {
+      "x": 7520,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Customers",
+      "is_interactive": true
+    },
+    "PayOptions.dc.html": {
+      "x": 7990,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Other ways to pay",
+      "is_interactive": true
+    },
+    "CustomerPay.dc.html": {
+      "x": 3870,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Website: Customer pays invoice",
+      "is_interactive": true
+    },
+    "Join.dc.html": {
+      "x": 0,
+      "y": 4100,
+      "w": 1440,
+      "h": 900,
+      "title": "Website: Tradie sign-up",
+      "is_interactive": true
+    },
+    "MainDark.dc.html": {
+      "x": 0,
+      "y": -1200,
+      "w": 390,
+      "h": 844,
+      "title": "Dashboard (dark)"
+    },
+    "JobDetailDark.dc.html": {
+      "x": 470,
+      "y": -1200,
+      "w": 390,
+      "h": 844,
+      "title": "Job Detail (dark)"
+    },
+    "InvoiceDark.dc.html": {
+      "x": 940,
+      "y": -1200,
+      "w": 390,
+      "h": 844,
+      "title": "Invoice Builder (dark)"
+    },
+    "NotificationsDark.dc.html": {
+      "x": 1410,
+      "y": -1200,
+      "w": 390,
+      "h": 844,
+      "title": "Notifications (dark)"
+    },
+    "SettingsDark.dc.html": {
+      "x": 1880,
+      "y": -1200,
+      "w": 390,
+      "h": 844,
+      "title": "Settings (dark)",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "JobDetail.dc.html",
+    "Invoice.dc.html",
+    "Notifications.dc.html",
+    "Documents.dc.html",
+    "Earnings.dc.html",
+    "Signature.dc.html",
+    "Landing.dc.html",
+    "Track.dc.html",
+    "Profile.dc.html",
+    "Invite.dc.html",
+    "Welcome.dc.html",
+    "SignIn.dc.html",
+    "Verify.dc.html",
+    "Guide.dc.html",
+    "Home.dc.html",
+    "TapToPay.dc.html",
+    "Account.dc.html",
+    "Settings.dc.html",
+    "Jobs.dc.html",
+    "Invoices.dc.html",
+    "NewJob.dc.html",
+    "Customers.dc.html",
+    "PayOptions.dc.html",
+    "CustomerPay.dc.html",
+    "Join.dc.html",
+    "MainDark.dc.html",
+    "JobDetailDark.dc.html",
+    "InvoiceDark.dc.html",
+    "NotificationsDark.dc.html",
+    "SettingsDark.dc.html"
+  ],
+  "notes": {
+    "title-app": {
+      "x": 0,
+      "y": -260,
+      "text": "Mobile app",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "title-web": {
+      "x": 0,
+      "y": 950,
+      "text": "Website",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title-dark": {
+      "x": 0,
+      "y": -1460,
+      "text": "Dark mode",
+      "kind": "title1",
+      "maxW": 2300
+    }
+  },
+  "designSystems": [
+    {
+      "title": "TradieMate",
+      "namespace": "tradiemate",
+      "artifact": "https://claude.ai/artifact/BzPBVPwwvb8SwTdEbHoKNz",
+      "version": "1795401411-1e19",
+      "copiedAt": "2026-11-23T02:50:00Z"
+    }
+  ]
+}

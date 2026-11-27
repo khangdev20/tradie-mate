@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TradieMate Landing Page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum";line-height:1.6}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:16px;font-size:16px;font-weight:500;box-sizing:border-box}
+.btn-p{background:#2E6B45;color:#fff}.btn-p:hover{background:#1F3D2B}
+.btn-s{background:#F1EFE8;color:#1A1A1A}.btn-s:hover{background:#E8E6E0}
+.muted{color:#605E58}
+.h2{font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:1.15}
+.nav a{color:#605E58;font-size:15px}.nav a:hover{color:#1A1A1A}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 32px;border-top:1px solid #E8E6E0;border-bottom:1px solid #E8E6E0;padding:22px 0}
+.fact{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500;min-height:28px}
+.fact svg{flex:0 0 auto;color:#2E6B45}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:40px}
+.stepnum{font-size:48px;font-weight:600;letter-spacing:-1.6px;line-height:1;color:#2E6B45}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.card{background:#F1EFE8;border-radius:24px;padding:28px;box-sizing:border-box;display:flex;flex-direction:column}
+.mock{background:#fff;border-radius:20px;padding:20px;box-sizing:border-box}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#2E6B45;color:#fff;font-size:13px;font-weight:500;line-height:1;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.jobrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #E8E6E0}
+.jobrow:last-child{border-bottom:0;padding-bottom:0}
+.invrow{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:4px 0}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;min-height:34px}
+.faq{max-width:860px}
+.faq details{border-top:1px solid #E8E6E0}
+.faq details:last-of-type{border-bottom:1px solid #E8E6E0}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:56px;padding:14px 0;font-size:18px;font-weight:600;letter-spacing:-0.3px;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{flex:0 0 auto;color:#605E58}
+.faq p{font-size:16px;color:#605E58;padding:0 0 18px;max-width:720px}
+.flinks{display:flex;flex-wrap:wrap;gap:28px;font-size:15px}
+.flinks a{color:#605E58;min-height:24px;display:inline-flex;align-items:center}
+.flinks a:hover{color:#1A1A1A}
+</style>
+</helmet>
+<div style="width:100%;min-height:3900px">
+
+  <header>
+    <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;min-height:80px;flex-wrap:wrap;gap:12px">
+      <div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">TradieMate</div>
+      <nav class="nav" aria-label="Primary" style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
+        <a href="Find.dc.html">Find a tradie</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+        <a class="btn btn-p" href="Join.dc.html" style="min-height:44px;padding:0 20px;font-size:15px;color:#fff">Get early access</a>
+      </nav>
+    </div>
+  </header>
+
+  <section style="padding:64px 0">
+    <div class="wrap" style="display:flex;flex-wrap:wrap;gap:64px;align-items:center">
+      <div style="flex:1 1 520px;min-width:0">
+        <h1 style="font-size:68px;font-weight:600;letter-spacing:-2.4px;line-height:1.02">Quote it.<br>Do the job.<br><span style="color:#2E6B45">Get paid.</span></h1>
+        <p class="muted" style="font-size:19px;line-height:1.6;max-width:480px;margin-top:28px">Jobs, invoices and card payments for independent tradies. Works with no signal.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:36px">
+          <a class="btn btn-p" href="Join.dc.html">Get early access</a>
+          <a class="btn btn-s" href="#how">See how it works</a>
+        </div>
+      </div>
+
+      <div style="flex:0 1 340px;margin:0 auto;width:340px">
+        <div style="background:#fff;border:1px solid #E8E6E0;border-radius:40px;padding:12px">
+          <div style="background:#FAFAF8;border-radius:30px;padding:28px 22px;height:560px;box-sizing:border-box;overflow:hidden">
+            <div style="font-size:13px;color:#605E58">Monday 23 November</div>
+            <div style="font-size:24px;font-weight:600;letter-spacing:-0.5px;margin-top:2px">Good morning, Dave</div>
+            <div style="display:flex;margin-top:18px;padding:12px 0;border-top:1px solid #E8E6E0;border-bottom:1px solid #E8E6E0">
+              <div style="flex:1"><div style="font-size:18px;font-weight:600">4</div><div style="font-size:12px;color:#605E58">Jobs</div></div>
+              <div style="flex:1;border-left:1px solid #E8E6E0;padding-left:12px"><div style="font-size:18px;font-weight:600">2</div><div style="font-size:12px;color:#605E58">To invoice</div></div>
+              <div style="flex:1;border-left:1px solid #E8E6E0;padding-left:12px"><div style="font-size:18px;font-weight:600">$1,240</div><div style="font-size:12px;color:#605E58">Expected</div></div>
+            </div>
+            <div style="background:#fff;border:1px solid #E8E6E0;border-radius:20px;padding:20px;margin-top:20px">
+              <div style="font-size:13px;color:#605E58">Next job</div>
+              <div style="font-size:34px;font-weight:600;letter-spacing:-1px;line-height:40px">10:30 <span style="font-size:15px;font-weight:500;letter-spacing:0;color:#605E58">AM</span></div>
+              <div style="font-size:16px;font-weight:500;margin-top:10px">Blocked drain, Kitchen</div>
+              <div style="font-size:14px;color:#605E58;margin-top:2px">Paddington · 18 min away</div>
+              <div style="margin-top:16px;min-height:48px;border-radius:14px;background:#2E6B45;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">Navigate</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;padding:16px 0;border-bottom:1px solid #E8E6E0;margin-top:12px"><span style="font-weight:500">Hot water service</span><span class="muted">1:00 PM</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;padding:16px 0"><span style="font-weight:500">Tap washer</span><span class="muted">3:30 PM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:0 0 64px">
+    <div class="wrap">
+      <div class="facts">
+        <div class="fact"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Customers pay you, straight to your bank</span></div>
+        <div class="fact"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>GST worked out on every invoice</span></div>
+        <div class="fact"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Syncs to Xero</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" style="padding:0 0 64px">
+    <div class="wrap">
+      <h2 class="h2" style="margin-bottom:40px">How it works</h2>
+      <div class="steps">
+        <div>
+          <div class="stepnum">1</div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:12px">Set up in minutes</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">ABN, licence, insurance.</p>
+        </div>
+        <div>
+          <div class="stepnum">2</div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:12px">Send the invoice on site</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">GST done, tap to pay.</p>
+        </div>
+        <div>
+          <div class="stepnum">3</div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:12px">Money lands in your bank</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">Stripe payout, Xero updated.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="padding:0 0 64px">
+    <div class="wrap">
+      <h2 class="h2" style="margin-bottom:40px">Built for the job</h2>
+      <div class="cards">
+
+        <div class="card">
+          <div class="mock">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+              <div style="font-size:13px;color:#605E58">Monday 23 November</div>
+              <div style="font-size:13px;color:#605E58">3 jobs</div>
+            </div>
+            <div style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:2px">Today</div>
+            <div style="margin-top:10px">
+              <div class="jobrow">
+                <div style="font-size:13px;color:#2E6B45;font-weight:500;width:62px;flex:0 0 auto;padding-top:2px">10:30 AM</div>
+                <div style="min-width:0"><div style="font-size:15px;font-weight:500;line-height:1.4">Blocked drain</div><div style="font-size:13px;color:#605E58">Paddington</div></div>
+              </div>
+              <div class="jobrow">
+                <div style="font-size:13px;color:#605E58;width:62px;flex:0 0 auto;padding-top:2px">1:00 PM</div>
+                <div style="min-width:0"><div style="font-size:15px;font-weight:500;line-height:1.4">Hot water service</div><div style="font-size:13px;color:#605E58">Randwick</div></div>
+              </div>
+              <div class="jobrow">
+                <div style="font-size:13px;color:#605E58;width:62px;flex:0 0 auto;padding-top:2px">3:30 PM</div>
+                <div style="min-width:0"><div style="font-size:15px;font-weight:500;line-height:1.4">Tap washer</div><div style="font-size:13px;color:#605E58">Coogee</div></div>
+              </div>
+            </div>
+          </div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:20px">Your day, in order</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">Every job listed. Tap to navigate.</p>
+        </div>
+
+        <div class="card">
+          <div class="mock">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+              <div style="min-width:0">
+                <div style="font-size:13px;color:#605E58">Invoice #1042</div>
+                <div style="font-size:16px;font-weight:600;letter-spacing:-0.2px;margin-top:2px">E. Whitlam</div>
+              </div>
+              <span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Paid</span></span>
+            </div>
+            <div style="border-top:1px solid #E8E6E0;margin-top:14px;padding-top:8px">
+              <div class="invrow"><span>Call-out and labour</span><span>$180.00</span></div>
+              <div class="invrow"><span>Parts</span><span>$80.00</span></div>
+              <div class="invrow" style="color:#605E58"><span>GST (10%)</span><span>$26.00</span></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-top:1px solid #E8E6E0;margin-top:8px;padding-top:12px">
+              <span style="font-size:15px;font-weight:500">Total</span>
+              <span style="font-size:34px;font-weight:600;letter-spacing:-1px;line-height:40px">$286.00</span>
+            </div>
+          </div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:20px">Invoice and get paid</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">GST added. Customer taps to pay.</p>
+        </div>
+
+        <div class="card">
+          <div class="mock">
+            <div style="background:#F1EFE8;border-radius:16px;overflow:hidden">
+              <svg width="100%" height="110" viewBox="0 0 280 140" fill="none" aria-hidden="true" style="display:block">
+                <path d="M24 118C74 118 78 74 128 74S212 44 252 30" stroke="#2E6B45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="128" cy="74" r="9" fill="#fff"/>
+                <circle cx="128" cy="74" r="5.5" fill="#2E6B45"/>
+              </svg>
+            </div>
+            <div style="font-size:13px;color:#605E58;margin-top:14px">Arriving in</div>
+            <div style="font-size:34px;font-weight:600;letter-spacing:-1px;line-height:40px">8 min</div>
+            <div style="font-size:15px;font-weight:500;border-top:1px solid #E8E6E0;margin-top:12px;padding-top:12px">Dave Nguyen <span style="font-weight:400;color:#605E58">· Licensed plumber</span></div>
+          </div>
+          <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-top:20px">Fewer "where are you?" calls</h3>
+          <p class="muted" style="font-size:15px;margin-top:6px">Customers see your arrival time.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:0 0 64px">
+    <div class="wrap">
+      <div style="border:1px solid #E8E6E0;border-radius:24px;padding:32px;box-sizing:border-box">
+        <h3 style="font-size:24px;font-weight:600;letter-spacing:-0.6px">You're your own boss</h3>
+        <p class="muted" style="font-size:16px;margin-top:8px;max-width:820px">You run your own business. TradieMate gives you the tools. We don't employ you, send you jobs or guarantee work, and your customers pay you directly.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" style="padding:0 0 64px">
+    <div class="wrap">
+      <h2 class="h2" style="margin-bottom:40px">Pricing</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:24px">
+        <div style="flex:1 1 300px;border:1px solid #E8E6E0;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+          <div style="font-size:18px;font-weight:600">Free</div>
+          <div><span style="font-size:56px;font-weight:600;letter-spacing:-1.8px">$0</span><span class="muted" style="font-size:15px"> /month</span></div>
+          <div><div class="chk">30 jobs a month</div><div class="chk">Invoices with GST</div><div class="chk">Card payments through Stripe</div><div class="chk">Works offline</div></div>
+          <a class="btn btn-s" href="Join.dc.html" style="margin-top:auto">Start free</a>
+        </div>
+        <div style="flex:1 1 300px;border:1.5px solid #1A1A1A;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;background:#fff">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="font-size:18px;font-weight:600">Solo</div>
+            <span style="display:inline-flex;align-items:center;background:#F1EFE8;color:#1A1A1A;font-size:12px;font-weight:500;line-height:1;padding:7px 12px;border-radius:999px;white-space:nowrap">Most popular</span>
+          </div>
+          <div><span style="font-size:56px;font-weight:600;letter-spacing:-1.8px">$29</span><span class="muted" style="font-size:15px"> /month</span></div>
+          <div><div class="chk">Unlimited jobs and invoices</div><div class="chk">Tap to pay on site</div><div class="chk">Live arrival time for customers</div><div class="chk">Xero sync</div><div class="chk">Licence and insurance reminders</div></div>
+          <a class="btn btn-p" href="Join.dc.html" style="margin-top:auto">Get Solo</a>
+        </div>
+        <div style="flex:1 1 300px;border:1px solid #E8E6E0;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+          <div style="font-size:18px;font-weight:600">Team</div>
+          <div><span style="font-size:34px;font-weight:600;letter-spacing:-1px;line-height:40px;color:#605E58">Coming soon</span></div>
+          <div><div class="chk">For crews of 2 to 5</div><div class="chk">Multiple tradie accounts</div><div class="chk">Shared schedule</div><div class="chk">Reports</div></div>
+          <a class="btn" href="Join.dc.html" style="margin-top:auto;background:#F1EFE8;color:#686660">Join the waitlist</a>
+        </div>
+      </div>
+      <p class="muted" style="font-size:14px;margin-top:20px">AUD, GST included. Card payments are charged by Stripe. Cancel any time.</p>
+      <p class="muted" style="font-size:13px;margin-top:6px">Early access: first 3 months of Solo free.</p>
+    </div>
+  </section>
+
+  <section id="faq" style="padding:0 0 64px">
+    <div class="wrap">
+      <h2 class="h2" style="margin-bottom:32px">FAQ</h2>
+      <div class="faq">
+        <details open>
+          <summary><span>Does TradieMate employ tradies or send them to jobs?</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+          <p>No. TradieMate is software that connects independent tradies and their customers. Tradies choose their own jobs and are responsible for their own work.</p>
+        </details>
+        <details open>
+          <summary><span>Who holds my customers' money?</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+          <p>Nobody but your bank: payments go through Stripe straight to your account, TradieMate never holds funds.</p>
+        </details>
+        <details open>
+          <summary><span>Do I need an ABN and licence?</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+          <p>Yes. You run your own business, so we check your ABN, trade licence and insurance documents before your profile goes live.</p>
+        </details>
+        <details open>
+          <summary><span>Does it work without signal?</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+          <p>Yes, jobs, invoices and signatures work offline and sync later.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="cta" style="padding:0 0 64px">
+    <div class="wrap">
+      <div style="background:#1A1A1A;border-radius:36px;padding:56px 40px;text-align:center;color:#fff">
+        <h2 class="h2" style="color:#fff">Less paperwork. More tools down.</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px">
+          <a class="btn" href="Join.dc.html" style="background:#fff;color:#1A1A1A">Get early access</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="border-top:1px solid #E8E6E0;padding:32px 0 40px">
+    <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;font-size:15px">
+      <div style="max-width:520px">
+        <div style="font-weight:600">TradieMate</div>
+        <div class="muted" style="font-size:14px;margin-top:4px">TradieMate is a software platform. Tradies are independent businesses.</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
+        <div class="flinks"><a href="Find.dc.html">Find a tradie</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact</a></div>
+        <div class="muted" style="font-size:14px">Made in Brisbane</div>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

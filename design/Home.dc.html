@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;border-bottom:1px solid #E8E6E0}
+.n{font-size:16px;font-weight:500}.m{font-size:14px;color:#605E58;margin-top:1px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:28px 24px 28px">
+  <div style="font-size:14px;color:#605E58">Jake Morgan · Plumber</div>
+  <div style="font-size:36px;font-weight:600;letter-spacing:-1px;line-height:42px;margin-top:6px">Hi Sarah</div>
+
+  <div style="margin-top:24px;background:#F3F2EE;border-radius:16px;padding:24px">
+    <div style="font-size:14px;color:#8A5203;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#BA7517"></span>Invoice to pay</div>
+    <div style="font-size:48px;font-weight:600;letter-spacing:-1.6px;line-height:54px;margin-top:8px">$286.00</div>
+    <div style="font-size:16px;font-weight:500;margin-top:12px">Blocked drain, Kitchen</div>
+    <div style="font-size:14px;color:#605E58;margin-top:2px">23 Nov · includes GST $26.00</div>
+    <a href="CustomerPay.dc.html" style="text-decoration:none;display:flex;align-items:center;justify-content:center;margin-top:20px;width:100%;min-height:56px;border:0;border-radius:12px;background:#2E6B45;color:#fff;font-size:17px;font-weight:500;cursor:pointer">Pay now</a>
+    <button style="margin-top:10px;width:100%;min-height:48px;border:0;border-radius:12px;background:#E7E5DF;color:#1A1A1A;font-size:16px;font-weight:500;cursor:pointer">View invoice</button>
+  </div>
+
+  <div style="margin-top:28px">
+    <div style="font-size:14px;color:#605E58;margin-bottom:4px">Past jobs</div>
+    <div class="row"><div style="display:flex;align-items:center;gap:14px"><div aria-hidden="true" style="width:44px;height:44px;border-radius:22px;background:#F3F2EE;display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:#1A1A1A;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><div class="n">Leaking tap</div><div class="m">14 Sep · Paid</div></div></div><div class="n">$308.00</div></div>
+    <div class="row"><div style="display:flex;align-items:center;gap:14px"><div aria-hidden="true" style="width:44px;height:44px;border-radius:22px;background:#F3F2EE;display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:#1A1A1A;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><div class="n">Hot water service</div><div class="m">2 Jun · Paid</div></div></div><div class="n">$594.00</div></div>
+    <div class="row" style="border-bottom:0"><div style="display:flex;align-items:center;gap:14px"><div aria-hidden="true" style="width:44px;height:44px;border-radius:22px;background:#F3F2EE;display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:#1A1A1A;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><div class="n">Tap washer</div><div class="m">11 Feb · Paid</div></div></div><div class="n">$132.00</div></div>
+  </div>
+
+  <div style="margin-top:auto;display:flex;gap:12px">
+    <button style="flex:1;min-height:56px;border:0;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:500;cursor:pointer">Call Jake</button>
+    <button style="flex:1;min-height:56px;border:0;border-radius:12px;background:#2E6B45;color:#fff;font-size:16px;font-weight:500;cursor:pointer">Book again</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#F2F1EC;background:#121211;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;font-size:12px;font-weight:500;color:#A3A19A;text-decoration:none}
+.tile{flex:1 1 0;width:0;min-width:0;min-height:88px;border-radius:12px;background:#1C1C1A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 6px;text-decoration:none;color:#F2F1EC;font-size:14px;font-weight:500;box-sizing:border-box;text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid #2E2E2B;text-decoration:none;color:#F2F1EC}
+.k{font-size:14px;color:#A3A19A}.v{font-size:16px;font-weight:500;margin-top:1px}
+.h{font-size:14px;color:#A3A19A;margin:24px 0 2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#121211;overflow:hidden">
+  <div style="flex:1;overflow:hidden;padding:28px 24px 0">
+
+    <div style="display:flex;align-items:center;gap:16px">
+      <div style="flex:1">
+        <div style="font-size:32px;font-weight:600;letter-spacing:-0.8px;line-height:38px">Dave Mitchell</div>
+        <div style="font-size:15px;color:#A3A19A;margin-top:4px;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#6FBF8A"></span>Licensed plumber · 4.8 rating</div>
+      </div>
+      <div aria-hidden="true" style="width:64px;height:64px;border-radius:32px;background:#242422;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600">DM</div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:24px">
+      <a class="tile" href="DocumentsDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Documents</a>
+      <a class="tile" href="EarningsDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Earnings</a>
+      <a class="tile" href="SettingsDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</a>
+    </div>
+
+    <div class="h">Account info</div>
+    <div style="border-top:1px solid #2E2E2B">
+      <a class="row" href="CustomersDark.dc.html" style="border-top:0"><div><div class="k">Customers</div><div class="v">38 customers · 12 on the app</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></a>
+      <a class="row" href="PayoutSetupDark.dc.html"><div><div class="v">Get paid</div><div class="k" style="margin-top:1px">Bank and payouts</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></a>
+      <div class="row"><div><div class="k">Mobile</div><div class="v">+61 412 345 678</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="row"><div><div class="k">Email</div><div class="v">dave@davesplumbing.com.au</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="row"><div><div class="k">Business</div><div class="v">Dave's Plumbing</div><div class="k" style="margin-top:1px">ABN 51 824 753 556</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="row"><div><div class="k">Trade licence</div><div class="v">QBCC 1234567</div></div><div style="font-size:14px;color:#6FBF8A;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#6FBF8A"></span>Verified</div></div>
+      <div class="row" style="border-bottom:0"><div><div class="k">Service area</div><div class="v">Brisbane · 25 km</div></div><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></div>
+    </div>
+
+    <a href="SignInDark.dc.html" style="margin-top:16px;min-height:52px;border-radius:12px;background:#242422;color:#F08A87;font-size:16px;font-weight:500;text-decoration:none;display:flex;align-items:center;justify-content:center">Sign out</a>
+  </div>
+
+  <nav aria-label="Main" style="display:flex;border-top:1px solid #2E2E2B;background:#121211;padding-bottom:8px">
+    <a class="tab" href="MainDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>Today</a>
+    <a class="tab" href="JobsDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 13h18"/></svg>Jobs</a>
+    <a class="tab" href="InvoicesDark.dc.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Invoices</a>
+    <a class="tab" href="AccountDark.dc.html" style="color:#F2F1EC;font-weight:600"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-3.6 3.8-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
