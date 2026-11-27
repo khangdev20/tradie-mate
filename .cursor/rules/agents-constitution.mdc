@@ -1,0 +1,13 @@
+---
+description: Tham chiếu Hiến pháp AGENTS.md cho quy trình Context Grounding, Pre-Decision Gate (ADR + A11y Audit) và Implementation Verification.
+globs:
+alwaysApply: true
+---
+
+# Agent Constitution Reference
+
+Luôn đọc và tuân thủ đầy đủ quy trình 3 giai đoạn trong `@AGENTS.md` trước khi thiết kế hoặc viết code:
+
+1. **Context Grounding:** Đọc `docs/specs/` và `docs/decisions/` (cùng `docs/web_design_system_v2_spec.md` nếu liên quan UI) trước khi đề xuất giải pháp.
+2. **Pre-Decision Gate:** Với mọi tính năng mới, thay đổi kiến trúc hoặc sửa đổi luồng UI/UX, tạo file `docs/decisions/YYYY-MM-DD-<ten-quyet-dinh>.md` từ `docs/decisions/0000-template.md`, phân tích kỹ thuật + Human Accessibility Audit, đặt `STATUS: PENDING_HUMAN_APPROVAL` và **DỪNG LẠI** chờ người dùng duyệt trước khi viết code.
+3. **Implementation & Verification:** Chỉ viết code sau khi được duyệt (`STATUS: APPROVED`), chạy kiểm tra build/type-check/lint/test, và nếu có giao diện web + Playwright MCP thì chạy `browser_snapshot` để kiểm tra Accessibility Tree thực tế trước khi báo cáo hoàn thành.
