@@ -1,7 +1,7 @@
 /**
  * TradieMate Design System v2.0 — tokens (light mode)
  *
- * Canonical source: TradieMate_Design_System.html `:root` (L9–79).
+ * Canonical source: docs/TradieMate_Design_System.html `:root` (L9–79).
  * Dark mode (`[data-theme="dark-preview-only"]`, L85–100) is NOT wired by
  * default — the spec pins `color-scheme: light`.
  *

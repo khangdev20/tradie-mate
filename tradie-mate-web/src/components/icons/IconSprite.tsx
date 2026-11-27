@@ -3,7 +3,7 @@
  * by the TradieMate design system.
  *
  * Copied VERBATIM from the canonical design file
- * `TradieMate_Design_System.html` (the hidden `<svg style="display:none">`
+ * `docs/TradieMate_Design_System.html` (the hidden `<svg style="display:none">`
  * sprite block) — every `<symbol>` keeps its original id, viewBox and path
  * data. Glyphs are FILL-based (Material Design Icons filled paths); the
  * design doc renders them with `fill` set on the referencing `<svg>`

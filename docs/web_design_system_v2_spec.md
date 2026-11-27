@@ -1,10 +1,10 @@
 # TradieMate Web — Design System v2 Implementation Spec
 
-Canonical source: `TradieMate_Design_System.html` (2443 lines; single `<style>` block L8–936; CSS-token copy L1947–1981; design rules L1985–2010; hidden SVG sprite L942+).
+Canonical source: `docs/TradieMate_Design_System.html` (2443 lines; single `<style>` block L8–936; CSS-token copy L1947–1981; design rules L1985–2010; hidden SVG sprite L942+).
 Audited code: `tradie-mate-web/src/**` (28 files) and `packages/ui/src/**` (7 files).
 All values below are transcribed verbatim from the canonical HTML; hex is case-exact as written in the file.
 
-## 1. Tokens (verbatim from TradieMate_Design_System.html)
+## 1. Tokens (verbatim from docs/TradieMate_Design_System.html)
 
 ### 1a. Light-mode `:root` (L9–79) — grouped by the file's own comment headers
 

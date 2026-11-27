@@ -7,7 +7,7 @@
 ## 1. Tổng quan Workspace & Tech Stack
 
 Repository `tradie-mate` là một monorepo đa nền tảng gồm:
-- `tradie-mate-web` — Web app (Next.js 16 + React 19 + Tailwind CSS v4 + TanStack Query + Mapbox GL). Tuân thủ Design System v2 tại `docs/web_design_system_v2_spec.md` và `TradieMate_Design_System.html`.
+- `tradie-mate-web` — Web app (Next.js 16 + React 19 + Tailwind CSS v4 + TanStack Query + Mapbox GL). Tuân thủ Design System v2 tại `docs/web_design_system_v2_spec.md` và `docs/TradieMate_Design_System.html`.
 - `tradie-mate-app` — Mobile app (React Native 0.85 + React 19 + React Navigation v7 + Zustand + WatermelonDB + i18next).
 - `tradie-mate-api` — Backend API (Fastify v5 + TypeScript + Drizzle ORM + PostgreSQL 16 + Redis + BullMQ).
 - `packages/ui` (`@tradiemate/ui`) & `packages/domain` (`@tradiemate/domain`) — Thư viện UI components/tokens dùng chung và domain types.
