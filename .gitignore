@@ -17,6 +17,12 @@
 **/.env.*
 !**/.env.example
 
+# local MCP config (may contain API keys/secrets)
+.mcp.json
+
+# local Stitch tooling / transient design mockups
+.stitch/
+
 # logs and temp files
 *.log
 **/*.log
@@ -42,3 +48,5 @@ tradie-mate-app/scratch/TestApp/
 .gemini/
 
 
+design/.backup/
+design/*.rejected.html
