@@ -1,10 +1,11 @@
 import {
   pgTable, uuid, text, integer, decimal,
-  timestamp, varchar, unique, index, jsonb,
+  timestamp, varchar, unique, foreignKey, index, jsonb,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { tradies } from './tradies'
 import { invoices } from './invoices'
+import { organisations } from './teams'
 
 export const paymentEvents = pgTable('payment_events', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -15,7 +16,11 @@ export const paymentEvents = pgTable('payment_events', {
   stripePaymentIntentId: text('stripe_payment_intent_id'),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
 }, (table) => [
+  unique('payment_events_org_id_id_key').on(table.orgId, table.id),
+  index('payment_events_org_id_invoice_id_created_at_idx').on(table.orgId, table.invoiceId, table.createdAt),
+  foreignKey({ name: 'payment_events_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
   index('payment_events_invoice_idx').on(table.invoiceId),
   index('payment_events_tradie_created_idx').on(table.tradieId, table.createdAt),
 ])
@@ -37,7 +42,11 @@ export const payouts = pgTable('payouts', {
   paidAt:            timestamp('paid_at', { withTimezone: true }),
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
 }, (table) => [
+  unique('payouts_org_id_id_key').on(table.orgId, table.id),
+  index('payouts_org_id_created_at_idx').on(table.orgId, table.createdAt),
+  foreignKey({ name: 'payouts_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
   index('payouts_tradie_status_idx').on(table.tradieId, table.status),
   index('payouts_tradie_created_idx').on(table.tradieId, table.createdAt),
 ])
@@ -57,7 +66,11 @@ export const earningsSummaries = pgTable('earnings_summaries', {
   pendingPayoutCents: integer('pending_payout_cents').default(0).notNull(),
 
   updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
 }, (table) => [
+  unique('earnings_summaries_org_id_id_key').on(table.orgId, table.id),
+  index('earnings_summaries_org_id_period_type_period_start_idx').on(table.orgId, table.periodType, table.periodStart),
+  foreignKey({ name: 'earnings_summaries_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
   unique('earnings_tradie_period_unique').on(table.tradieId, table.periodType, table.periodStart),
   index('earnings_tradie_period_idx').on(table.tradieId, table.periodType, table.periodStart),
 ])

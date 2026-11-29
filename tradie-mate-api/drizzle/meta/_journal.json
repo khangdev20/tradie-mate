@@ -57,6 +57,13 @@
       "when": 1790100000000,
       "tag": "0007_business_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795968000000,
+      "tag": "0008_schema_alignment_expand",
+      "breakpoints": true
     }
   ]
 }
