@@ -6,8 +6,8 @@ import { entitlementsCache } from '@tradiemate/business-db/schema'
 import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
 import { coreUnreachable, planRequired, templateRequired } from '../errors'
 
-/** Cache quá tuổi này thì coi là stale và phải pull lại khi publish. */
-const STALE_MS = 60 * 60 * 1000 // 1 giờ, khớp cache-sweep của worker
+/** Cache entries older than this are stale and must be refreshed before publishing. */
+const STALE_MS = 60 * 60 * 1000 // 1 hour, matching the worker's cache-sweep
 
 export type QueueApplyEvent = (input: {
   orgId: string
@@ -18,7 +18,7 @@ export type QueueApplyEvent = (input: {
 export type PlanPluginOptions = {
   db: DB
   core: CoreApiClient
-  /** Worker là nơi duy nhất ghi cache; api pull xong thì queue để worker ghi. */
+  /** Only the worker writes the cache. The API queues a write after fetching flags. */
   queueApplyEvent?: QueueApplyEvent
 }
 
@@ -41,16 +41,16 @@ const plugin: FastifyPluginAsync<PlanPluginOptions> = async (app, opts) => {
     return row ?? null
   }
 
-  /** Lấy flags cho request thường: cache nếu có, không ép tươi. */
+  /** For regular requests, use cached flags when available without forcing a refresh. */
   async function getFlags(orgId: string): Promise<Flags> {
     const cached = await readCache(orgId)
     return cached?.flags ?? {}
   }
 
   /**
-   * Lấy flags tươi cho publish: nếu cache thiếu hoặc stale thì pull core.
-   * Core không trả lời + không có cache dùng được → CORE_UNREACHABLE.
-   * Pull xong queue apply-event để worker ghi cache qua version check.
+   * Publishing requires fresh flags. Fetch from core if the cache is missing or stale.
+   * If core is unreachable and the cache is unusable, return CORE_UNREACHABLE.
+   * After fetching, queue apply-event so the worker can check the version and write the cache.
    */
   async function getFreshFlags(orgId: string): Promise<Flags> {
     const cached = await readCache(orgId)
@@ -64,7 +64,7 @@ const plugin: FastifyPluginAsync<PlanPluginOptions> = async (app, opts) => {
       }
       return ent.flags
     } catch (err) {
-      if (cached) return cached.flags // stale nhưng còn hơn chặn; publish dùng getFreshFlags sẽ tự xử ở dưới
+      if (cached) return cached.flags // Use stale flags here to keep regular requests working. Publishing uses getFreshFlags below.
       throw coreUnreachable(err instanceof Error ? err.message : undefined)
     }
   }
@@ -76,8 +76,8 @@ const plugin: FastifyPluginAsync<PlanPluginOptions> = async (app, opts) => {
   })
 
   /**
-   * Publish: lấy flags TƯƠI, kiểm website, và nếu template trả phí thì kiểm template:<id>.
-   * Cache stale + core không trả lời → CORE_UNREACHABLE (không để publish lọt).
+   * To publish, fetch fresh flags and check website plus template:<id> for paid templates.
+   * Return CORE_UNREACHABLE and block publishing if the cache is stale and core is unreachable.
    */
   app.decorate(
     'requirePublishPlan',

@@ -1,13 +1,13 @@
 import { z } from 'zod'
 
 /**
- * Các loại section của site (ADR-0006 quyết định 7: site lưu dạng JSON các
- * section, cùng kiểu section với profile miễn phí). Danh sách theo bảng
- * "Sections" trong spec docs/specs/2026-11-28-business-website-and-panel.md.
+ * Site section types (ADR-0006 decision 7: sites store sections as JSON
+ * and share section types with free profiles). See the
+ * "Sections" table in docs/specs/2026-11-28-business-website-and-panel.md.
  *
- * Section lấy nội dung từ core (Licensed/Insured, Recent work, Reviews...) KHÔNG
- * cho editor nhập tay — đó là luật editor trong spec. Ở đây chỉ mô tả cấu trúc
- * dữ liệu; luật enforce nằm ở editor/business.
+ * Core-backed sections (Licensed/Insured, Recent work, Reviews, etc.) are read-only
+ * in the editor, as specified. This file describes the data structure.
+ * The editor and business service enforce the rule.
  */
 
 export const SECTION_TYPES = [
@@ -52,7 +52,7 @@ export const priceListSection = base.extend({
   items: z.array(
     z.object({
       name: z.string(),
-      // tiền lưu integer cents (quy ước core)
+      // amounts are stored as integer cents (core convention)
       amountCents: z.number().int().nonnegative().optional(),
       kind: z.enum(['from', 'fixed', 'quote']),
     }),
@@ -60,8 +60,8 @@ export const priceListSection = base.extend({
 })
 
 /**
- * Section đọc từ core chỉ giữ cấu hình hiển thị; dữ liệu thật (badge, ảnh job,
- * review) được đổ vào lúc build/render từ event core, không lưu trong site JSON.
+ * Core-backed sections store only display settings. Live data (badges, job photos,
+ * reviews) comes from core events at build or render time and stays out of site JSON.
  */
 export const coreBackedSection = base.extend({
   type: z.enum(['trustBar', 'licences', 'recentWork', 'beforeAfter', 'reviews', 'bookAndPay']),

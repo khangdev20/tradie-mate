@@ -1,8 +1,7 @@
 "use client";
 
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { cn, focusRing, onSoft } from "./cn";
-import { Icon, type IconName } from "./Icon";
+import { cn, focusRing, onSoft, Icon, type IconName } from "@tradiemate/ui";
 
 export interface Option<T extends string> {
   value: T;

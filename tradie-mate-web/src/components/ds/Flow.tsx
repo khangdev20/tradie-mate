@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "./Button";
-import { cn, onSoft } from "./cn";
-import { Icon } from "./Icon";
-import { StatusText, type StatusTone } from "./Status";
+import { Button, cn, onSoft, Icon, StatusText, type StatusTone } from "@tradiemate/ui";
 
 interface ProgressStepsProps {
   steps: string[];

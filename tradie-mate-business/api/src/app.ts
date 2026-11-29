@@ -25,7 +25,7 @@ export type BuildAppOptions = {
   redis?: Redis
   queueApplyEvent?: QueueApplyEvent
   queueBuildSite?: QueueBuildSite
-  /** Queue + secret để bật POST /events/core (webhook core). */
+  /** Queue and secret for enabling POST /events/core (core webhook). */
   applyEventQueue?: ApplyEventQueue
   webhookSecret?: string
   logger?: boolean
@@ -34,7 +34,7 @@ export type BuildAppOptions = {
 export function buildApp(opts: BuildAppOptions): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? true })
 
-  // Error shape chung: { error, code, details? } giống core.
+  // Same error shape as core: { error, code, details? }.
   app.setErrorHandler((err: FastifyError, _request, reply) => {
     if (err instanceof ApiError) {
       return reply.code(err.statusCode).send(err.toBody())
@@ -49,12 +49,12 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   if (opts.redis) {
     app.register(healthRoutes, { db: opts.db, redis: opts.redis })
   } else {
-    // Không có redis (ví dụ test): health chỉ kiểm Postgres.
+    // Health checks only PostgreSQL when Redis is unavailable (e.g. in tests).
     app.get('/health', async () => ({ status: 'ok' }))
   }
 
-  // /events/core trong scope riêng: content parser raw-body ở đây không ảnh hưởng
-  // các route JSON khác (encapsulation của Fastify register).
+  // /events/core has its own Fastify registration scope, so its raw-body parser
+  // leaves the other JSON routes unaffected.
   if (opts.applyEventQueue && opts.webhookSecret) {
     app.register(eventsRoutes, { applyEvent: opts.applyEventQueue, webhookSecret: opts.webhookSecret })
   }

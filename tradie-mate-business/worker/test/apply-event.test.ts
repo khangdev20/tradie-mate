@@ -63,7 +63,7 @@ describe('apply-event', () => {
     await applyEvent(db, { kind: 'core-event', raw: entEvent('33333333-3333-3333-3333-333333333333', 10, { website: true }) })
     await applyEvent(db, { kind: 'core-event', raw: entEvent('44444444-4444-4444-4444-444444444444', 3, { website: false }) })
     const [cache] = await db.select().from(schema.entitlementsCache).where(eq(schema.entitlementsCache.orgId, ORG))
-    expect(cache.version).toBe(10) // version thấp hơn không ghi đè
+    expect(cache.version).toBe(10) // older versions never overwrite the cache
     expect(cache.flags).toEqual({ website: true })
   })
 

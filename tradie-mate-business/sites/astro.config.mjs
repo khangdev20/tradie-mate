@@ -7,8 +7,8 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     ssr: {
-      // Các package workspace là CJS build (dùng __exportStar); để chúng được
-      // require lúc chạy thay vì phân tích tĩnh named-export (tránh "not exported").
+      // The workspace packages are CJS builds (using __exportStar); keep them
+      // required at runtime instead of statically analysed for named exports (avoids "not exported").
       external: ['@tradiemate/site-schema', '@tradiemate/site-sections'],
     },
   },

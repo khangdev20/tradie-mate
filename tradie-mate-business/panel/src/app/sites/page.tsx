@@ -11,7 +11,7 @@ const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
 
 function StatusBadge({ status }: { status: string }) {
   const s = STATUS_LABEL[status] ?? { text: status, cls: 'panel-badge-draft' }
-  // Trạng thái bằng TEXT, không chỉ màu (WCAG).
+  // Convey status with text as well as colour (WCAG).
   return <span className={`panel-badge ${s.cls}`}>{s.text}</span>
 }
 
@@ -19,7 +19,7 @@ export default function SitesPage() {
   const qc = useQueryClient()
   const sites = useQuery({ queryKey: ['sites'], queryFn: listSites })
 
-  // 401 → chuyển sang signin của core (panel không giữ token).
+  // On 401, redirect to core's sign-in. The panel stores no token.
   useEffect(() => {
     if (sites.error instanceof Unauthorized) {
       window.location.href = '/sign-in'

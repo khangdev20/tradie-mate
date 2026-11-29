@@ -5,8 +5,8 @@ import type { CoreApiClient } from '@tradiemate/contracts'
 import { applyEvent } from './apply-event'
 
 /**
- * reconcile (3am Brisbane, spec): với mỗi org trong cache, hỏi core version và
- * pull flags khi khác. Ghi qua apply-event (entitlements-pull) để giữ version check.
+ * reconcile (3 am Brisbane time, spec): check the core version for each cached org and
+ * fetch flags if the versions differ. Write via apply-event (entitlements-pull) to keep the version check.
  */
 export async function reconcile(db: DB, core: CoreApiClient): Promise<{ checked: number; pulled: number }> {
   const orgs = await db.select({ orgId: entitlementsCache.orgId, version: entitlementsCache.version }).from(entitlementsCache)
@@ -19,15 +19,15 @@ export async function reconcile(db: DB, core: CoreApiClient): Promise<{ checked:
         pulled += 1
       }
     } catch {
-      // Org này lỗi thì bỏ qua, đêm sau thử lại.
+      // Skip this org on error and retry the next night.
     }
   }
   return { checked: orgs.length, pulled }
 }
 
 /**
- * cache-sweep (mỗi giờ, spec): đánh dấu cache cũ hơn 1h là stale bằng cách đẩy
- * fetchedAt về quá khứ xa, để request publish kế tiếp buộc pull lại từ core.
+ * cache-sweep (hourly, spec): mark cache entries older than 1 hour as stale by backdating
+ * fetchedAt far enough to force the next publish request to fetch from core.
  */
 export async function cacheSweep(db: DB): Promise<{ swept: number }> {
   const res = await db

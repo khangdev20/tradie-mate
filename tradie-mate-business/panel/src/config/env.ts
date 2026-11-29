@@ -8,7 +8,7 @@ const httpUrl = z.string().url().regex(
 const envSchema = z.object({
   CORE_AUTH_URL: httpUrl,
   NEXT_PUBLIC_BUSINESS_API_URL: httpUrl,
-  // URL công khai của panel (dùng để core gửi người dùng quay lại sau signin).
+  // Public panel URL where core redirects users after sign-in.
   PANEL_URL: httpUrl.optional(),
 })
 

@@ -1,6 +1,6 @@
-// WatermelonDB tạm tắt để chạy test login (chưa hợp RN 0.85).
-// Lưu offline là no-op; tính toán tiền vẫn chạy bình thường.
-// Khi nâng cấp WatermelonDB xong, khôi phục bản gốc (xem git history).
+// WatermelonDB is disabled for login testing due to RN 0.85 incompatibility.
+// Offline writes are a no-op. Amount calculations still work.
+// Restore the original implementation after upgrading WatermelonDB (see Git history).
 import { calculateGST } from '../../utils/gst'
 
 export interface OfflineLineItem {
@@ -34,7 +34,7 @@ export async function saveOfflineInvoice(params: {
   invoiceNumber?: string | null
   items: OfflineLineItem[]
 }): Promise<{ localId: string } & InvoiceTotals> {
-  // Offline storage tắt — chỉ trả về tính toán, không lưu local.
+  // Offline storage is disabled. Return the calculated result without saving it locally.
   const totals = calculateInvoiceTotals(params.items)
   return { localId: `tmp-${Date.now()}`, ...totals }
 }
@@ -43,5 +43,5 @@ export async function saveOfflineSignature(
   _invoiceId: string,
   _signatureData: string,
 ): Promise<void> {
-  // Offline storage tắt — không làm gì.
+  // No-op while offline storage is disabled.
 }

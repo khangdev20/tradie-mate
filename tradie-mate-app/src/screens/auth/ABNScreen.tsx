@@ -43,8 +43,8 @@ export function ABNScreen({ route, navigation }: any) {
   const [activeModal, setActiveModal] = useState<'terms' | 'privacy' | 'disclaimer' | null>(null)
 
   useEffect(() => {
-    // Prefill từ hồ sơ hiện tại (backend). Tên đã có trong auth store sau khi
-    // đăng nhập; email/phone lấy từ /tradies/me nếu có.
+    // Prefill from the current backend profile. The auth store has the name after
+    // sign-in. Read the email and phone from /tradies/me when available.
     async function prefill() {
       try {
         if (sessionFirstName) setFirstName(sessionFirstName)

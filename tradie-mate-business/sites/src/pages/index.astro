@@ -4,13 +4,13 @@ import { renderSite } from '@tradiemate/site-sections'
 import { parseSiteDocument } from '@tradiemate/site-schema'
 import { loadBuildInput } from '../build-input'
 
-// Build tĩnh: worker ghi document + coreData ra file (SITE_BUILD_INPUT) trước khi
-// gọi astro build; trang đọc file đó. Không có dữ liệu động lúc view (ADR-0006).
+// Static build: the worker writes document + coreData to a file (SITE_BUILD_INPUT)
+// before running astro build; this page reads that file. No dynamic data at view time (ADR-0006).
 const input = loadBuildInput()
 const site = parseSiteDocument(input.document)
 const brand = site.themeOverrides?.brandColor ?? '#2E6B45'
 
-// Render React tree thành HTML tĩnh (không client JS).
+// Render the React tree to static HTML (no client JS).
 const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreData }))
 ---
 

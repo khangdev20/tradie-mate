@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn, focusRing } from "./cn";
+import { cn, focusRing } from "@tradiemate/ui";
 import { Container, Wordmark } from "./Layout";
 import type { NavItem } from "./SiteHeader";
 

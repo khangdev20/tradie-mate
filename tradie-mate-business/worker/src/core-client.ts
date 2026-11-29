@@ -1,6 +1,6 @@
 import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
 
-/** CoreApiClient cho worker (reconcile): đọc internal entitlements của core. */
+/** CoreApiClient for the reconciliation worker. Reads entitlements from core's internal API. */
 export function createCoreClient(coreApiUrl: string, serviceToken: string): CoreApiClient {
   const base = coreApiUrl.replace(/\/$/, '')
   const headers = { authorization: `Bearer ${serviceToken}`, accept: 'application/json' }

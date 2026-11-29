@@ -95,7 +95,7 @@ export async function buildApp() {
   // Error handler
   setupErrorHandler(fastify)
 
-  // Better Auth — catch-all cho /api/auth/* (email/password, social, phone OTP)
+  // Better Auth — catch-all for /api/auth/* (email/password, social, phone OTP)
   fastify.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',

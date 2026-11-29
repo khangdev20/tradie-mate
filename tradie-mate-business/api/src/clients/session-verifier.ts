@@ -1,10 +1,10 @@
 import type { BusinessSession, SessionRole, SessionVerifier } from '@tradiemate/auth'
 
 /**
- * SessionVerifier thật: gọi Better Auth get-session của core bằng cookie (hoặc bearer
- * cho app), map sang { userId, orgId, role } (ADR-0006: business GỌI core, không tự verify JWT).
+ * SessionVerifier implementation: call core's Better Auth get-session with a cookie (or a bearer token
+ * for the app) and map to { userId, orgId, role } (ADR-0006 delegates JWT verification to core).
  *
- * CORE_AUTH_URL trỏ tới nơi Better Auth sống ở core, ví dụ http://localhost:3000/api/auth.
+ * CORE_AUTH_URL points to core's Better Auth endpoint, e.g. http://localhost:3000/api/auth.
  */
 
 const ROLES: SessionRole[] = ['owner', 'manager', 'tradie']
@@ -22,7 +22,7 @@ type GetSessionResponse = {
     [k: string]: unknown
   } | null
   user?: { id?: string; [k: string]: unknown } | null
-  // Core có thể bọc thêm org/role ở cấp cao nhất.
+  // Core may also include org and role at the top level.
   orgId?: string
   organizationId?: string
   role?: string
@@ -61,7 +61,7 @@ export function createSessionVerifier(coreAuthUrl: string): SessionVerifier {
         body.organizationId ??
         body.member?.organizationId ??
         body.session?.activeOrganizationId
-      if (!userId || !orgId) return null // chưa đăng nhập hoặc chưa chọn org
+      if (!userId || !orgId) return null // signed out or no org selected
 
       const role = asRole(body.role ?? body.member?.role)
       return { userId, orgId, role }

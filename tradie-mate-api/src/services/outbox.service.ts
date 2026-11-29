@@ -8,11 +8,11 @@ import { EntitlementService } from './entitlement.service'
 import { coreEvent, signPayload, type CoreEvent, type EventType } from '@tradiemate/contracts'
 
 /**
- * Phía GỬI của đồng bộ core -> business (ADR-0007).
+ * Sender for core-to-business sync (ADR-0007).
  *
- * `org_id` = `tradie_groups.id`. Entitlement vẫn tính theo owner tradie ở phase
- * này; `resolveOrgEntitlements` map owner -> getEffectiveEntitlements rồi phẳng
- * hoá thành flags. Khi Business per-seat tới, chỉ hàm này đổi, contract giữ nguyên.
+ * `org_id` = `tradie_groups.id`. In this phase, entitlements are based on the org's
+ * tradie owner. `resolveOrgEntitlements` calls getEffectiveEntitlements for the owner and flattens
+ * the result into flags. Business per-seat billing will require changes only in this function, preserving the contract.
  */
 
 type Tx = Parameters<Parameters<DB['transaction']>[0]>[0]
@@ -21,7 +21,7 @@ type Executor = DB | Tx
 export type OrgEntitlementFlags = Record<string, boolean | number>
 
 export class OutboxService {
-  /** Group (org) mà một tradie sở hữu, nếu có. Trả null nếu tradie chưa thuộc business nào. */
+  /** Return the group (org) the tradie owns, or null if the tradie belongs to no business. */
   static async findOwnedOrgId(tradieId: string, exec: Executor = db): Promise<string | null> {
     const [group] = await exec
       .select({ id: tradieGroups.id })
@@ -31,7 +31,7 @@ export class OutboxService {
     return group?.id ?? null
   }
 
-  /** Phẳng hoá entitlement của org thành flags cho business. */
+  /** Flatten the org's entitlements into flags for business. */
   static async resolveOrgEntitlements(
     orgId: string,
     exec: Executor = db,
@@ -58,7 +58,7 @@ export class OutboxService {
     return { orgId, version: row?.version ?? 0, flags }
   }
 
-  /** Tăng version của org trong cùng transaction và trả version mới. */
+  /** Increment the org's version in the same transaction and return the new version. */
   private static async bumpVersion(orgId: string, tx: Executor): Promise<number> {
     const [row] = await tx
       .insert(orgVersions)
@@ -72,8 +72,8 @@ export class OutboxService {
   }
 
   /**
-   * Ghi một event vào outbox TRONG transaction `tx`.
-   * payloadBuilder nhận version mới để dựng CoreEvent; payload được validate zod.
+   * Write an event to the outbox within transaction `tx`.
+   * payloadBuilder takes the new version and builds a CoreEvent. Zod validates the payload.
    */
   static async emit(
     tx: Executor,
@@ -94,8 +94,8 @@ export class OutboxService {
   }
 
   /**
-   * Phát `entitlements.changed` cho org mà một tradie sở hữu, trong transaction `tx`.
-   * Bỏ qua (no-op) nếu tradie chưa sở hữu org nào — chưa cần đồng bộ sang business.
+   * Emit `entitlements.changed` for the tradie's org within transaction `tx`.
+   * Skip business sync if the tradie owns no org.
    */
   static async emitEntitlementsChangedForTradie(tx: Executor, tradieId: string): Promise<void> {
     const orgId = await this.findOwnedOrgId(tradieId, tx)
@@ -104,15 +104,15 @@ export class OutboxService {
   }
 
   /**
-   * Gửi các event pending sang business worker (ADR-0007). Chạy định kỳ bởi queue
-   * `outbox-dispatch`. Ký HMAC, retry với backoff; giữ `pending` khi lỗi để không
-   * mất event. Trả tóm tắt số sent/failed.
+   * Send pending events to the business worker (ADR-0007). Run periodically via the
+   * `outbox-dispatch` queue. Sign with HMAC, retry with backoff, and keep failures `pending`
+   * to prevent event loss. Return the sent and failed counts.
    */
   static async dispatchPending(limit = 20): Promise<{ sent: number; failed: number; skipped: number }> {
     const secret = env.OUTBOX_WEBHOOK_SECRET
     const url = env.BUSINESS_WEBHOOK_URL
     if (!secret || !url) {
-      return { sent: 0, failed: 0, skipped: 0 } // business sync chưa cấu hình (dev)
+      return { sent: 0, failed: 0, skipped: 0 } // business sync is unconfigured (dev)
     }
 
     const now = new Date()
@@ -152,7 +152,7 @@ export class OutboxService {
     return { sent, failed, skipped: 0 }
   }
 
-  /** Backoff: 10s, 30s, 2m, 10m, 1h, trần 6h. Giữ `pending` để không mất event. */
+  /** Backoff: 10s, 30s, 2m, 10m, 1h, capped at 6h. Keep events `pending` to prevent loss. */
   private static async recordFailure(id: string, attempts: number, error: string): Promise<void> {
     const next = attempts + 1
     const steps = [10_000, 30_000, 120_000, 600_000, 3_600_000]

@@ -8,6 +8,7 @@ type AppCardProps = React.HTMLAttributes<HTMLDivElement> & {
   accent?: boolean // left cta accent bar (Next-Job card pattern)
 }
 
+/** @deprecated Legacy v2 component. */
 export function AppCard({
   variant = 'elevated',
   accent,

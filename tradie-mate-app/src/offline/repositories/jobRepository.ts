@@ -1,6 +1,6 @@
-// WatermelonDB tạm tắt để chạy test login (chưa hợp RN 0.85).
-// Lưu/đọc job offline là no-op. Danh sách job vẫn lấy từ API khi online.
-// Khi nâng cấp WatermelonDB xong, khôi phục bản gốc (xem git history).
+// WatermelonDB is disabled for login testing due to RN 0.85 incompatibility.
+// Offline job reads and writes are no-ops. The job list still comes from the API when online.
+// Restore the original implementation after upgrading WatermelonDB (see Git history).
 
 export interface LocalJobInput {
   id: string
@@ -15,10 +15,10 @@ export interface LocalJobInput {
 }
 
 export async function saveLocalJobs(_jobs: LocalJobInput[]): Promise<void> {
-  // Offline storage tắt — không làm gì.
+  // No-op while offline storage is disabled.
 }
 
 export async function getLocalJobs(): Promise<LocalJobInput[]> {
-  // Offline storage tắt — không có bản local.
+  // No local copy while offline storage is disabled.
   return []
 }

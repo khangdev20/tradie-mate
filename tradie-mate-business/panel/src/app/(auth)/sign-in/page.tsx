@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation'
 import { env } from '../../../config/env'
 
 /**
- * Panel không có form signin riêng (ADR-0009 / spec): chuyển sang Better Auth của core,
- * core signin xong gửi người dùng về panel /sites. Panel không bao giờ giữ token;
- * trình duyệt gửi cookie Better Auth sang business API.
+ * The panel delegates sign-in to core's Better Auth (ADR-0009 / spec).
+ * After sign-in, core redirects users to /sites in the panel. The panel stores no token.
+ * The browser sends the Better Auth cookie to the business API.
  */
 export default function SignInPage() {
   const panelCallback = `${env.PANEL_URL ?? ''}/sites`

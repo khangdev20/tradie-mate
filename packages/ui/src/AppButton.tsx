@@ -18,6 +18,7 @@ const variantClass: Record<NonNullable<AppButtonProps['variant']>, string> = {
   danger: 'btn-d',
 }
 
+/** @deprecated Legacy v2 component. */
 export function AppButton({
   variant = 'primary',
   size,

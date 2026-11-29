@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { cn, focusRing } from "./cn";
-import { Icon } from "./Icon";
+import { cn, focusRing, Icon } from "@tradiemate/ui";
 
 interface FaqItemProps {
   question: string;

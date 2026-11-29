@@ -6,8 +6,8 @@ import { templates } from '@tradiemate/business-db/schema'
 export type TemplatesRouteOptions = { db: DB }
 
 /**
- * GET /v1/templates (ADR-0009 / spec): list template live, kèm tier, giá, và org đã sở hữu chưa.
- * Owned = template free, hoặc flag template:<id> bật trong entitlements của org.
+ * GET /v1/templates (ADR-0009 / spec): list live templates with tier, price, and org ownership.
+ * A template is owned if it is free or if template:<id> is enabled in the org's entitlements.
  */
 export const templatesRoutes: FastifyPluginAsync<TemplatesRouteOptions> = async (app, { db }) => {
   app.get('/v1/templates', async (request) => {

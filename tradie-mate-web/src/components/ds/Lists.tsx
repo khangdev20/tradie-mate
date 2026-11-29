@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { cn, focusRing, onSoft } from "./cn";
-import { Icon, type IconName } from "./Icon";
+import { cn, focusRing, onSoft, Icon, type IconName } from "@tradiemate/ui";
 
 /* ── Facts strip ──────────────────────────────────────────────────────── */
 

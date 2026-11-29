@@ -8,14 +8,14 @@ import { tradies, tradieAuthMethods } from '../db/schema/tradies'
 import { sendOtpSms } from '../services/sms.service'
 
 /**
- * Better Auth — thay thế Supabase Auth.
+ * Better Auth replaces Supabase Auth.
  *
- * - Dùng chung Postgres qua Drizzle adapter.
- * - Email + mật khẩu, đăng nhập SĐT bằng OTP (gửi qua Twilio), Google, Apple.
- * - Better Auth quản bảng user/session/account/verification của riêng nó.
- *   `tradies.auth_user_id` trỏ tới `user.id` của Better Auth.
+ * - Share PostgreSQL through the Drizzle adapter.
+ * - Email and password, phone OTP via Twilio, Google, and Apple sign-in.
+ * - Better Auth manages its own user/session/account/verification tables.
+ *   `tradies.auth_user_id` references Better Auth's `user.id`.
  *
- * Mỗi khi xác thực lần đầu, ta tạo bản ghi `tradies` tương ứng (nếu chưa có).
+ * On first sign-in, create the corresponding `tradies` record if needed.
  */
 
 async function ensureTradie(opts: {
@@ -69,8 +69,8 @@ async function ensureTradie(opts: {
   return created
 }
 
-// Kiểu công khai hẹp cho phần ta thực sự dùng. Tránh phải đặt tên cho type suy
-// luận của Better Auth (có zod lồng trong node_modules riêng) khi declaration: true.
+// Use a narrow public type for the features we use. This avoids naming Better Auth's
+// inferred type, which references its nested Zod dependency, with declaration: true.
 export interface AuthInstance {
   handler: (req: Request) => Promise<Response>
   api: {
@@ -85,17 +85,17 @@ export interface AuthInstance {
 const _auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
-    // Better Auth tạo bảng riêng tiền tố mặc định (user, session, account, verification).
+    // Better Auth creates its own tables with the default prefix (user, session, account, verification).
   }),
 
-  // Khớp kiểu cột uuid hiện có của tradies.auth_user_id.
+  // Match the existing UUID column type of tradies.auth_user_id.
   advanced: {
     database: {
       generateId: () => crypto.randomUUID(),
     },
-    // ADR-0009 bước 7: cookie dùng chung giữa app và panel (sites.<app domain>).
-    // Bật khi AUTH_COOKIE_DOMAIN được set (vd ".tradiemate.com"); để trống ở dev
-    // một host localhost khác cổng vẫn gửi được cookie nên không cần.
+    // ADR-0009 step 7: share cookies between the app and panel (sites.<app domain>).
+    // Enable this by setting AUTH_COOKIE_DOMAIN (e.g. ".tradiemate.com"). Leave it empty in development
+    // because cookies already work across ports on the same localhost host.
     ...(env.AUTH_COOKIE_DOMAIN
       ? { crossSubDomainCookies: { enabled: true, domain: env.AUTH_COOKIE_DOMAIN } }
       : {}),
@@ -105,7 +105,7 @@ const _auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    // Không gửi email xác nhận — tradie xác thực bằng SĐT/compliance.
+    // Email confirmation is disabled. Tradies verify via phone and compliance checks.
     requireEmailVerification: false,
   },
 
@@ -121,21 +121,21 @@ const _auth = betterAuth({
   },
 
   plugins: [
-    // App React Native gửi Bearer token (không dùng cookie) — bật bearer plugin.
+    // Enable the bearer plugin for the React Native app, which sends bearer tokens without cookies.
     bearer(),
     phoneNumber({
-      // Gửi OTP qua Twilio. Không await để tránh làm chậm request.
+      // Send the OTP via Twilio without awaiting it to keep the request fast.
       sendOTP: ({ phoneNumber: phone, code }) => {
         void sendOtpSms(phone, code)
       },
-      expiresIn: 300, // 5 phút
+      expiresIn: 300, // 5 minutes
       allowedAttempts: 3,
-      // Cho phép đăng ký bằng SĐT: tạo email tạm vì schema user cần email.
+      // Allow phone sign-up by generating a temporary email required by the user schema.
       signUpOnVerification: {
         getTempEmail: (phone) => `${phone.replace(/[^\d]/g, '')}@phone.tradiemate.local`,
         getTempName: (phone) => phone,
       },
-      // Sau khi xác thực SĐT, đảm bảo có bản ghi tradie.
+      // Ensure a tradie record exists after phone verification.
       callbackOnVerification: async ({ phoneNumber: phone, user }) => {
         await ensureTradie({
           authUserId: user.id,
@@ -148,7 +148,7 @@ const _auth = betterAuth({
     }),
   ],
 
-  // Khi tạo user qua email/social, tự tạo bản ghi tradie tương ứng.
+  // Create the corresponding tradie record automatically when a user signs up by email or social login.
   databaseHooks: {
     user: {
       create: {
@@ -167,12 +167,12 @@ const _auth = betterAuth({
 
   trustedOrigins: [
     env.WEB_APP_URL || 'http://localhost:3000',
-    // ADR-0009 bước 7: panel business signin qua core rồi quay lại panel.
+    // ADR-0009 step 7: the business panel signs in through core and redirects back to the panel.
     env.BUSINESS_PANEL_URL || 'http://localhost:4200',
     'tradiemate://',
   ],
 })
 
-// Xuất với kiểu hẹp AuthInstance (ép qua unknown) để declaration emit không cần
-// tên type của zod lồng trong better-auth.
+// Export the narrow AuthInstance type via an unknown cast so declaration emit can avoid naming
+// better-auth's nested Zod types.
 export const auth = _auth as unknown as AuthInstance

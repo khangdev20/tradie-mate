@@ -9,12 +9,12 @@ import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
 import * as schema from '@tradiemate/business-db/schema'
 import { buildApp } from '../src/app'
 
-// DB test riêng. Cần Postgres local; đặt TEST_DATABASE_URL hoặc dùng mặc định dưới.
+// Separate test database. Use local PostgreSQL and set TEST_DATABASE_URL or use the default below.
 const DB_URL =
   process.env.TEST_DATABASE_URL ??
   `postgresql://${process.env.USER ?? 'postgres'}@127.0.0.1:5432/tmbiz_api_test`
 
-// cwd khi chạy vitest là tradie-mate-business/api
+// Vitest runs from tradie-mate-business/api
 const MIGRATIONS = path.resolve(process.cwd(), '../db/drizzle')
 
 const ORG = '00000000-0000-0000-0000-0000000000aa'
@@ -43,31 +43,32 @@ const coreDown: CoreApiClient = {
 }
 
 beforeAll(async () => {
-  // Tạo DB test nếu chưa có (bỏ qua lỗi nếu đã tồn tại).
+  // Create the test database if needed (ignore the error if it already exists).
   const dbName = DB_URL.split('/').pop()!
   try {
     execSync(`createdb -h 127.0.0.1 ${dbName}`, { stdio: 'ignore' })
-  } catch { /* đã tồn tại */ }
+  } catch { /* already exists */ }
 
   sql = postgres(DB_URL, { prepare: false })
   db = drizzle(sql, { schema })
   await migrate(db, { migrationsFolder: MIGRATIONS })
-  // sạch dữ liệu test cũ
+  // clear previous test data
   await db.delete(schema.siteVersions)
   await db.delete(schema.sites)
   await db.delete(schema.templates)
   // seed 1 free + 1 paid template
   await db.insert(schema.templates).values([
-    { id: 'clean', name: 'Clean', tier: 'free', status: 'live',
+    { id: 'clean', name: 'Clean', tier: 'free', status: 'live', trades: [], priceCents: 0, presetVersion: 1,
       preset: { templateId: 'clean', sections: [{ id: 'hero', type: 'hero', variant: 'clean', hidden: false }], theme: { brandColor: '#1f6feb', buttonShape: 'rounded', stickyCallBar: true } } },
     { id: 'premium', name: 'Premium', tier: 'paid', status: 'live', stripePriceId: 'price_x',
+      trades: ['plumber'], priceCents: 9900, presetVersion: 1,
       preset: { templateId: 'premium', sections: [{ id: 'hero', type: 'hero', variant: 'premium', hidden: false }], theme: { brandColor: '#000000', buttonShape: 'pill', stickyCallBar: true } } },
   ])
 })
 
 afterAll(async () => { await sql?.end() })
 
-/** Ghi cache entitlements cho ORG. fresh=false đẩy fetchedAt lùi quá 1h để buộc pull. */
+/** Cache the org's entitlements. With fresh=false, backdate fetchedAt by over an hour to force a refresh. */
 async function setCache(flags: OrgEntitlements['flags'], fresh = true) {
   const fetchedAt = fresh ? new Date() : new Date(Date.now() - 2 * 60 * 60 * 1000)
   await db
@@ -91,7 +92,7 @@ function app(flags: OrgEntitlements['flags'], core = coreWith(flags)) {
 }
 
 async function createSite(flags: OrgEntitlements['flags'], templateId: string) {
-  // một site/org: dọn site cũ của ORG trước khi tạo mới
+  // One site per org. Remove the org's old site before creating another.
   await db.delete(schema.siteVersions)
   await db.delete(schema.sites)
   await setCache(flags)
@@ -105,7 +106,7 @@ async function createSite(flags: OrgEntitlements['flags'], templateId: string) {
 describe('publish plan + template check', () => {
   it('403 PLAN_REQUIRED khi website flag tắt', async () => {
     const site = await createSite({ website: true }, 'clean')
-    await setCache({}) // website tắt
+    await setCache({}) // website disabled
     const { instance } = app({})
     const res = await instance.inject({ method: 'POST', url: `/v1/sites/${site.id}/publish` })
     await instance.close()
@@ -115,7 +116,7 @@ describe('publish plan + template check', () => {
 
   it('403 TEMPLATE_REQUIRED cho template trả phí chưa mua', async () => {
     const site = await createSite({ website: true }, 'premium')
-    await setCache({ website: true }) // có website, chưa mua premium
+    await setCache({ website: true }) // website enabled, premium template unpurchased
     const { instance } = app({ website: true })
     const res = await instance.inject({ method: 'POST', url: `/v1/sites/${site.id}/publish` })
     await instance.close()
@@ -146,7 +147,7 @@ describe('publish plan + template check', () => {
 
   it('503 CORE_UNREACHABLE khi cache stale và core không trả lời', async () => {
     const site = await createSite({ website: true }, 'clean')
-    await clearCache() // không có cache -> buộc pull; core down -> 503
+    await clearCache() // Missing cache forces a fetch. Core is down, so expect 503.
     const { instance } = app({ website: true }, coreDown)
     const res = await instance.inject({ method: 'POST', url: `/v1/sites/${site.id}/publish` })
     await instance.close()
@@ -159,7 +160,7 @@ describe('template switch giữ content', () => {
   it('đổi template thay layout nhưng giữ content + themeOverrides', async () => {
     const site = await createSite({ website: true }, 'clean')
     const { instance } = app({ website: true })
-    // lưu content + brand override
+    // save content and brand override
     const draft = {
       schemaVersion: 2, slug: `kept-${Date.now()}`, templateId: 'clean',
       layout: [{ id: 'hero', type: 'hero', variant: 'clean', hidden: false }],

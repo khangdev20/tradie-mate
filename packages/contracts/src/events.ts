@@ -3,12 +3,12 @@ import { z } from 'zod'
 /**
  * Core -> website outbox events.
  *
- * Mỗi loại event được định nghĩa MỘT lần ở đây (ADR-0006, mục Entitlement sync).
- * Core ghi event vào bảng `outbox` trong cùng transaction với thay đổi dữ liệu,
- * worker gửi sang business dưới dạng webhook ký HMAC và retry tới khi nhận 200.
+ * Each event type is defined once here (ADR-0006, Entitlement sync).
+ * Core writes events to the `outbox` table in the same transaction as the data change.
+ * The worker sends HMAC-signed webhooks to business and retries until it receives a 200.
  *
- * Mọi payload có `version` (monotonic theo org) để business upsert idempotent và
- * bỏ qua event đến sai thứ tự.
+ * Every payload has a per-org monotonic `version` so business can upsert idempotently and
+ * ignore out-of-order events.
  */
 
 export const EVENT_TYPES = [
