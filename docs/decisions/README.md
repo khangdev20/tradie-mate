@@ -1,20 +1,20 @@
 # Architecture & Accessibility Decision Records (`docs/decisions/`)
 
-Thư mục này lưu trữ các bản ghi quyết định kiến trúc, thiết kế kỹ thuật và kiểm tra khả năng tiếp cận người dùng (**ADR + Human Accessibility Audit**).
+This directory stores records of architecture decisions, technical design, and user accessibility audits (**ADR + Human Accessibility Audit**).
 
-## Mục đích
-- Áp dụng **Pre-Decision Gate**: Ngăn agent hoặc lập trình viên viết code vội vàng trước khi có sự thống nhất về kiến trúc, trade-offs và trải nghiệm tiếp cận (Accessibility / A11y).
-- Lưu lại lịch sử quyết định để các phiên làm việc sau luôn nhất quán với bối cảnh hệ thống.
+## Purpose
+- Apply the **Pre-Decision Gate**: Prevent an agent or developer from writing code hastily before there is agreement on the architecture, trade-offs, and accessibility (A11y) experience.
+- Preserve the decision history so that later work sessions stay consistent with the system context.
 
-## Quy ước đặt tên
-- Template chuẩn: [`0000-template.md`](./0000-template.md)
-- Các file quyết định:
+## Naming Conventions
+- Standard template: [`0000-template.md`](./0000-template.md)
+- Decision files:
   ```text
-  YYYY-MM-DD-<ten-quyet-dinh>.md
+  YYYY-MM-DD-<decision-name>.md
   ```
-  Ví dụ: `2026-11-24-accessible-job-filter-drawer.md`
+  Example: `2026-11-24-accessible-job-filter-drawer.md`
 
-## Vòng đời trạng thái (`STATUS`)
-- `STATUS: PENDING_HUMAN_APPROVAL` — Bản đề xuất mới tạo; **bắt buộc dừng lại chờ con người duyệt**, tuyệt đối chưa viết code triển khai.
-- `STATUS: APPROVED` — Đã được người dùng xác nhận duyệt; agent mới được phép triển khai code và kiểm chứng.
-- `STATUS: REJECTED` — Phương án bị từ chối hoặc thay thế bởi quyết định khác (giữ lại làm lịch sử tham khảo).
+## Status Lifecycle (`STATUS`)
+- `STATUS: PENDING_HUMAN_APPROVAL` — A newly created proposal; **you must stop and wait for human approval**, and absolutely no implementation code may be written yet.
+- `STATUS: APPROVED` — Confirmed and approved by the user; only then may the agent implement code and verify it.
+- `STATUS: REJECTED` — The option was rejected or superseded by another decision (kept for historical reference).

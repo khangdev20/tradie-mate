@@ -1,12 +1,12 @@
-# tradie-mate-business/worker — Job nền của business
+# tradie-mate-business/worker — Business background jobs
 
-Trách nhiệm:
-- Nhận webhook ký HMAC từ core (`@tradiemate/contracts` events + signing), upsert
-  `entitlements_cache` chỉ khi `version` lớn hơn (idempotent).
-- Kiểm DNS + chứng chỉ SSL qua **Cloudflare for SaaS** custom hostnames.
-- Gộp traffic event thành tổng theo ngày.
-- **Rebuild site** khi có event `document.checked` / `document.expired` (gỡ/thêm badge
-  trong tối đa 15 phút).
-- Đối soát entitlement mỗi đêm với core.
+Responsibilities:
+- Receive HMAC-signed webhooks from the core (`@tradiemate/contracts` events + signing), upsert
+  `entitlements_cache` only when `version` is greater (idempotent).
+- Check DNS + SSL certificates via **Cloudflare for SaaS** custom hostnames.
+- Aggregate traffic events into daily totals.
+- **Rebuild the site** on a `document.checked` / `document.expired` event (remove/add a badge
+  within at most 15 minutes).
+- Reconcile entitlements with the core every night.
 
-> Chưa dựng. Scaffold ở phase 0.
+> Not yet built. Scaffold in phase 0.

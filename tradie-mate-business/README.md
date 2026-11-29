@@ -1,33 +1,33 @@
 # tradie-mate-business/ — TradieMate Business (website add-on + business panel)
 
-Service riêng, deploy riêng, **DB riêng**. Dùng chung đăng nhập (Better Auth),
-entitlement và thanh toán (Stripe) với core qua `packages/*`.
+Separate service, deployed separately, with its **own DB**. Shares login (Better Auth),
+entitlement and payments (Stripe) with the core via `packages/*`.
 
-Quyết định kiến trúc: [`docs/decisions/2026-11-28-business-website-service-architecture.md`](../docs/decisions/2026-11-28-business-website-service-architecture.md) (APPROVED).
+Architecture decision: [`docs/decisions/2026-11-28-business-website-service-architecture.md`](../docs/decisions/2026-11-28-business-website-service-architecture.md) (APPROVED).
 Spec: [`docs/specs/2026-11-28-business-website-and-panel.md`](../docs/specs/2026-11-28-business-website-and-panel.md).
 
-## Thư mục
+## Directories
 
-| Thư mục | Vai trò | Stack | Trạng thái |
+| Directory | Role | Stack | Status |
 | --- | --- | --- | --- |
-| `panel/` | Business panel + editor (chỉ UI) | Next.js | Khung — cần ADR UI trước khi dựng màn |
-| `api/`   | API riêng của business | **framework chưa chốt** — ADR triển khai riêng | Khung |
-| `sites/` | Site đã publish, **build tĩnh từng site** | Astro | Khung |
-| `worker/`| DNS/SSL (Cloudflare for SaaS), webhook core, gộp traffic, rebuild site | Node | Khung |
-| `db/`    | Schema + migrations DB business | Drizzle | Khung |
+| `panel/` | Business panel + editor (UI only) | Next.js | Scaffold — needs a UI ADR before building screens |
+| `api/`   | The business's own API | **framework not yet decided** — separate implementation ADR | Scaffold |
+| `sites/` | Published sites, **statically built per site** | Astro | Scaffold |
+| `worker/`| DNS/SSL (Cloudflare for SaaS), core webhooks, traffic aggregation, site rebuild | Node | Scaffold |
+| `db/`    | Business DB schema + migrations | Drizzle | Scaffold |
 
-## Ranh giới (enforce bằng ESLint `no-restricted-imports`)
+## Boundaries (enforced via ESLint `no-restricted-imports`)
 
-- `tradie-mate-business/*` **không** import `tradie-mate-api` và ngược lại.
-- Chỉ import dữ liệu dùng chung từ `packages/*`.
-- `tradie-mate-business/*` có `DATABASE_URL` + R2 bucket **riêng**, region AU. Không nối vào DB core.
+- `tradie-mate-business/*` must **not** import `tradie-mate-api`, and vice versa.
+- Only import shared data from `packages/*`.
+- `tradie-mate-business/*` has its **own** `DATABASE_URL` + R2 bucket, region AU. Does not connect to the core DB.
 
-## Các quyết định đã chốt (28/11/2026)
+## Decisions made (28/11/2026)
 
-1. Site publish: **build tĩnh từng site** (không SSR snapshot).
-2. API: **có `tradie-mate-business/api` riêng**, framework quyết sau trong ADR riêng.
-3. Session: business **gọi core session API** (không tự verify JWT).
+1. Site publishing: **statically built per site** (not SSR snapshot).
+2. API: **there is a separate `tradie-mate-business/api`**, framework to be decided later in a separate ADR.
+3. Session: business **calls the core session API** (does not verify JWT itself).
 4. Custom hostname + SSL: **Cloudflare** (Cloudflare for SaaS).
 
-> Phase 0 chỉ là scaffold. Từng app (`panel`, `api`, `sites`, `worker`, `db`) được
-> dựng ở phase sau, mỗi thay đổi UI/kiến trúc có ADR riêng theo AGENTS.md.
+> Phase 0 is scaffold only. Each app (`panel`, `api`, `sites`, `worker`, `db`) is
+> built in a later phase, with each UI/architecture change having its own ADR per AGENTS.md.

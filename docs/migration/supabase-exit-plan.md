@@ -1,119 +1,119 @@
-# Kế hoạch rời bỏ hoàn toàn Supabase
+# Plan to fully leave Supabase
 
-**Mục tiêu:** Thay Supabase bằng **Better Auth** (đăng nhập) + **Cloudflare R2** (lưu file) + **Managed Postgres** (database). Sau khi xong, project không còn gọi Supabase ở bất kỳ đâu.
+**Goal:** Replace Supabase with **Better Auth** (login) + **Cloudflare R2** (file storage) + **Managed Postgres** (database). Once done, the project no longer calls Supabase anywhere.
 
-Ngày lập: 2026-11-28. Phạm vi: `tradie-mate-api` và `tradie-mate-app`.
+Date drafted: 2026-11-28. Scope: `tradie-mate-api` and `tradie-mate-app`.
 
 ---
 
-## 1. Supabase đang làm gì (hiện trạng)
+## 1. What Supabase is doing (current state)
 
-| Vai trò | Nơi dùng | Thay bằng |
+| Role | Where it is used | Replaced by |
 |---|---|---|
-| Đăng nhập OTP SMS | `api/src/routes/auth/handler.ts`, `app/src/store/auth.store.ts` | Better Auth + Twilio |
-| Đăng nhập Google / Apple | `api/.../auth/handler.ts` (`signInWithIdToken`) | Better Auth social |
-| Đăng nhập email/mật khẩu | `api/.../auth/handler.ts` | Better Auth email+password |
-| Phát & kiểm tra JWT | `api/src/middleware/auth.middleware.ts` (`getUser`) | Better Auth session/JWT |
-| Làm mới phiên (refresh) | server + `app/.../auth.store.ts` | Better Auth session |
-| Database (Postgres) | `api/src/config/db.ts` qua Drizzle | Managed Postgres (chỉ đổi URL) |
-| Lưu file | **đã chuyển sang R2** ở bước trước | — (xong) |
+| SMS OTP login | `api/src/routes/auth/handler.ts`, `app/src/store/auth.store.ts` | Better Auth + Twilio |
+| Google / Apple login | `api/.../auth/handler.ts` (`signInWithIdToken`) | Better Auth social |
+| Email/password login | `api/.../auth/handler.ts` | Better Auth email+password |
+| Issue & verify JWT | `api/src/middleware/auth.middleware.ts` (`getUser`) | Better Auth session/JWT |
+| Session refresh | server + `app/.../auth.store.ts` | Better Auth session |
+| Database (Postgres) | `api/src/config/db.ts` via Drizzle | Managed Postgres (change the URL only) |
+| File storage | **already moved to R2** in a previous step | — (done) |
 
-**Điểm mấu chốt:** Database đã là Postgres thuần (Drizzle + `postgres-js`), nên đổi nhà Postgres **không phải sửa code**, chỉ đổi connection string và chuyển dữ liệu. Phần tốn công nhất là **Auth**.
-
----
-
-## 2. Điểm khó cần xử lý trước
-
-1. **ID người dùng.** Hiện `tradies.auth_user_id` (uuid) và `tradie_auth_methods.provider_id` lưu **Supabase user ID**. Better Auth tạo ID riêng. Phải ánh xạ ID cũ → ID mới khi di dời, nếu không user mất tài khoản.
-2. **Mật khẩu email.** Hash mật khẩu nằm trong Supabase Auth, không lấy ra được. Xử lý: ép người dùng email đặt lại mật khẩu một lần sau khi chuyển, hoặc xuất hash nếu Supabase cho phép (thường không).
-3. **SMS OTP.** Supabase đang tự gửi SMS. Sau khi bỏ, API tự sinh mã OTP, lưu vào Redis (đã có), gửi qua **Twilio** (đã có env Twilio). App không gọi `supabase.auth` nữa mà gọi API.
-4. **Google/Apple token.** Trước Supabase thay ta kiểm tra id_token. Sau này tự kiểm tra bằng thư viện của Better Auth (hoặc `google-auth-library` / verify Apple JWKS).
-5. **Dữ liệu file cũ** trên Supabase Storage (nếu có): copy sang R2 trước khi tắt.
+**Key point:** The database is already plain Postgres (Drizzle + `postgres-js`), so changing the Postgres provider **requires no code changes**, only a new connection string and a data transfer. The most effort-intensive part is **Auth**.
 
 ---
 
-## 3. Các giai đoạn
+## 2. Hard points to handle first
 
-### Giai đoạn 0 — Chuẩn bị (không đụng production)
-- [ ] Tạo Managed Postgres (Railway/Neon). Lấy `DATABASE_URL` + `DIRECT_DATABASE_URL`.
-- [ ] Tạo bucket R2 + API token + public URL. Điền `R2_*` vào `.env`.
-- [ ] Tạo Google OAuth client (web + iOS + Android) và Apple Sign in key — lấy trực tiếp, không qua Supabase.
-- [ ] Dựng một môi trường staging để thử toàn bộ trước khi đụng người dùng thật.
+1. **User ID.** Currently `tradies.auth_user_id` (uuid) and `tradie_auth_methods.provider_id` store the **Supabase user ID**. Better Auth creates its own IDs. We must map old IDs → new IDs during migration, otherwise users lose their accounts.
+2. **Email passwords.** The password hashes live in Supabase Auth and cannot be extracted. Handling: force email users to reset their password once after the switch, or export the hashes if Supabase allows it (usually it does not).
+3. **SMS OTP.** Supabase currently sends the SMS itself. After removing it, the API generates the OTP code itself, stores it in Redis (already in place), and sends it via **Twilio** (the Twilio env vars already exist). The app no longer calls `supabase.auth` but calls the API instead.
+4. **Google/Apple token.** Previously Supabase verified the id_token on our behalf. From now on we verify it ourselves using Better Auth's library (or `google-auth-library` / Apple JWKS verification).
+5. **Old file data** on Supabase Storage (if any): copy it to R2 before shutting Supabase down.
 
-### Giai đoạn 1 — Chuyển Database sang Managed Postgres
-- [ ] `pg_dump` từ Postgres của Supabase (chỉ schema `public` + dữ liệu app, bỏ schema `auth` của Supabase).
-- [ ] `pg_restore` vào Managed Postgres mới.
-- [ ] Đổi `DATABASE_URL` / `DIRECT_DATABASE_URL` sang DB mới.
-- [ ] Chạy `npm run db:migrate` để xác nhận schema khớp. Chạy test.
-- [ ] **Không cần sửa code** (`config/db.ts` giữ nguyên).
+---
 
-### Giai đoạn 2 — Thay Auth bằng Better Auth (phần lớn nhất)
-Cài: `npm i better-auth` (API), cấu hình adapter Drizzle trỏ cùng Postgres.
+## 3. The phases
 
-- [ ] Thêm bảng Better Auth (user, session, account, verification) qua migration Drizzle.
-- [ ] **Email + mật khẩu:** bật plugin email/password.
-- [ ] **Google + Apple:** cấu hình social providers bằng client ID/secret riêng.
-- [ ] **OTP SMS:** bật plugin phone-number; hàm gửi SMS gọi Twilio (`services/` đã có nền). OTP lưu/giới hạn tần suất qua Redis như hiện tại.
-- [ ] Viết lại `api/src/routes/auth/handler.ts`:
+### Phase 0 — Preparation (do not touch production)
+- [ ] Create Managed Postgres (Railway/Neon). Get `DATABASE_URL` + `DIRECT_DATABASE_URL`.
+- [ ] Create an R2 bucket + API token + public URL. Fill `R2_*` into `.env`.
+- [ ] Create a Google OAuth client (web + iOS + Android) and an Apple Sign in key — directly, not through Supabase.
+- [ ] Set up a staging environment to test everything before touching real users.
+
+### Phase 1 — Move the Database to Managed Postgres
+- [ ] `pg_dump` from Supabase's Postgres (only the `public` schema + app data, excluding Supabase's `auth` schema).
+- [ ] `pg_restore` into the new Managed Postgres.
+- [ ] Change `DATABASE_URL` / `DIRECT_DATABASE_URL` to the new DB.
+- [ ] Run `npm run db:migrate` to confirm the schema matches. Run the tests.
+- [ ] **No code changes needed** (`config/db.ts` stays as is).
+
+### Phase 2 — Replace Auth with Better Auth (the largest part)
+Install: `npm i better-auth` (API), and configure the Drizzle adapter to point at the same Postgres.
+
+- [ ] Add the Better Auth tables (user, session, account, verification) via a Drizzle migration.
+- [ ] **Email + password:** enable the email/password plugin.
+- [ ] **Google + Apple:** configure social providers with their own client ID/secret.
+- [ ] **SMS OTP:** enable the phone-number plugin; the SMS-sending function calls Twilio (the `services/` foundation already exists). OTPs are stored/rate-limited via Redis as today.
+- [ ] Rewrite `api/src/routes/auth/handler.ts`:
   - `sendOtp` / `verifyOtp` → Better Auth phone plugin.
   - `emailRegister` / `emailLogin` / `forgotPassword` → Better Auth email.
   - `oauthCallback` / `sso` → Better Auth social verify.
   - `refresh` / `logout` → Better Auth session.
-- [ ] Viết lại `api/src/middleware/auth.middleware.ts`: xác thực session của Better Auth thay cho `supabaseAdmin.auth.getUser`.
-- [ ] Giữ nguyên bảng `tradies` / `tradie_auth_methods`; ánh xạ `auth_user_id` sang user ID của Better Auth.
+- [ ] Rewrite `api/src/middleware/auth.middleware.ts`: verify the Better Auth session instead of `supabaseAdmin.auth.getUser`.
+- [ ] Keep the `tradies` / `tradie_auth_methods` tables unchanged; map `auth_user_id` to the Better Auth user ID.
 
-### Giai đoạn 3 — Di dời tài khoản người dùng
-- [ ] Script: với mỗi user Supabase cũ, tạo user Better Auth tương ứng; ghi lại ID cũ → ID mới.
-- [ ] Cập nhật `tradies.auth_user_id` và `tradie_auth_methods.provider_id` sang ID mới.
-- [ ] Người đăng nhập bằng mật khẩu email: gửi email "đặt lại mật khẩu một lần" (vì không lấy được hash cũ).
-- [ ] Người dùng OTP/Google/Apple: không cần đặt lại, chỉ cần ID khớp.
+### Phase 3 — Migrate user accounts
+- [ ] Script: for each old Supabase user, create the corresponding Better Auth user; record old ID → new ID.
+- [ ] Update `tradies.auth_user_id` and `tradie_auth_methods.provider_id` to the new IDs.
+- [ ] Email/password users: send a "reset your password once" email (since the old hash cannot be retrieved).
+- [ ] OTP/Google/Apple users: no reset needed, only the ID needs to match.
 
-### Giai đoạn 4 — Cập nhật App (mobile)
-- [ ] Bỏ `@supabase/supabase-js` khỏi app. Xoá `app/src/services/supabase.ts`.
-- [ ] `auth.store.ts`: mọi chỗ `supabase.auth.*` đổi sang gọi API của mình:
-  - `sendOtp` / `verifyOtp` → `POST /auth/otp/*` (đã có route).
+### Phase 4 — Update the App (mobile)
+- [ ] Remove `@supabase/supabase-js` from the app. Delete `app/src/services/supabase.ts`.
+- [ ] `auth.store.ts`: every `supabase.auth.*` call becomes a call to our own API:
+  - `sendOtp` / `verifyOtp` → `POST /auth/otp/*` (route already exists).
   - `refreshSession` → `POST /auth/refresh`.
   - `logout` → `POST /auth/logout`.
-- [ ] Giữ Google/Apple SDK native để lấy id_token, vẫn gửi lên `POST /auth/oauth/callback` như cũ.
-- [ ] Xoá `supabaseUrl` / `supabaseAnonKey` khỏi `app/src/constants/config.ts`.
+- [ ] Keep the native Google/Apple SDK to get the id_token, and still send it to `POST /auth/oauth/callback` as before.
+- [ ] Remove `supabaseUrl` / `supabaseAnonKey` from `app/src/constants/config.ts`.
 
-### Giai đoạn 5 — Dọn dẹp
-- [ ] Gỡ `@supabase/supabase-js` khỏi `api/package.json` và `app/package.json`.
-- [ ] Xoá `api/src/config/supabase.ts`.
-- [ ] Xoá biến `SUPABASE_*` khỏi `env.ts`, `.env`, `.env.example`.
-- [ ] Sửa các test còn nhắc Supabase (`tests/unit/auth.otp.test.ts`, `integration/integrations-auth.test.ts`, `p0_onboarding_high_priority.test.ts`, `scripts/test-auth-flow.ts`).
-- [ ] `grep -ri supabase` toàn repo → phải trống.
-- [ ] Cập nhật tài liệu product spec (ghi chú "login dùng Twilio" đã khớp code).
-
----
-
-## 4. Thứ tự triển khai an toàn
-
-1. R2 (xong) → ít rủi ro nhất.
-2. Managed Postgres → chỉ đổi URL, dễ quay lui.
-3. Better Auth trên **staging** → thử kỹ cả 4 kiểu đăng nhập.
-4. Di dời user trên bản sao DB → kiểm ID khớp.
-5. Cắt sang production trong khung giờ ít người dùng. Giữ Supabase bật thêm vài ngày để quay lui nếu cần, rồi mới huỷ.
+### Phase 5 — Cleanup
+- [ ] Remove `@supabase/supabase-js` from `api/package.json` and `app/package.json`.
+- [ ] Delete `api/src/config/supabase.ts`.
+- [ ] Remove the `SUPABASE_*` variables from `env.ts`, `.env`, `.env.example`.
+- [ ] Fix the tests that still mention Supabase (`tests/unit/auth.otp.test.ts`, `integration/integrations-auth.test.ts`, `p0_onboarding_high_priority.test.ts`, `scripts/test-auth-flow.ts`).
+- [ ] `grep -ri supabase` across the whole repo → must be empty.
+- [ ] Update the product spec document (the note "login uses Twilio" now matches the code).
 
 ---
 
-## 5. Rủi ro & cách giảm
+## 4. Safe rollout order
 
-| Rủi ro | Giảm thiểu |
+1. R2 (done) → the lowest risk.
+2. Managed Postgres → only a URL change, easy to roll back.
+3. Better Auth on **staging** → test all 4 login types thoroughly.
+4. Migrate users on a copy of the DB → verify the IDs match.
+5. Cut over to production during a low-traffic window. Keep Supabase enabled for a few extra days so you can roll back if needed, then cancel it.
+
+---
+
+## 5. Risks & mitigations
+
+| Risk | Mitigation |
 |---|---|
-| Mất mật khẩu email | Ép đặt lại một lần, báo trước cho user |
-| Lệch ID user → mất tài khoản | Script ánh xạ, kiểm trên bản sao trước |
-| SMS OTP lỗi | Thử Twilio trên staging; giữ số test dev |
-| Cold start nếu chọn Neon | Dùng Railway luôn-bật, hoặc Neon gói Scale |
-| File cũ trên Supabase Storage | Copy sang R2 trước khi tắt |
+| Lost email passwords | Force a one-time reset, notify users in advance |
+| Mismatched user IDs → lost accounts | Mapping script, verify on a copy first |
+| SMS OTP failure | Test Twilio on staging; keep a dev test number |
+| Cold start if Neon is chosen | Use always-on Railway, or the Neon Scale plan |
+| Old files on Supabase Storage | Copy to R2 before shutting down |
 
 ---
 
-## 6. Ước lượng chi phí sau khi rời
+## 6. Cost estimate after leaving
 
-- Database: ~$5 (Railway) đến ~$15 (Neon) / tháng, thay cho ~$25 Supabase Pro.
-- Auth: **$0** (Better Auth chạy trong API). Bỏ được phí SMS "nâng cao" ~$75/tháng của Supabase.
-- SMS: trả theo tin nhắn Twilio (không đổi dù nhà nào).
-- R2: rẻ, không tính phí tải xuống (egress) — lợi hơn S3.
+- Database: ~$5 (Railway) to ~$15 (Neon) / month, instead of ~$25 for Supabase Pro.
+- Auth: **$0** (Better Auth runs inside the API). Drops Supabase's ~$75/month "advanced" SMS fee.
+- SMS: pay per Twilio message (unchanged regardless of provider).
+- R2: cheap, no download (egress) fees — better than S3.
 
-**Khoản tiết kiệm lớn nhất là ở Auth, không phải Database.**
+**The biggest saving is in Auth, not the Database.**

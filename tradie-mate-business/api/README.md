@@ -1,12 +1,12 @@
-# tradie-mate-business/api — API riêng của business
+# tradie-mate-business/api — The business's own API
 
-Framework **chưa chốt** (Fastify như core, hay khác) — quyết trong một ADR triển khai
-riêng khi bắt đầu dựng.
+Framework **not yet decided** (Fastify like the core, or something else) — to be decided in a separate
+implementation ADR when building starts.
 
-Trách nhiệm:
-- Phục vụ panel: enquiries, site JSON/versions, custom domain, traffic roll-ups.
-- Đọc từ core qua `@tradiemate/contracts` core client (jobs, khách, hoá đơn, entitlements).
-- Kiểm session qua core session API, bọc trong `@tradiemate/auth`.
-- Mọi query scope theo `org_id`.
+Responsibilities:
+- Serve the panel: enquiries, site JSON/versions, custom domain, traffic roll-ups.
+- Read from the core via the `@tradiemate/contracts` core client (jobs, customers, invoices, entitlements).
+- Check sessions via the core session API, wrapped in `@tradiemate/auth`.
+- Every query is scoped by `org_id`.
 
-> Chưa dựng. Scaffold ở phase 0.
+> Not yet built. Scaffold in phase 0.

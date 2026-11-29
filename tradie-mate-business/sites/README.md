@@ -1,14 +1,14 @@
-# tradie-mate-business/sites — Site đã publish (Astro, build tĩnh từng site)
+# tradie-mate-business/sites — Published sites (Astro, statically built per site)
 
-Phục vụ tại `<slug>.<site domain>` và custom domain. Domain đăng ký **riêng** với app
-(cô lập cookie/script).
+Served at `<slug>.<site domain>` and custom domains. The domain is registered
+**separately** from the app (to isolate cookies/scripts).
 
-Quyết định: **build tĩnh từng site** (không SSR đọc snapshot từ R2).
+Decision: **statically built per site** (not SSR reading a snapshot from R2).
 
-Luật freshness (spec): dữ liệu có thể đổi vì lý do pháp lý/tin cậy (giấy tờ, review,
-availability) được làm mới bằng webhook từ core, cache tối đa **15 phút**. Khi badge
-hết hạn, worker **rebuild** site để gỡ badge trong 15 phút.
+Freshness rules (spec): data that may change for legal/trust reasons (documents, reviews,
+availability) is refreshed via webhooks from the core, cached for at most **15 minutes**. When a badge
+expires, the worker **rebuilds** the site to remove the badge within 15 minutes.
 
-Render section bằng `@tradiemate/site-sections` (không client JS) + `@tradiemate/site-schema`.
+Render sections with `@tradiemate/site-sections` (no client JS) + `@tradiemate/site-schema`.
 
-> Chưa dựng. Scaffold ở phase 0.
+> Not yet built. Scaffold in phase 0.

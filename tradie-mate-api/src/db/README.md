@@ -1,23 +1,23 @@
-# Quy ước schema database
+# Database schema conventions
 
-| Mục | Quy ước |
+| Item | Convention |
 |---|---|
-| Khoá chính | `uuid`. Bảng thường: `gen_random_uuid()`. Bảng lớn chỉ ghi thêm (`audit_log`, `payment_ledger`, `traffic_events`): UUID v7 sinh ở app để insert theo thứ tự |
-| Tenant | Mọi bảng mới có `org_id uuid not null` và `unique (org_id, id)`. Bảng con tham chiếu cha bằng composite FK `(org_id, parent_id)` |
-| Người làm | Cột ai làm dùng `profile_id`, không bao giờ dùng account id |
-| Enum | Chữ thường. Dùng `pgEnum` khi tập giá trị cố định; dùng `text` + `check` khi tập giá trị sẽ thêm dần (`provider`, `method`, `source`) |
-| Chữ | `text` + `check` độ dài/định dạng, không dùng `varchar(n)`. Số điện thoại lưu dạng E.164 |
-| Tiền | `integer` cents cho một khoản; `bigint` cho tổng. Có `currency text not null default 'AUD'` cạnh số tiền có thể ra ngoài Úc |
-| Thời gian | `timestamptz` cho thời điểm. `date` theo múi giờ của org cho ngày |
-| JSON | Chỉ `jsonb` |
-| `updated_at` | Trigger `set_updated_at()` dùng chung, không dựa vào `$onUpdate` của Drizzle |
-| Tên | `<table>_<cols>_idx`, `<table>_<cols>_key`, `<table>_<col>_check`, `<table>_<target>_fk` |
-| Giữa hai DB | `org_id` của business = `organisations.id` của core. Không có FK xuyên DB; dữ liệu đi qua outbox/event như ADR-0007 |
+| Primary key | `uuid`. Regular tables: `gen_random_uuid()`. Large append-only tables (`audit_log`, `payment_ledger`, `traffic_events`): UUID v7 generated in the app to insert in order |
+| Tenant | Every new table has `org_id uuid not null` and `unique (org_id, id)`. Child tables reference the parent with a composite FK `(org_id, parent_id)` |
+| Actor | The "who did it" column uses `profile_id`, never an account id |
+| Enum | Lowercase. Use `pgEnum` when the value set is fixed; use `text` + `check` when the value set will grow over time (`provider`, `method`, `source`) |
+| Text | `text` + `check` for length/format, not `varchar(n)`. Phone numbers are stored in E.164 format |
+| Money | `integer` cents for a single amount; `bigint` for totals. Include `currency text not null default 'AUD'` next to amounts that may go outside Australia |
+| Time | `timestamptz` for a point in time. `date` in the org's timezone for dates |
+| JSON | `jsonb` only |
+| `updated_at` | A shared `set_updated_at()` trigger, not Drizzle's `$onUpdate` |
+| Naming | `<table>_<cols>_idx`, `<table>_<cols>_key`, `<table>_<col>_check`, `<table>_<target>_fk` |
+| Between the two DBs | The business `org_id` = the core `organisations.id`. No cross-DB FKs; data flows through an outbox/event as in ADR-0007 |
 
-## Ngoại lệ và triển khai theo ADR-0011
+## Exceptions and implementation per ADR-0011
 
-- Với `audit_log` và `traffic_events`, khoá chính và khoá unique theo org gồm cả cột thời gian dùng để partition (`at` hoặc `occurred_at`). Migration tạo partition cho tháng hiện tại, hai tháng tiếp theo và một partition `default`. Job tạo partition sau này phải chuyển các dòng trùng khoảng thời gian ra khỏi `default` trước.
-- `idempotency_keys.org_id` có thể null khi chưa xác định được org. Khi đó, `scope` phải chứa định danh account hoặc provider.
-- FK của `payment_attempts` yêu cầu invoice và tài khoản thanh toán cùng org. Invoice có `org_id` null chưa thể nhận payment attempt.
-- Business chỉ phục vụ các thợ đã có `organisations`. Panel sẽ mở cho thợ làm một mình sau khi backfill tạo org cá nhân.
-- Chạy `npm run check:migrations` từ thư mục gốc để kiểm tra cả hai bộ migration trước khi chạy `drizzle-kit migrate`.
+- For `audit_log` and `traffic_events`, the primary key and the per-org unique key include the timestamp column used for partitioning (`at` or `occurred_at`). The migration creates partitions for the current month, the next two months, and a `default` partition. A later partition-creation job must first move rows that fall within the time range out of `default`.
+- `idempotency_keys.org_id` may be null when the org cannot yet be determined. In that case, `scope` must contain an account or provider identifier.
+- The `payment_attempts` FK requires the invoice and the payment account to belong to the same org. An invoice with a null `org_id` cannot yet receive a payment attempt.
+- Business only serves tradies that already have `organisations`. The panel will open to solo tradies once a backfill creates their individual org.
+- Run `npm run check:migrations` from the root directory to check both migration sets before running `drizzle-kit migrate`.

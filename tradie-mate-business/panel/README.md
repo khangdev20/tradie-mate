@@ -1,12 +1,12 @@
-# tradie-mate-business/panel — Business panel + editor (Next.js, chỉ UI)
+# tradie-mate-business/panel — Business panel + editor (Next.js, UI only)
 
-Chạy tại `sites.<app domain>`. Chỉ là UI: gọi `tradie-mate-business/api`, không nối DB trực tiếp.
+Runs at `sites.<app domain>`. UI only: it calls `tradie-mate-business/api`, does not connect to the DB directly.
 
-Màn theo spec (mục Business panel): Overview, Enquiries, Customers, Schedule,
+Screens per the spec (Business panel section): Overview, Enquiries, Customers, Schedule,
 Payments, Reviews, Traffic, Edit site, Domain, Team, Reports, Integrations,
 Settings, Plan and billing.
 
-Dùng `@tradiemate/site-sections` cho preview editor để khớp với site publish và
-profile miễn phí.
+Use `@tradiemate/site-sections` for the preview editor so it matches the published site and
+the free profile.
 
-> Chưa dựng. Mỗi màn cần ADR UI (accessibility) trước khi code, theo AGENTS.md giai đoạn 2.
+> Not yet built. Each screen needs a UI ADR (accessibility) before coding, per AGENTS.md stage 2.

@@ -1,165 +1,165 @@
-# ADR-0006: Website builder và Business panel là service riêng, DB riêng, dùng chung auth và entitlement qua outbox
+# ADR-0006: The website builder and Business panel are a separate service, with a separate DB, sharing auth and entitlement through an outbox
 
 ## Metadata
-- **Ngày tạo:** 2026-11-28
-- **Trạng thái:** `STATUS: APPROVED` <!-- Giá trị hợp lệ: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
-- **Phạm vi ảnh hưởng:** `tradie-mate-business/*` (mới), link gửi khách (SMS, email, PDF) trong `tradie-mate-api`, `packages/*` (thêm `site-schema`, `site-sections`, `contracts`, `auth`), `tradie-mate-api` (outbox, internal API), `tradie-mate-web` (profile miễn phí dùng chung section), root `package.json` (workspaces), CI
-- **Spec liên quan:** `docs/specs/2026-11-28-business-website-and-panel.md` (mục Decisions so far, Architecture, Entitlement sync, Source code layout)
+- **Created:** 2026-11-28
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Scope of impact:** `tradie-mate-business/*` (new), customer-facing links (SMS, email, PDF) in `tradie-mate-api`, `packages/*` (adding `site-schema`, `site-sections`, `contracts`, `auth`), `tradie-mate-api` (outbox, internal API), `tradie-mate-web` (the free profile sharing the same sections), root `package.json` (workspaces), CI
+- **Related spec:** `docs/specs/2026-11-28-business-website-and-panel.md` (the Decisions so far, Architecture, Entitlement sync, Source code layout sections)
 
 ---
 
-## 1. Context & Vấn đề cần giải quyết
+## 1. Context & Problem to solve
 
-Sản phẩm có thêm một phần trả phí:
-- **Website add-on**: thợ có site riêng với template, các section dành cho thợ (bảng giá, bảo hành, before/after, suburb...) và tên miền riêng.
-- **Business panel**: doanh nghiệp quản lý crew, khách, lịch, thanh toán, review, traffic, báo cáo.
+The product adds a paid part:
+- **Website add-on**: the tradie gets their own site with templates, tradie-specific sections (price list, warranty, before/after, suburbs...) and a custom domain.
+- **Business panel**: businesses manage crew, customers, schedule, payments, reviews, traffic, reports.
 
-Thiết kế nằm trên canvas, các board có tên `Site*.dc.html` trong thư mục `design/`.
+The design lives on the canvas; the boards are named `Site*.dc.html` in the `design/` directory.
 
-Yêu cầu từ chủ sản phẩm:
-- Website builder và panel là **service riêng, deploy riêng**, có **DB riêng**. Không để DB core phình to vì nội dung site, traffic và log.
-- Được **dùng chung** một phần: đăng nhập (Better Auth), **entitlement** và thanh toán (Stripe), cùng một ít mã nguồn.
-- Profile miễn phí hiện có vẫn giữ nguyên. Website là add-on bán thêm.
+Requirements from the product owner:
+- The website builder and panel are a **separate service, deployed separately**, with a **separate DB**. The core DB must not bloat with site content, traffic and logs.
+- They may **share** a part: login (Better Auth), **entitlement** and payment (Stripe), plus a bit of source code.
+- The existing free profile stays as is. The website is an add-on sold on top.
 
-Các ràng buộc hiện có:
-- Core là Fastify + Drizzle + Better Auth (`tradie-mate-api/src/config/auth.ts`).
-- Schema core đã có `teams.ts`, `enterprise.ts`, `xero.ts`, `subscriptions.ts`.
-- Monorepo dùng npm workspaces (`packages/*`, `tradie-mate-api`, `tradie-mate-web`).
-- Đã có `packages/domain` (chứa `entitlements.ts`) và `packages/ui`.
+Existing constraints:
+- Core is Fastify + Drizzle + Better Auth (`tradie-mate-api/src/config/auth.ts`).
+- The core schema already has `teams.ts`, `enterprise.ts`, `xero.ts`, `subscriptions.ts`.
+- The monorepo uses npm workspaces (`packages/*`, `tradie-mate-api`, `tradie-mate-web`).
+- `packages/domain` (containing `entitlements.ts`) and `packages/ui` already exist.
 
-Câu hỏi cần quyết:
-1. Mã nguồn đặt ở đâu?
-2. Hai DB tách nhau thì entitlement đồng bộ thế nào?
-3. Dữ liệu nào thuộc bên nào?
+Questions to decide:
+1. Where does the source code live?
+2. If the two DBs are separate, how does entitlement sync?
+3. Which data belongs to which side?
 
 ---
 
-## 2. Phương án đề xuất & Trade-offs
+## 2. Proposed options & Trade-offs
 
-### Phương án A (Đề xuất): Thư mục `tradie-mate-business/` trong monorepo, deploy và DB riêng, đồng bộ entitlement một chiều qua outbox
+### Option A (Proposed): A `tradie-mate-business/` directory in the monorepo, separate deploy and DB, one-way entitlement sync through an outbox
 
-**Mô tả kỹ thuật**
+**Technical description**
 
-Cấu trúc mã nguồn:
+Source code structure:
 
 ```text
 tradie-mate/
-  tradie-mate-api/      Core API (Fastify), deploy riêng, DB core
+  tradie-mate-api/      Core API (Fastify), deployed separately, core DB
   tradie-mate-app/      Mobile app (React Native)
-  tradie-mate-web/      Landing, profile miễn phí, trang khách (Next.js)
-  tradie-mate-business/             Website service, deploy riêng, DB riêng
-    panel/              Next.js: panel + editor (chỉ UI), tại sites.<app domain>
-    api/                API riêng của business (framework chốt ở ADR triển khai sau)
-    sites/              Astro: site đã publish — build tĩnh từng site, tại <slug>.<site domain> + custom domain
-    worker/             Job nền: DNS/SSL (Cloudflare for SaaS), nhận webhook từ core, gộp traffic, rebuild site khi có event
-    db/                 Drizzle schema + migrations của DB business
-  packages/             Thư viện dùng chung, không tự deploy
-    domain/             (đã có) money, GST, kiểu entitlement
-    ui/                 (đã có) design system web
-    site-schema/        MỚI: zod schema cho site JSON và từng section
-    site-sections/      MỚI: component React của section, render không kèm JS phía client
-    contracts/          MỚI: kiểu event/webhook, ký HMAC, client gọi core API
-    auth/               MỚI: kiểm tra session Better Auth phía business
+  tradie-mate-web/      Landing, free profile, customer pages (Next.js)
+  tradie-mate-business/             Website service, deployed separately, separate DB
+    panel/              Next.js: panel + editor (UI only), at sites.<app domain>
+    api/                Business's own API (framework settled in a later implementation ADR)
+    sites/              Astro: published sites — static build per site, at <slug>.<site domain> + custom domain
+    worker/             Background jobs: DNS/SSL (Cloudflare for SaaS), receiving webhooks from core, aggregating traffic, rebuilding sites on events
+    db/                 Drizzle schema + migrations for the business DB
+  packages/             Shared libraries, not deployed on their own
+    domain/             (existing) money, GST, entitlement types
+    ui/                 (existing) web design system
+    site-schema/        NEW: zod schema for the site JSON and each section
+    site-sections/      NEW: React components for sections, rendered with no client-side JS
+    contracts/          NEW: event/webhook types, HMAC signing, client to call the core API
+    auth/               NEW: Better Auth session check on the business side
 ```
 
-Ai sở hữu dữ liệu nào:
+Who owns which data:
 
-| Business sở hữu | Core sở hữu |
+| Business owns | Core owns |
 | --- | --- |
-| Site JSON, phiên bản, theme, ảnh tải lên cho site | User, session, organisation, member, role |
-| Custom domain và trạng thái | Entitlement, Stripe subscription |
-| Enquiry trước khi thành job | Job, khách, quote, hoá đơn, thanh toán, Xero |
-| Traffic event và tổng theo ngày | Giấy phép và giấy tờ, ngày kiểm tra |
-| Nhật ký publish của site | Review |
+| Site JSON, versions, theme, images uploaded for the site | User, session, organisation, member, role |
+| Custom domain and status | Entitlement, Stripe subscription |
+| Enquiry before it becomes a job | Job, customer, quote, invoice, payment, Xero |
+| Traffic events and daily totals | Licences and documents, check dates |
+| Site publish logs | Reviews |
 
-Các màn Customers, Schedule và Payments của panel **đọc từ core API**, không copy dữ liệu sang DB business.
+The panel's Customers, Schedule and Payments screens **read from the core API**, not copying data into the business DB.
 
-Đồng bộ entitlement (một chiều, core là nguồn sự thật):
-1. Stripe webhook chỉ bắn về core. Core cập nhật `entitlements` của organisation và tăng `version`.
-2. **Outbox**: cùng transaction đó, core ghi event `entitlements.changed {org_id, flags, version}` vào bảng `outbox`. Worker của core gửi webhook ký HMAC sang `tradie-mate-business/worker`, retry với backoff đến khi nhận 200.
-3. Business upsert `entitlements_cache` **chỉ khi `version` mới lớn hơn bản đang có**, nên idempotent và chịu được sự kiện đến sai thứ tự. Business không có đường nào khác để ghi bảng này.
-4. **Kéo khi cần**: cache trống hoặc cũ hơn 1 giờ thì gọi `GET /internal/orgs/:id/entitlements`. Publish, kết nối domain và mời người vượt số ghế luôn hỏi lại core trước khi làm.
-5. Core không trả lời và cache đã cũ: site đang chạy vẫn phục vụ, nhưng chặn publish mới và mời người mới.
-6. **Đối soát mỗi đêm**: business gửi `{org_id, version}`, core trả lại các org bị lệch, business kéo lại các org đó.
-7. Session chỉ mang `org_id` và `role`. Quyền theo gói luôn lấy từ cache.
+Entitlement sync (one-way, core is the source of truth):
+1. The Stripe webhook fires only to core. Core updates the organisation's `entitlements` and increments `version`.
+2. **Outbox**: in that same transaction, core writes an `entitlements.changed {org_id, flags, version}` event into the `outbox` table. Core's worker sends an HMAC-signed webhook to `tradie-mate-business/worker`, retrying with backoff until it receives a 200.
+3. Business upserts `entitlements_cache` **only when the new `version` is greater than the current one**, so it is idempotent and tolerant of out-of-order events. Business has no other way to write this table.
+4. **Pull on demand**: if the cache is empty or older than 1 hour, call `GET /internal/orgs/:id/entitlements`. Publishing, connecting a domain, and inviting a person beyond the seat count always re-ask core before acting.
+5. Core not responding and cache stale: a running site keeps serving, but new publishes and new invites are blocked.
+6. **Nightly reconcile**: business sends `{org_id, version}`, core returns the orgs that are out of sync, business re-pulls those orgs.
+7. The session carries only `org_id` and `role`. Plan entitlements are always taken from the cache.
 
-Các sự kiện khác của core dùng chung outbox này: giấy tờ được kiểm tra hoặc hết hạn (gỡ badge trong tối đa 15 phút), thêm hoặc bớt member, review mới, xoá tài khoản. Mỗi loại event được định nghĩa một lần trong `packages/contracts`.
+Other core events use this same outbox: a document checked or expired (removes the badge within at most 15 minutes), a member added or removed, a new review, account deletion. Each event type is defined once in `packages/contracts`.
 
-Link gửi khách trên domain của thợ:
-- Mọi link gửi cho khách (theo dõi `/t/`, báo giá `/q/`, thanh toán `/pay/`, review `/r/`) dùng địa chỉ công khai của organisation. Có custom domain thì là `davesplumbing.com.au/t/…`, có add-on mà chưa có domain thì là `daves-plumbing.tradiemate.site/t/…`, chỉ có profile miễn phí thì là `tradiemate.site/daves-plumbing/t/…`.
-- Dữ liệu (vị trí, ETA, quote, hoá đơn, thanh toán Stripe) vẫn do core xử lý. `tradie-mate-business/sites` chỉ vẽ trang trên domain của thợ, lấy dữ liệu từ internal API của core bằng token trong link, dùng logo và màu của site.
-- Đây là luồng sự kiện duy nhất từ business sang core: `domain.activated` và `domain.removed`, gửi bằng webhook có ký HMAC. Core lưu địa chỉ công khai. Mọi chỗ tạo link (SMS, email, PDF hoá đơn, QR) gọi chung một hàm để lấy địa chỉ này.
-- Apple Pay và Google Pay cần đăng ký từng domain với Stripe. Worker của business đăng ký khi domain active và gỡ khi domain bị gỡ.
-- Token trong link ngẫu nhiên, không dùng số hoá đơn. Link theo dõi hết hạn khi job xong, link thanh toán hết hạn khi đã trả.
-- Gỡ add-on hoặc domain: khi domain còn trỏ về chúng ta thì các đường dẫn này chuyển hướng về địa chỉ nền tảng. Nhắc nợ và tin nhắn sau đó luôn tạo link mới theo địa chỉ hiện tại.
-- Tên người gửi SMS dạng chữ (tối đa 11 ký tự) là tuỳ chọn trong Settings. Khách không trả lời được tin này, nên tin luôn kèm số điện thoại của thợ.
+Customer-facing links on the tradie's domain:
+- Every link sent to a customer (tracking `/t/`, quote `/q/`, payment `/pay/`, review `/r/`) uses the organisation's public address. With a custom domain it is `davesplumbing.com.au/t/…`, with the add-on but no domain yet it is `daves-plumbing.tradiemate.site/t/…`, with only the free profile it is `tradiemate.site/daves-plumbing/t/…`.
+- The data (location, ETA, quote, invoice, Stripe payment) is still handled by core. `tradie-mate-business/sites` only draws the page on the tradie's domain, fetching data from core's internal API using the token in the link, using the site's logo and colors.
+- This is the only event flow from business to core: `domain.activated` and `domain.removed`, sent by HMAC-signed webhook. Core stores the public address. Every place that builds a link (SMS, email, invoice PDF, QR) calls one shared function to get this address.
+- Apple Pay and Google Pay need each domain registered with Stripe. The business worker registers on domain activation and removes on domain removal.
+- Tokens in links are random, not invoice numbers. A tracking link expires when the job is done, a payment link expires once paid.
+- Removing the add-on or domain: while the domain still points to us, these paths redirect to the platform address. Reminders and later messages always create a fresh link using the current address.
+- A text SMS sender name (up to 11 characters) is optional in Settings. Customers cannot reply to that message, so the message always includes the tradie's phone number.
 
-Luật ranh giới:
-- App chỉ import từ `packages/*`. `tradie-mate-business/*` và `tradie-mate-api` không import lẫn nhau. Chặn bằng ESLint `no-restricted-imports`.
-- Package không import app.
-- Mỗi bên có `DATABASE_URL` và R2 bucket riêng, DB ở region AU.
-- Root `package.json` thêm `tradie-mate-business/*` vào `workspaces`.
-- CI deploy theo đường dẫn: đổi `tradie-mate-business/**` chỉ deploy business. Đổi `packages/**` thì build cả hai, mỗi bên deploy riêng.
+Boundary rules:
+- Apps import only from `packages/*`. `tradie-mate-business/*` and `tradie-mate-api` do not import each other. Enforced by ESLint `no-restricted-imports`.
+- Packages do not import apps.
+- Each side has its own `DATABASE_URL` and R2 bucket, with the DB in the AU region.
+- The root `package.json` adds `tradie-mate-business/*` to `workspaces`.
+- CI deploys by path: a change to `tradie-mate-business/**` deploys only business. A change to `packages/**` builds both, each side deploying separately.
 
-**Ưu điểm**
-- DB core không phình. Business đổi schema và deploy không ảnh hưởng core.
-- Dùng chung section giữa profile miễn phí, site trả phí và preview editor, nên ba nơi hiển thị giống nhau.
-- Entitlement có đúng một nguồn sự thật. Outbox bảo đảm không mất sự kiện. Version bảo đảm không ghi đè bằng dữ liệu cũ.
-- Nếu sau này có team riêng, tách `tradie-mate-business/` ra repo khác dễ, chỉ cần publish `packages/*`.
+**Pros**
+- The core DB does not bloat. Business changing its schema and deploying does not affect core.
+- Sharing sections between the free profile, the paid site and the preview editor means all three show the same thing.
+- Entitlement has exactly one source of truth. The outbox guarantees no event is lost. The version guarantees no overwrite with stale data.
+- If a separate team arises later, splitting `tradie-mate-business/` into its own repo is easy, just publish `packages/*`.
 
-**Nhược điểm / Trade-offs**
-- Thêm hạ tầng: bảng outbox, worker gửi webhook, internal API, job đối soát.
-- Quyền có thể trễ vài giây sau khi thanh toán. Panel phải có trạng thái "Đang kích hoạt".
-- Panel phụ thuộc core API cho dữ liệu job, khách và hoá đơn. Core chậm thì panel chậm.
+**Cons / Trade-offs**
+- More infrastructure: the outbox table, a webhook-sending worker, an internal API, a reconcile job.
+- Entitlement may lag a few seconds after payment. The panel must have an "Activating" state.
+- The panel depends on the core API for job, customer and invoice data. If core is slow, the panel is slow.
 
-**Rủi ro & Cách giảm thiểu**
-- *Webhook mất hoặc lỗi kéo dài*: retry với backoff, đối soát mỗi đêm, kéo khi cache cũ.
-- *Lộ internal API*: chỉ nhận request có ký HMAC hoặc service token, giới hạn theo mạng nội bộ, ghi log.
-- *Hai bên lệch kiểu dữ liệu*: mọi payload là zod schema trong `packages/contracts`, có version cho từng loại event.
-- *Badge giấy phép còn hiện sau khi hết hạn*: event `document.expired` cộng cache tối đa 15 phút. Có test end-to-end làm điều kiện qua gate của phase 1.
+**Risks & Mitigations**
+- *Webhook lost or failing for a long time*: retry with backoff, nightly reconcile, pull when the cache is stale.
+- *Internal API exposure*: accept only requests with an HMAC signature or a service token, restrict to the internal network, log.
+- *Data types drifting between the two sides*: every payload is a zod schema in `packages/contracts`, with a version per event type.
+- *Licence badge still showing after expiry*: the `document.expired` event plus at most 15 minutes of cache. An end-to-end test is a gate condition for phase 1.
 
-### Phương án B (Thay thế đã cân nhắc): Repo riêng cho website service ngay từ đầu
-- **Lý do không chọn:** phải publish và quản lý version cho các package dùng chung ngay từ ngày đầu, chậm khi section và contracts còn thay đổi nhiều. Monorepo với ranh giới chặt cho cùng mức độc lập khi deploy. Có thể tách repo sau.
+### Option B (Alternative considered): A separate repo for the website service from the start
+- **Why not chosen:** would require publishing and versioning the shared packages from day one, slow while sections and contracts still change a lot. A monorepo with strict boundaries gives the same deploy independence. The repo can be split later.
 
-### Phương án C (Thay thế đã cân nhắc): Business đọc thẳng DB core, hoặc dùng chung một DB
-- **Lý do không chọn:** đi ngược yêu cầu tách DB. Core không còn đổi schema tự do được. Một sự cố truy vấn ở business có thể làm chậm app thợ đang dùng ngoài công trình.
+### Option C (Alternative considered): Business reads the core DB directly, or shares one DB
+- **Why not chosen:** goes against the requirement to separate the DBs. Core could no longer change its schema freely. A single query incident in business could slow down the tradie app in use out on the job.
 
-### Phương án D (Thay thế đã cân nhắc): Nhét entitlement vào JWT/session, hoặc business tự nghe Stripe webhook
-- **Lý do không chọn:** với JWT, đổi gói giữa chừng thì token vẫn mang quyền cũ đến khi hết hạn. Với Stripe webhook, hai nơi cùng diễn giải một subscription nên dễ lệch nhau.
+### Option D (Alternative considered): Put entitlement in the JWT/session, or have business listen to the Stripe webhook itself
+- **Why not chosen:** with a JWT, a mid-cycle plan change leaves the token carrying the old entitlements until it expires. With the Stripe webhook, two places interpreting the same subscription drift apart easily.
 
 ---
 
 ## 3. Pre-Decision Human Accessibility & UX Audit
 
-`N/A — Backend/Infra only` cho phần cấu trúc và đồng bộ trong ADR này. Hai điểm chạm UI được xử lý như sau:
-- **Trạng thái "Đang kích hoạt" sau khi mua add-on**: thông báo bằng chữ trong vùng `aria-live="polite"`, không chỉ dùng spinner hay màu. Khi xong thì đưa focus về nút "Edit site".
-- **Khi core không trả lời và publish bị chặn**: nút Publish chuyển sang disabled kèm dòng chữ giải thích lý do và việc cần làm. Không chỉ làm mờ nút.
+`N/A — Backend/Infra only` for the structure and sync part of this ADR. The two UI touchpoints are handled as follows:
+- **The "Activating" state after buying the add-on**: announced with text in an `aria-live="polite"` region, not just a spinner or color. When done, move focus to the "Edit site" button.
+- **When core does not respond and publish is blocked**: the Publish button becomes disabled with a line of text explaining the reason and what to do. Not just dimming the button.
 
-Accessibility của từng màn panel và editor sẽ có ADR UI riêng khi bắt đầu dựng giao diện.
-
----
-
-## 4. Kế hoạch kiểm thử & Xác minh (Verification Plan)
-- [ ] Unit test: upsert `entitlements_cache` bỏ qua event có `version` nhỏ hơn hoặc bằng bản đang có. Nhận cùng một event hai lần không đổi kết quả.
-- [ ] Integration test core: cập nhật entitlement và ghi outbox nằm trong cùng transaction. Rollback thì không có event.
-- [ ] Integration test: chữ ký HMAC sai thì webhook bị từ chối với 401.
-- [ ] Test luồng mua: Stripe test mode, từ Checkout đến webhook core, outbox, business, rồi publish được mở khoá.
-- [ ] Test giấy tờ hết hạn: badge biến khỏi site publish trong tối đa 15 phút.
-- [ ] Test link khách: khi domain active, SMS theo dõi và thanh toán dùng `https://<custom domain>/t/…` và `/pay/…`. Khi domain bị gỡ, link cũ chuyển hướng về địa chỉ nền tảng. Apple Pay chạy trên custom domain.
-- [ ] Test core không phản hồi: site vẫn phục vụ, publish và invite bị chặn kèm thông báo rõ ràng.
-- [ ] ESLint chặn import chéo giữa `tradie-mate-business/*` và `tradie-mate-api`. CI chỉ deploy service có thay đổi.
-- [ ] Type-check, lint và test cho mọi workspace bị ảnh hưởng.
+The accessibility of each panel and editor screen will have its own UI ADR when the interface is built.
 
 ---
 
-## 5. Kết luận duyệt từ con người (Human Sign-off)
-- **Quyết định:** `APPROVED`
-- **Người duyệt:** `Khang Vo`
-- **Ngày duyệt:** `2026-11-28`
-- **Ghi chú / Điều kiện kèm theo:** Bốn câu hỏi còn mở đã được chốt:
-  1. **Site publish:** build tĩnh từng site (static build per site). Không dùng SSR đọc snapshot. Luật badge 15 phút được bảo đảm bằng rebuild site khi nhận event `document.expired`/`document.checked`, với cache tối đa 15 phút ở tầng CDN.
-  2. **API của business:** có `tradie-mate-business/api` **riêng**, tách khỏi `tradie-mate-business/panel`. Framework chưa chốt (Fastify như core, hay khác) — quyết định trong một ADR triển khai riêng khi dựng `tradie-mate-business/api`. `tradie-mate-business/panel` (Next.js) chỉ là UI, gọi `tradie-mate-business/api`.
-  3. **Cách business kiểm tra session:** gọi **core session API** (không dùng JWT/JWKS tự verify). `packages/auth` bọc lời gọi này.
+## 4. Verification Plan
+- [ ] Unit test: upserting `entitlements_cache` skips an event with a `version` less than or equal to the current one. Receiving the same event twice does not change the result.
+- [ ] Core integration test: updating entitlement and writing the outbox are in the same transaction. On rollback, there is no event.
+- [ ] Integration test: a wrong HMAC signature causes the webhook to be rejected with 401.
+- [ ] Purchase flow test: Stripe test mode, from Checkout to the core webhook, outbox, business, then publish gets unlocked.
+- [ ] Expired document test: the badge disappears from the published site within at most 15 minutes.
+- [ ] Customer link test: when the domain is active, the tracking and payment SMS use `https://<custom domain>/t/…` and `/pay/…`. When the domain is removed, old links redirect to the platform address. Apple Pay works on the custom domain.
+- [ ] Core-not-responding test: the site keeps serving, publish and invite are blocked with a clear message.
+- [ ] ESLint blocks cross-imports between `tradie-mate-business/*` and `tradie-mate-api`. CI deploys only the service that changed.
+- [ ] Type-check, lint and test for every affected workspace.
+
+---
+
+## 5. Human Sign-off
+- **Decision:** `APPROVED`
+- **Approver:** `Khang Vo`
+- **Approval date:** `2026-11-28`
+- **Notes / Attached conditions:** The four open questions have been settled:
+  1. **Site publish:** static build per site. No SSR reading a snapshot. The 15-minute badge rule is guaranteed by rebuilding the site on `document.expired`/`document.checked` events, with at most 15 minutes of cache at the CDN layer.
+  2. **Business API:** there is a **separate** `tradie-mate-business/api`, split from `tradie-mate-business/panel`. The framework is not yet settled (Fastify like core, or another) — decided in a separate implementation ADR when building `tradie-mate-business/api`. `tradie-mate-business/panel` (Next.js) is UI only, calling `tradie-mate-business/api`.
+  3. **How business checks the session:** call the **core session API** (not verifying a JWT/JWKS itself). `packages/auth` wraps this call.
   4. **Custom hostname + SSL:** **Cloudflare** (Cloudflare for SaaS custom hostnames).
 
-Cập nhật cấu trúc theo quyết định 2: thêm `tradie-mate-business/api/` bên cạnh `panel/`, `sites/`, `worker/`, `db/`.
+Structure update per decision 2: add `tradie-mate-business/api/` alongside `panel/`, `sites/`, `worker/`, `db/`.

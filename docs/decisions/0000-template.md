@@ -1,63 +1,63 @@
-# ADR-XXXX: <Tên quyết định ngắn gọn, rõ ràng>
+# ADR-XXXX: <Short, clear decision title>
 
 ## Metadata
-- **Ngày tạo:** YYYY-MM-DD
-- **Trạng thái:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Giá trị hợp lệ: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
-- **Phạm vi ảnh hưởng:** `<tradie-mate-web | tradie-mate-app | tradie-mate-api | packages/ui | packages/domain>`
-- **Spec liên quan:** `docs/specs/<file-spec-neu-co>.md` (hoặc `N/A`)
+- **Date created:** YYYY-MM-DD
+- **Status:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Scope of impact:** `<tradie-mate-web | tradie-mate-app | tradie-mate-api | packages/ui | packages/domain>`
+- **Related spec:** `docs/specs/<spec-file-if-any>.md` (or `N/A`)
 
 ---
 
-## 1. Context & Vấn đề cần giải quyết
-- Mô tả bối cảnh hiện tại, yêu cầu nghiệp vụ hoặc vấn đề kỹ thuật/UI/UX phát sinh.
-- Các ràng buộc hiện có (tuân thủ `docs/web_design_system_v2_spec.md`, kiến trúc API Fastify/Drizzle, mobile React Native, hiệu năng, bảo mật...).
+## 1. Context & Problem to Solve
+- Describe the current context, the business requirement, or the technical/UI/UX problem that has arisen.
+- Existing constraints (compliance with `docs/web_design_system_v2_spec.md`, the Fastify/Drizzle API architecture, the React Native mobile app, performance, security, etc.).
 
 ---
 
-## 2. Phương án đề xuất & Trade-offs
-### Phương án A (Đề xuất): <Tên phương án>
-- **Mô tả kỹ thuật:** Kiến trúc component, state, API contract, schema DB hoặc luồng tương tác dự kiến.
-- **Ưu điểm:**
-- **Nhược điểm / Trade-offs:**
-- **Rủi ro & Cách giảm thiểu:**
+## 2. Proposed Options & Trade-offs
+### Option A (Proposed): <Option name>
+- **Technical description:** Component architecture, state, API contract, DB schema, or the planned interaction flow.
+- **Advantages:**
+- **Disadvantages / Trade-offs:**
+- **Risks & mitigations:**
 
-### Phương án B (Thay thế đã cân nhắc): <Tên phương án>
-- **Lý do không chọn:**
+### Option B (Alternative considered): <Option name>
+- **Reason for not choosing it:**
 
 ---
 
 ## 3. Pre-Decision Human Accessibility & UX Audit
-> **Bắt buộc** hoàn thành đầy đủ với mọi thay đổi có giao diện hoặc tương tác người dùng (`tradie-mate-web`, `tradie-mate-app`, `packages/ui`).
-> Nếu thay đổi thuần backend/hạ tầng không chạm giao diện người dùng, ghi rõ `N/A — Backend/Infra only` kèm lý do.
+> **Mandatory** to complete in full for any change that has a user interface or user interaction (`tradie-mate-web`, `tradie-mate-app`, `packages/ui`).
+> If the change is purely backend/infrastructure and does not touch the user interface, state `N/A — Backend/Infra only` along with the reason.
 
 ### 3.1. Semantics & Screen Reader
-- **Cấu trúc thẻ HTML / ARIA roles** (hoặc React Native `accessibilityRole`, `accessibilityLabel`, `accessibilityState`, `accessibilityHint`):
-  - Dùng semantic elements (`<header>`, `<main>`, `<nav>`, `<button>`, `<section>`, `<label>`) thay cho `<div>`/`<span>` click được.
-- **Thứ tự Heading:** Đảm bảo phân cấp tuần tự (`h1` -> `h2` -> `h3`), không nhảy cóc cấp độ.
-- **Nhãn mô tả cho công nghệ hỗ trợ:** Mọi input, icon button, trạng thái động (`aria-live="polite" | "assertive"`), thông báo toast/loading đều có nhãn rõ ràng cho VoiceOver, TalkBack, NVDA.
+- **HTML tag structure / ARIA roles** (or React Native `accessibilityRole`, `accessibilityLabel`, `accessibilityState`, `accessibilityHint`):
+  - Use semantic elements (`<header>`, `<main>`, `<nav>`, `<button>`, `<section>`, `<label>`) instead of clickable `<div>`/`<span>`.
+- **Heading order:** Ensure a sequential hierarchy (`h1` -> `h2` -> `h3`) without skipping levels.
+- **Descriptive labels for assistive technology:** Every input, icon button, dynamic state (`aria-live="polite" | "assertive"`), and toast/loading notification has a clear label for VoiceOver, TalkBack, and NVDA.
 
 ### 3.2. Keyboard & Navigation
-- **Thứ tự Tab focus:** Trình tự focus theo đúng luồng đọc/thao tác tự nhiên; hiển thị focus indicator rõ ràng (`:focus-visible`).
-- **Xử lý Focus Trap & Overlay:** Modal/Dialog/Drawer/Dropdown phải giữ focus bên trong khi mở (focus trap), hỗ trợ đóng bằng phím `Escape`, và trả focus về nút kích hoạt khi đóng.
-- **Phím tắt (Keyboard Shortcuts):** Liệt kê phím tắt (nếu có) và đảm bảo không xung đột với phím tắt trình duyệt / screen reader.
+- **Tab focus order:** The focus sequence follows the natural reading/interaction flow; display a clear focus indicator (`:focus-visible`).
+- **Focus Trap & Overlay handling:** A Modal/Dialog/Drawer/Dropdown must keep focus inside while open (focus trap), support closing with the `Escape` key, and return focus to the triggering button when closed.
+- **Keyboard Shortcuts:** List the keyboard shortcuts (if any) and ensure they do not conflict with browser / screen reader shortcuts.
 
 ### 3.3. Visual, Cognitive & Motor
-- **Độ tương phản màu (WCAG AA):** Đạt tối thiểu `4.5:1` cho văn bản thường và `3:1` cho chữ lớn / thành phần UI (ưu tiên dùng token chuẩn WCAG AA từ `docs/web_design_system_v2_spec.md` / `packages/ui/src/tokens.ts`).
-- **Kích thước vùng chạm (Touch Target):** Tối thiểu `44x44px` cho mọi phần tử tương tác (ưu tiên `48x48px` cho thao tác hiện trường / đeo găng tay theo Design System v2).
-- **Thông báo lỗi & Trạng thái rõ ràng:** Không truyền đạt lỗi hay trạng thái chỉ bằng màu sắc — luôn kết hợp text mô tả cụ thể, icon hoặc nhãn trạng thái.
-- **Hỗ trợ giảm chuyển động:** Tôn trọng `@media (prefers-reduced-motion: reduce)` trên Web và Accessibility Reduce Motion trên Mobile (tắt/giảm animation không cần thiết).
+- **Color contrast (WCAG AA):** Meet at least `4.5:1` for normal text and `3:1` for large text / UI components (prefer the WCAG AA standard tokens from `docs/web_design_system_v2_spec.md` / `packages/ui/src/tokens.ts`).
+- **Touch Target size:** At least `44x44px` for every interactive element (prefer `48x48px` for field use / gloved operation per Design System v2).
+- **Clear error messages & states:** Do not convey an error or state through color alone — always combine it with specific descriptive text, an icon, or a status label.
+- **Reduced motion support:** Respect `@media (prefers-reduced-motion: reduce)` on Web and Accessibility Reduce Motion on Mobile (disable/reduce unnecessary animation).
 
 ---
 
-## 4. Kế hoạch kiểm thử & Xác minh (Verification Plan)
-- [ ] Type-check / Lint / Unit & Integration Tests cho các workspace bị ảnh hưởng.
-- [ ] Kiểm tra thủ công điều hướng bàn phím & screen reader / touch targets.
-- [ ] *(Nếu chạm `tradie-mate-web` và có Playwright MCP)* Chụp Accessibility Tree bằng tool `browser_snapshot` để xác minh cấu trúc ARIA thực tế trước khi hoàn thành.
+## 4. Verification Plan
+- [ ] Type-check / Lint / Unit & Integration Tests for the affected workspaces.
+- [ ] Manually test keyboard navigation & screen reader / touch targets.
+- [ ] *(If it touches `tradie-mate-web` and Playwright MCP is available)* Capture the Accessibility Tree with the `browser_snapshot` tool to verify the actual ARIA structure before completion.
 
 ---
 
-## 5. Kết luận duyệt từ con người (Human Sign-off)
-- **Quyết định:** `PENDING_HUMAN_APPROVAL`
-- **Người duyệt:** `<Tên / Handle>`
-- **Ngày duyệt:** `<YYYY-MM-DD>`
-- **Ghi chú / Điều kiện kèm theo:** `<Không có / Chi tiết yêu cầu chỉnh sửa>`
+## 5. Human Sign-off
+- **Decision:** `PENDING_HUMAN_APPROVAL`
+- **Approver:** `<Name / Handle>`
+- **Date approved:** `<YYYY-MM-DD>`
+- **Notes / Attached conditions:** `<None / Details of requested changes>`

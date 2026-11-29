@@ -1,76 +1,76 @@
-# ADR-0003: Gỡ bỏ Marketplace escrow để khớp quyết định "TradieMate không giữ tiền, không ăn phần trăm"
+# ADR-0003: Remove the Marketplace escrow to match the decision "TradieMate holds no funds and takes no percentage"
 
 ## Metadata
-- **Ngày tạo:** 2026-11-28
-- **Trạng thái:** `STATUS: APPROVED` <!-- Giá trị hợp lệ: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
-- **Phạm vi ảnh hưởng:** `tradie-mate-api`, `tradie-mate-web`, `tradie-mate-app`
-- **Spec liên quan:** `docs/TradieMate — Feature Guide and Product Specification.md` (Group D: Payments; bảng Decisions, mục "Platform cut")
+- **Date created:** 2026-11-28
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Scope of impact:** `tradie-mate-api`, `tradie-mate-web`, `tradie-mate-app`
+- **Related spec:** `docs/TradieMate — Feature Guide and Product Specification.md` (Group D: Payments; the Decisions table, "Platform cut" row)
 
 ---
 
-## 1. Context & Vấn đề cần giải quyết
+## 1. Context & Problem to solve
 
-Spec sản phẩm chốt hai điều về dòng tiền:
+The product spec settles two things about money flow:
 
-- **"TradieMate does not hold funds."** Khách trả thẳng cho thợ qua Stripe (Connect), tiền vào tài khoản ngân hàng của thợ.
+- **"TradieMate does not hold funds."** The customer pays the tradie directly via Stripe (Connect), and the money lands in the tradie's bank account.
 - **"Platform cut: TradieMate takes no cut of payments. Revenue comes only from the subscription."**
 
-Nhưng code hiện tại có một tính năng **Marketplace với escrow** mâu thuẫn trực tiếp:
+But the current code has a **Marketplace with escrow** feature that directly contradicts this:
 
-- API: `tradie-mate-api/src/routes/marketplace/index.ts` áp `PLATFORM_FEE_PERCENT`; schema `src/db/schema/marketplace.ts` (bảng `marketplaceBookings`, `quotedAmountCents`...).
-- Web: `tradie-mate-web/src/app/marketplace/page.tsx` và `src/screens/MarketplacePage.tsx` quảng bá "escrow-protected payments", "Payment is held in escrow and only released when the job is done", "Book with escrow".
-- App: `tradie-mate-app/src/screens/supplies/`, các màn marketplace tương ứng (cần rà thêm khi triển khai).
+- API: `tradie-mate-api/src/routes/marketplace/index.ts` applies `PLATFORM_FEE_PERCENT`; the schema `src/db/schema/marketplace.ts` (table `marketplaceBookings`, `quotedAmountCents`...).
+- Web: `tradie-mate-web/src/app/marketplace/page.tsx` and `src/screens/MarketplacePage.tsx` promote "escrow-protected payments", "Payment is held in escrow and only released when the job is done", "Book with escrow".
+- App: `tradie-mate-app/src/screens/supplies/`, the corresponding marketplace screens (to be reviewed further during implementation).
 
-Escrow nghĩa là nền tảng **giữ tiền** và thường **ăn phí** — ngược hẳn mô hình spec. Đây là mâu thuẫn kiến trúc + pháp lý (giữ tiền hộ người khác ở Úc có thể vướng quy định AFSL/PSP), không phải sửa chữ.
+Escrow means the platform **holds funds** and usually **takes a fee** — the exact opposite of the spec's model. This is an architectural + legal contradiction (holding funds on someone else's behalf in Australia may trigger AFSL/PSP rules), not a wording fix.
 
-Ràng buộc: tuân thủ kiến trúc API Fastify/Drizzle, Stripe Connect (payout thẳng cho thợ), và quy trình 3 giai đoạn trong `AGENTS.md`.
+Constraints: follow the Fastify/Drizzle API architecture, Stripe Connect (payout direct to the tradie), and the 3-stage workflow in `AGENTS.md`.
 
 ---
 
-## 2. Phương án đề xuất & Trade-offs
+## 2. Proposed approach & Trade-offs
 
-### Phương án A (Đề xuất): Gỡ bỏ Marketplace + escrow khỏi phạm vi launch
+### Option A (Proposed): Remove Marketplace + escrow from the launch scope
 
-- **Mô tả kỹ thuật:**
-  - API: bỏ mount route `/marketplace` trong `src/app.ts`; đánh dấu `marketplace` schema + service là deprecated, không xóa dữ liệu (giữ migration cũ, không thêm bảng mới). Gỡ `PLATFORM_FEE_PERCENT` khỏi luồng thanh toán.
-  - Web: gỡ route `src/app/marketplace/page.tsx` và `MarketplacePage.tsx` khỏi điều hướng công khai, hoặc chuyển nội dung sang "Find a tradie" (search thuần, không escrow) theo Group E.
-  - App: gỡ lối vào marketplace/booking-escrow khỏi điều hướng.
-  - Giữ nguyên Stripe Connect payout thẳng cho thợ (đã khớp spec).
-- **Ưu điểm:** Khớp spec và mô hình doanh thu (chỉ thu subscription); tránh rủi ro pháp lý giữ tiền; giảm bề mặt bảo trì.
-- **Nhược điểm / Trade-offs:** Mất tính năng marketplace đã code; nếu sau này muốn làm marketplace thật thì phải khôi phục.
-- **Rủi ro & Cách giảm thiểu:** Có thể còn chỗ khác tham chiếu marketplace → rà bằng grep toàn repo trước khi gỡ; không xóa bảng DB để tránh mất dữ liệu, chỉ ngừng expose.
+- **Technical description:**
+  - API: stop mounting the `/marketplace` route in `src/app.ts`; mark the `marketplace` schema + service as deprecated, don't delete data (keep the old migration, add no new table). Remove `PLATFORM_FEE_PERCENT` from the payment flow.
+  - Web: remove the `src/app/marketplace/page.tsx` route and `MarketplacePage.tsx` from public navigation, or move the content into "Find a tradie" (pure search, no escrow) per Group E.
+  - App: remove the marketplace/booking-escrow entry points from navigation.
+  - Keep the Stripe Connect direct payout to the tradie (already matching the spec).
+- **Advantages:** matches the spec and the revenue model (subscription only); avoids the legal risk of holding funds; reduces the maintenance surface.
+- **Disadvantages / Trade-offs:** loses the marketplace feature that was already coded; if we later want a real marketplace we'll have to restore it.
+- **Risks & mitigations:** there may be other places referencing marketplace → check with a repo-wide grep before removing; don't delete the DB table to avoid data loss, only stop exposing it.
 
-### Phương án B (Thay thế đã cân nhắc): Giữ Marketplace nhưng bỏ escrow + bỏ platform fee
+### Option B (Alternative considered): Keep Marketplace but drop escrow + drop the platform fee
 
-- **Lý do không chọn:** Marketplace không nằm trong spec Group A–H; giữ lại một tính năng ngoài spec chỉ để "sửa một nửa" làm phình phạm vi launch. Nếu bạn muốn marketplace là hướng sản phẩm, nên cập nhật spec trước rồi làm ADR riêng.
+- **Why not chosen:** Marketplace isn't in spec Groups A–H; keeping an out-of-spec feature just to "half-fix it" bloats the launch scope. If you want marketplace as a product direction, update the spec first and do a separate ADR.
 
-### Phương án C: Cập nhật spec để cho phép escrow (code là nguồn sự thật)
+### Option C: Update the spec to allow escrow (code as the source of truth)
 
-- **Lý do không chọn (để bạn cân nhắc):** Đây là lựa chọn kinh doanh + pháp lý lớn (giữ tiền hộ). Chỉ chọn nếu bạn chủ động muốn đổi mô hình doanh thu; cần tư vấn pháp lý Úc.
+- **Why not chosen (for you to consider):** this is a major business + legal choice (holding funds for others). Only choose it if you deliberately want to change the revenue model; it needs Australian legal advice.
 
 ---
 
 ## 3. Pre-Decision Human Accessibility & UX Audit
 
-Thay đổi chính là **gỡ bề mặt** (route, lối vào điều hướng), không thêm UI mới.
+The main change is **removing surface** (routes, navigation entry points), not adding new UI.
 
-- **3.1 Semantics & Screen Reader:** Gỡ link marketplace khỏi nav → kiểm tra không còn link treo (dead link) cho screen reader; cập nhật landmark `<nav>` nếu số mục đổi.
-- **3.2 Keyboard & Navigation:** Sau khi gỡ, kiểm tra thứ tự Tab trong nav vẫn liền mạch, không có focus trỏ vào phần tử đã ẩn.
-- **3.3 Visual, Cognitive & Motor:** Không thêm phần tử tương tác mới. Nếu chuyển thành "Find a tradie", phần đó sẽ cần audit A11y riêng trong ADR của Find (P2).
+- **3.1 Semantics & Screen Reader:** Remove the marketplace link from the nav → check there are no dangling (dead) links for the screen reader; update the `<nav>` landmark if the item count changes.
+- **3.2 Keyboard & Navigation:** After removal, check that the Tab order in the nav stays continuous, with no focus pointing at a hidden element.
+- **3.3 Visual, Cognitive & Motor:** No new interactive elements added. If it becomes "Find a tradie", that part will need its own a11y audit in the Find ADR (P2).
 
 ---
 
-## 4. Kế hoạch kiểm thử & Xác minh (Verification Plan)
-- [ ] `tradie-mate-api`: `npm run type-check`, `npm test` sau khi gỡ route + fee.
+## 4. Test & Verification Plan
+- [ ] `tradie-mate-api`: `npm run type-check`, `npm test` after removing the route + fee.
 - [ ] `tradie-mate-web`: `npm run type-check`, `npm run lint`, `npm run build`.
 - [ ] `tradie-mate-app`: `npm run type-check`, `npm run lint`.
-- [ ] Grep toàn repo xác nhận không còn tham chiếu `marketplace`/`escrow`/`PLATFORM_FEE_PERCENT` ở luồng còn sống.
-- [ ] *(Nếu chạm web và có Playwright MCP)* `browser_snapshot` trang chủ để xác minh nav sau khi gỡ.
+- [ ] Repo-wide grep confirming no remaining references to `marketplace`/`escrow`/`PLATFORM_FEE_PERCENT` in any live flow.
+- [ ] *(If touching web and Playwright MCP is available)* `browser_snapshot` the home page to verify the nav after removal.
 
 ---
 
-## 5. Kết luận duyệt từ con người (Human Sign-off)
-- **Quyết định:** `APPROVED — Phương án A (gỡ Marketplace + escrow)`
-- **Người duyệt:** `Khang Vo`
-- **Ngày duyệt:** `2026-11-28`
-- **Ghi chú / Điều kiện kèm theo:** Gỡ marketplace/escrow + `PLATFORM_FEE_PERCENT` khỏi luồng sống. Không xóa bảng DB/migration cũ, chỉ ngừng expose route và lối vào điều hướng. Giữ nguyên Stripe Connect payout thẳng cho thợ.
+## 5. Human Sign-off
+- **Decision:** `APPROVED — Option A (remove Marketplace + escrow)`
+- **Reviewer:** `Khang Vo`
+- **Date approved:** `2026-11-28`
+- **Notes / Attached conditions:** Remove marketplace/escrow + `PLATFORM_FEE_PERCENT` from the live flow. Don't delete the DB table/old migration, only stop exposing the route and the navigation entry points. Keep the Stripe Connect direct payout to the tradie.

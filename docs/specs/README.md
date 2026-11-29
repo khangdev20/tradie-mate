@@ -1,20 +1,20 @@
 # Feature Specifications (`docs/specs/`)
 
-Thư mục này lưu trữ các bản **đặc tả tính năng (Feature Specs)** trước khi tiến hành thiết kế kiến trúc, viết ADR hay lập trình.
+This directory stores **Feature Specs** created before proceeding with architecture design, writing ADRs, or coding.
 
-## Mục đích
-- Làm rõ **bài toán, mục tiêu người dùng, yêu cầu chức năng & phi chức năng, edge cases và tiêu chí nghiệm thu (Acceptance Criteria)** trước khi bước vào giải pháp kỹ thuật.
-- Đóng vai trò nguồn ngữ cảnh chuẩn (**Context Grounding**) cho cả con người và mọi AI coding agent.
+## Purpose
+- Clarify the **problem, user goals, functional & non-functional requirements, edge cases, and Acceptance Criteria** before moving to a technical solution.
+- Serve as the canonical **Context Grounding** source for both humans and every AI coding agent.
 
-## Quy ước đặt tên
+## Naming Conventions
 ```text
-YYYY-MM-DD-<ten-tinh-nang>.md
+YYYY-MM-DD-<feature-name>.md
 ```
-Ví dụ: `2026-11-24-invoice-reminder-flow.md`
+Example: `2026-11-24-invoice-reminder-flow.md`
 
-## Quy trình sử dụng
-1. Tạo file spec trong `docs/specs/` trước khi thiết kế giải pháp cho tính năng mới.
-2. Tham chiếu chéo các tài liệu hiện có nếu liên quan:
-   - `docs/web_design_system_v2_spec.md` (Design System v2 cho `tradie-mate-web` & `packages/ui`)
-   - `docs/implementation_breakdown/` (lộ trình triển khai các phase)
-3. Khi bước sang giai đoạn thiết kế kiến trúc hoặc UI/UX, tạo ADR tương ứng trong `docs/decisions/` dựa trên `docs/decisions/0000-template.md` và liên kết tới file spec này.
+## Usage Process
+1. Create a spec file in `docs/specs/` before designing a solution for a new feature.
+2. Cross-reference existing documents if relevant:
+   - `docs/web_design_system_v2_spec.md` (Design System v2 for `tradie-mate-web` & `packages/ui`)
+   - `docs/implementation_breakdown/` (the implementation roadmap for each phase)
+3. When moving on to the architecture or UI/UX design stage, create a corresponding ADR in `docs/decisions/` based on `docs/decisions/0000-template.md` and link it to this spec file.

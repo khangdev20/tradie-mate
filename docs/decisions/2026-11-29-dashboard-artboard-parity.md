@@ -60,4 +60,4 @@ A separate implementation for each artboard would give each route full control o
 - **Decision:** `APPROVED`
 - **Reviewer:** Khang Vo (repo owner)
 - **Date:** 2026-11-29
-- **Conditions:** Approved in chat ("Sửa hết các route lệch cho khớp artboard"). Parity-only fixes within the approved dashboard component ADR; no architecture, dependency, or contract change.
+- **Conditions:** Approved in chat ("Fix all the diverging routes to match the artboards"). Parity-only fixes within the approved dashboard component ADR; no architecture, dependency, or contract change.

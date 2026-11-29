@@ -1,120 +1,120 @@
-# ADR-0009: Init TradieMate Business — năm app chạy được với một luồng publish end-to-end
+# ADR-0009: Init TradieMate Business — five runnable apps with one end-to-end publish flow
 
 ## Metadata
-- **Ngày tạo:** 2026-11-29
-- **Trạng thái:** `STATUS: APPROVED` <!-- Giá trị hợp lệ: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
-- **Phạm vi ảnh hưởng:** `tradie-mate-business/* (api, worker, db, sites, panel)`, chạm nhẹ `tradie-mate-api` (2 thay đổi auth), `packages/*` (contracts, auth, ui, site-sections, **site-schema → v2**), gốc repo (workspaces, scripts, CI, eslint boundaries)
-- **Sửa đổi:** 2026-11-29 (lần 2) — spec cập nhật thêm **Templates từ ngày đầu**: site-schema v2 (tách layout/content), bảng `templates` thứ 9, 2 route template, seed 3 template free, mã lỗi `TEMPLATE_REQUIRED`. Đưa về PENDING chờ duyệt lại.
-- **Spec liên quan:** `docs/specs/2026-11-29-business-init.md`
-- **Phụ thuộc:** ADR-0006 (kiến trúc Business website service, APPROVED), ADR-0007 (core outbox + internal entitlements API, APPROVED)
+- **Created:** 2026-11-29
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Scope of impact:** `tradie-mate-business/* (api, worker, db, sites, panel)`, light touch on `tradie-mate-api` (2 auth changes), `packages/*` (contracts, auth, ui, site-sections, **site-schema → v2**), repo root (workspaces, scripts, CI, eslint boundaries)
+- **Revisions:** 2026-11-29 (2nd) — spec updated to add **Templates from day one**: site-schema v2 (separating layout/content), a 9th `templates` table, 2 template routes, seeding 3 free templates, the `TEMPLATE_REQUIRED` error code. Moved back to PENDING pending re-approval.
+- **Related spec:** `docs/specs/2026-11-29-business-init.md`
+- **Depends on:** ADR-0006 (Business website service architecture, APPROVED), ADR-0007 (core outbox + internal entitlements API, APPROVED)
 
 ---
 
-## 1. Context & Vấn đề cần giải quyết
+## 1. Context & Problem to solve
 
-Thư mục `tradie-mate-business/` hiện đã được đổi tên và khai báo là workspace ở gốc repo, nhưng năm app con (`api`, `worker`, `db`, `sites`, `panel`) mới chỉ là khung rỗng (chỉ có `README.md` và thư mục con trống). Mục tiêu của bước Init là biến khung rỗng này thành năm app chạy được, với **đúng một luồng end-to-end hoạt động**:
+The `tradie-mate-business/` directory has already been renamed and declared as a workspace at the repo root, but the five sub-apps (`api`, `worker`, `db`, `sites`, `panel`) are still only empty shells (containing only a `README.md` and empty sub-directories). The goal of the Init step is to turn these empty shells into five runnable apps, with **exactly one working end-to-end flow**:
 
-> Một thay đổi plan ở core (`entitlements.changed`) → mở khóa quyền publish → `POST /sites/:id/publish` build một site **từ một template** bằng Astro → upload lên R2 → khách mở được trang trên `<slug>.<site domain>` ở staging.
+> A plan change in core (`entitlements.changed`) → unlocks publish permission → `POST /sites/:id/publish` builds a site **from a template** using Astro → uploads to R2 → the customer can open the page at `<slug>.<site domain>` on staging.
 
-**Templates có mặt từ ngày đầu (bổ sung spec lần 2).** Một site chia hai phần: **layout** do template quyết định, và **content** (chữ, giá, ảnh) thuộc về tradie. `SiteDocument` v1 trộn hai phần trong mỗi section nên đổi template sẽ xoá sạch chữ của tradie. Vì vậy init thay bằng **schema v2** *trước khi* có site thật (v1 chưa có dữ liệu, không cần migrate). Template đưa vào data model ngay từ migration đầu vì sau này template store bán template, và đổi định dạng site khi đã có site thật thì rất tốn kém.
+**Templates present from day one (2nd spec addition).** A site splits into two parts: the **layout** decided by the template, and the **content** (text, prices, images) owned by the tradie. `SiteDocument` v1 mixed the two parts within each section, so switching templates would wipe out the tradie's text. For that reason, init replaces it with **schema v2** *before* a real site exists (v1 has no data yet, so no migration is needed). Templates go into the data model right from the first migration because later a template store will sell templates, and changing the site format once real sites exist is very expensive.
 
-**Không build màn hình sản phẩm nào ở bước này.** Mỗi màn hình vẫn phải có UI ADR riêng theo AGENTS.md giai đoạn 2. Panel chỉ có một trang liệt kê site để chứng minh wiring.
+**No product screen is built at this step.** Each screen must still have its own UI ADR per AGENTS.md stage 2. The panel has only a single page listing sites to prove the wiring.
 
-**Ràng buộc hiện có:**
-- Tuân thủ ADR-0006 (Astro static một build/site, R2, Cloudflare for SaaS, Postgres AU riêng) và ADR-0007 (outbox ký HMAC, internal entitlements API).
-- Mọi app phải khớp stack core (Fastify v5 + TS, Drizzle, BullMQ, Zod, Vitest) để một người làm được cả hai phía.
-- Ranh giới import: không app nào trong `tradie-mate-business/` được import `tradie-mate-api`; API↔worker chỉ nối qua Redis queue, không qua import.
-- Auth dùng Better Auth của core qua cookie cross-subdomain; panel không bao giờ giữ token.
+**Existing constraints:**
+- Follows ADR-0006 (Astro static one-build-per-site, R2, Cloudflare for SaaS, separate AU Postgres) and ADR-0007 (HMAC-signed outbox, internal entitlements API).
+- Every app must match the core stack (Fastify v5 + TS, Drizzle, BullMQ, Zod, Vitest) so one person can work both sides.
+- Import boundaries: no app in `tradie-mate-business/` may import `tradie-mate-api`; API↔worker connect only through the Redis queue, not through imports.
+- Auth uses core's Better Auth via a cross-subdomain cookie; the panel never holds a token.
 
 ---
 
-## 2. Phương án đề xuất & Trade-offs
+## 2. Proposed options & Trade-offs
 
-### Phương án A (Đề xuất): Init theo đúng layout và contract trong spec, 8 PR tuần tự
+### Option A (Proposed): Init following the exact layout and contract in the spec, 8 sequential PRs
 
-- **Mô tả kỹ thuật:**
-  - **Năm workspace** `@tradiemate/business-<app>` đúng cây thư mục trong spec.
-  - **Site-schema v2 (`packages/site-schema`):** `schemaVersion: 2`. `layoutSection = { id, type, variant, hidden }`; `templatePreset = { templateId, sections: layoutSection[], theme }`; `siteContent` keyed theo section type (hero, priceList, emergencyBar, header, suburbs, guarantee, …) — phần tradie sở hữu; `siteDocument = { schemaVersion:2, slug, templateId, layout: layoutSection[], themeOverrides: Partial<SiteTheme>, content: siteContent }`. Đổi template = thay `layout`, **giữ nguyên** `content` + `themeOverrides`. Section lấy dữ liệu từ core (licence, recent work, reviews, trust bar, book, pay) không nằm trong `content`, điền lúc build. Theme khách thấy = preset theme + `themeOverrides` ở trên.
-  - **DB:** migration đầu tạo **9 bảng** (`sites`, `site_versions`, `site_assets`, `custom_domains`, `enquiries`, `traffic_daily`, `entitlements_cache`, `event_inbox`, **`templates`**). Mọi bảng **trừ `templates`** có `org_id`, `created_at`, `updated_at`; mọi query lọc theo `org_id`. `sites` thêm cột `template_id`. `templates` là **global, không theo org**: `id, name, trades, tier (free|paid), stripe_price_id, preset (TemplatePreset jsonb), preview_images, status`; chỉ seed/admin ghi. Chạy bằng `drizzle-kit migrate` trên `BUSINESS_DIRECT_DATABASE_URL`.
-  - **Seed:** `db/src/seed/templates.ts` seed **3 template free** (Clean, Photo first, Local services). Ở init mỗi preset chỉ dùng section `hero`; các section khác thêm vào preset khi được build sau.
-  - **API (Fastify v5):** 8 route — `GET /health`, `POST /events/core` (xác thực HMAC trên raw body trước khi parse, queue `apply-event`, trả 200 ngay), `GET /v1/sites`, `POST /v1/sites`, `PUT /v1/sites/:id/draft`, **`GET /v1/templates`** (list template live kèm tier/giá/đã mua chưa), **`PUT /v1/sites/:id/template`** (thay layout bằng preset, giữ content + theme; cho phép với template trả phí chưa mua để preview), `POST /v1/sites/:id/publish` (kiểm `website` flag; template trả phí thì kiểm thêm `template:<id>`). Hai plugin theo thứ tự: `session` (ai từ core) → `plan` (org được làm gì từ cache). Error shape `{ error, code, details? }` giống core; mã: `UNAUTHORIZED` 401, `FORBIDDEN_ROLE` 403, `PLAN_REQUIRED` 403, `CORE_UNREACHABLE` 503, `VALIDATION` 422, **`TEMPLATE_REQUIRED` 403** (nêu tên template + giá).
-  - **Worker (BullMQ, Redis riêng):** 4 queue — `apply-event` (ghi `event_inbox` idempotent theo event id; upsert `entitlements_cache` chỉ khi `version` cao hơn), `build-site` (Astro build → R2 `sites/<site_id>/v<n>/`, một build/site tại một thời điểm), `reconcile` (3am Brisbane), `cache-sweep` (mỗi giờ đánh dấu cache > 1h là stale). Chỉ worker ghi `entitlements_cache` và `event_inbox`.
-  - **Sites (Astro static):** đăng ký 1 section `hero` trong `sectionRegistry`, hoàn thiện `renderSite` (render theo `layout` v2 + `content`); không có client directive → output không JavaScript. `build(siteDocument, coreData)` là hàm worker gọi.
-  - **Template flag qua outbox:** template đã mua tới dưới dạng flag `template:<id>: true` trong `entitlements.changed`, cùng đường outbox. Luồng mua (Stripe Checkout, core webhook) **không** nằm trong init; nhưng publish check đã đọc flag này sẵn.
-  - **Panel (Next.js 16):** 1 route `/sites` liệt kê site của org với nút Create/Publish và build status; dùng `@tradiemate/ui`; chưa signin → redirect sang core signin; mọi data qua business API bằng React Query, không chạm DB.
-  - **Contract với core:** 4 điểm chạm (session check, plan events in, plan pull, job/money reads — cái cuối chưa cần ở init). Ba cái đã có ở core; chỉ cần set `BUSINESS_WEBHOOK_URL`.
-  - **CI:** workflow `business` chạy khi đổi `tradie-mate-business/**` hoặc `packages/**` (install, lint boundaries, type-check, Vitest, `next build`, Astro test build của fixture site). Deploy chỉ trên `main`, một job/app.
-- **Ưu điểm:** Bám sát 2 ADR đã duyệt; mỗi PR nhỏ, verify được độc lập trong CI; giữ ranh giới rõ; một người làm được cả hai phía.
-- **Nhược điểm / Trade-offs:** 8 PR tuần tự chậm hơn làm một cục; cần 2 thay đổi auth ở core (thêm panel URL vào Better Auth `trustedOrigins`, bật cookie cross-subdomain).
-- **Rủi ro & Cách giảm thiểu:**
-  - *Cookie cross-subdomain không tới được panel* → verify bằng luồng signin thật trên staging trước khi đóng bước panel.
-  - *Build race nhiều publish cùng site* → khóa "một build/site tại một thời điểm" trong `build-site`.
-  - *Event core lặp hoặc tới trước khi business hiểu type* → `event_inbox` idempotent theo id; type lạ thì lưu và bỏ qua.
-  - *Đổi template làm mất chữ của tradie* → tách layout/content ở schema v2; switch chỉ thay `layout`, giữ `content`; đổi đi đổi lại khôi phục được layout cũ.
-  - *Đổi định dạng site sau khi có site thật rất tốn* → đưa v2 + templates vào **migration đầu**, khi chưa có dữ liệu v1 nào.
+- **Technical description:**
+  - **Five workspaces** `@tradiemate/business-<app>` matching the directory tree in the spec exactly.
+  - **Site-schema v2 (`packages/site-schema`):** `schemaVersion: 2`. `layoutSection = { id, type, variant, hidden }`; `templatePreset = { templateId, sections: layoutSection[], theme }`; `siteContent` keyed by section type (hero, priceList, emergencyBar, header, suburbs, guarantee, …) — the part the tradie owns; `siteDocument = { schemaVersion:2, slug, templateId, layout: layoutSection[], themeOverrides: Partial<SiteTheme>, content: siteContent }`. Switching templates = replacing `layout`, **keeping** `content` + `themeOverrides` unchanged. Sections that draw data from core (licence, recent work, reviews, trust bar, book, pay) are not in `content`; they are filled at build time. The theme the customer sees = preset theme + the `themeOverrides` above.
+  - **DB:** the first migration creates **9 tables** (`sites`, `site_versions`, `site_assets`, `custom_domains`, `enquiries`, `traffic_daily`, `entitlements_cache`, `event_inbox`, **`templates`**). Every table **except `templates`** has `org_id`, `created_at`, `updated_at`; every query filters by `org_id`. `sites` adds a `template_id` column. `templates` is **global, not per-org**: `id, name, trades, tier (free|paid), stripe_price_id, preset (TemplatePreset jsonb), preview_images, status`; only seed/admin writes it. Run with `drizzle-kit migrate` on `BUSINESS_DIRECT_DATABASE_URL`.
+  - **Seed:** `db/src/seed/templates.ts` seeds **3 free templates** (Clean, Photo first, Local services). At init each preset uses only the `hero` section; the other sections are added to the preset when they are built later.
+  - **API (Fastify v5):** 8 routes — `GET /health`, `POST /events/core` (verifies the HMAC on the raw body before parsing, queues `apply-event`, returns 200 immediately), `GET /v1/sites`, `POST /v1/sites`, `PUT /v1/sites/:id/draft`, **`GET /v1/templates`** (lists live templates with tier/price/whether already purchased), **`PUT /v1/sites/:id/template`** (replaces the layout with a preset, keeping content + theme; allowed for an unpurchased paid template to preview), `POST /v1/sites/:id/publish` (checks the `website` flag; for a paid template it additionally checks `template:<id>`). Two plugins in order: `session` (who, from core) → `plan` (what the org may do, from cache). Error shape `{ error, code, details? }` same as core; codes: `UNAUTHORIZED` 401, `FORBIDDEN_ROLE` 403, `PLAN_REQUIRED` 403, `CORE_UNREACHABLE` 503, `VALIDATION` 422, **`TEMPLATE_REQUIRED` 403** (states the template name + price).
+  - **Worker (BullMQ, separate Redis):** 4 queues — `apply-event` (writes `event_inbox` idempotently by event id; upserts `entitlements_cache` only when `version` is higher), `build-site` (Astro build → R2 `sites/<site_id>/v<n>/`, one build per site at a time), `reconcile` (3am Brisbane), `cache-sweep` (marks cache > 1h as stale every hour). Only the worker writes `entitlements_cache` and `event_inbox`.
+  - **Sites (Astro static):** registers 1 `hero` section in `sectionRegistry`, completes `renderSite` (renders per v2 `layout` + `content`); no client directives → the output has no JavaScript. `build(siteDocument, coreData)` is the function the worker calls.
+  - **Template flag via outbox:** a purchased template arrives as a `template:<id>: true` flag in `entitlements.changed`, over the same outbox path. The purchase flow (Stripe Checkout, core webhook) is **not** in init; but the publish check already reads this flag.
+  - **Panel (Next.js 16):** 1 route `/sites` listing the org's sites with Create/Publish buttons and build status; uses `@tradiemate/ui`; not signed in → redirect to core signin; all data goes through the business API via React Query, never touching the DB.
+  - **Contract with core:** 4 touchpoints (session check, plan events in, plan pull, job/money reads — the last not needed at init). Three of them already exist in core; you only need to set `BUSINESS_WEBHOOK_URL`.
+  - **CI:** a `business` workflow runs on changes to `tradie-mate-business/**` or `packages/**` (install, lint boundaries, type-check, Vitest, `next build`, an Astro test build of a fixture site). Deploy only on `main`, one job per app.
+- **Pros:** Sticks closely to the 2 approved ADRs; each PR is small and independently verifiable in CI; keeps boundaries clear; one person can work both sides.
+- **Cons / Trade-offs:** 8 sequential PRs are slower than doing it all at once; requires 2 auth changes in core (adding the panel URL to Better Auth `trustedOrigins`, enabling the cross-subdomain cookie).
+- **Risks & Mitigations:**
+  - *Cross-subdomain cookie not reaching the panel* → verify with the real signin flow on staging before closing the panel step.
+  - *Build race from multiple publishes on the same site* → the "one build per site at a time" lock in `build-site`.
+  - *Core events repeating or arriving before business understands the type* → `event_inbox` idempotent by id; store and skip unknown types.
+  - *Switching templates losing the tradie's text* → separate layout/content in schema v2; a switch only replaces `layout`, keeps `content`; switching back and forth recovers the old layout.
+  - *Changing the site format after real sites exist is very expensive* → put v2 + templates in the **first migration**, while no v1 data exists yet.
 
-### Phương án B (Thay thế đã cân nhắc): Gộp tất cả vào một PR lớn
-- **Lý do không chọn:** Khó review, khó verify từng tầng trong CI, blast radius lớn; trái với "một PR mỗi bước" trong spec.
+### Option B (Alternative considered): Fold everything into one big PR
+- **Why not chosen:** Hard to review, hard to verify each layer in CI, large blast radius; contrary to "one PR per step" in the spec.
 
-### Các quyết định open question (đã chốt cùng người dùng ngày 2026-11-29)
+### Resolved open questions (settled with the user on 2026-11-29)
 
-| # | Câu hỏi mở (spec) | Quyết định |
+| # | Open question (spec) | Decision |
 | --- | --- | --- |
-| 1 | API dùng Fastify v5? | **Có** — giống core (cùng plugin, error shape, test) |
-| 2 | Event hook chuyển từ worker sang `POST /events/core` trên API? | **Đồng ý** — worker không có HTTP server |
-| 3 | Panel + 2 service chạy ở đâu? | **Chưa quyết** — không chặn code init; chỉ ảnh hưởng deploy/host, chốt trước khi deploy staging |
-| 4 | Provider Postgres AU cho DB business? | **Neon** (region AU) — giống core |
-| 5 | `<app domain>` và `<site domain>` thật | **Placeholder** trong `.env.example` (`<app domain>`, `<site domain>`); giá trị thật điền sau. Ràng buộc giữ nguyên: site domain phải là **registrable domain khác** với app domain |
-| 6 | Một site/org ở init, sau này cần nhiều? | **Một site/org** ở init |
+| 1 | Does the API use Fastify v5? | **Yes** — same as core (same plugins, error shape, tests) |
+| 2 | Move the event hook from the worker to `POST /events/core` on the API? | **Agreed** — the worker has no HTTP server |
+| 3 | Where do the panel + 2 services run? | **Not yet decided** — does not block init code; affects only deploy/host, to be settled before deploying to staging |
+| 4 | AU Postgres provider for the business DB? | **Neon** (AU region) — same as core |
+| 5 | Real `<app domain>` and `<site domain>` | **Placeholders** in `.env.example` (`<app domain>`, `<site domain>`); real values filled in later. The constraint stays: the site domain must be a **different registrable domain** from the app domain |
+| 6 | One site per org at init, more needed later? | **One site per org** at init |
 
 ---
 
 ## 3. Pre-Decision Human Accessibility & UX Audit
 
-Bước Init chủ yếu là backend/hạ tầng (api, worker, db, sites-build). **Phần duy nhất chạm giao diện người dùng** là **Panel** (`/sites`) và **Sites output** (trang tĩnh Astro). Audit dưới đây áp dụng cho hai phần đó; các app api/worker/db là `N/A — Backend/Infra only`.
+The Init step is mostly backend/infrastructure (api, worker, db, sites-build). **The only parts that touch the user interface** are the **Panel** (`/sites`) and the **Sites output** (Astro static pages). The audit below applies to those two parts; the api/worker/db apps are `N/A — Backend/Infra only`.
 
 ### 3.1. Semantics & Screen Reader
-- **Panel `/sites`:** dùng semantic thật — `<main>` bọc trang, `<h1>` tiêu đề trang, danh sách site là `<ul>/<li>` hoặc `<table>` có `<caption>`/`<th scope>`; nút Create/Publish là `<button>` thật (không `<div>` click được) từ `@tradiemate/ui`. Build status đổi động dùng `aria-live="polite"`. Mỗi nút Publish có nhãn rõ gồm tên site (vd `aria-label="Publish site Dave Plumber"`), không chỉ chữ "Publish" trơ.
-- **Sites output (Astro):** mỗi trang có đúng một `<h1>`, section `hero` dùng `<section>` có heading; ảnh có `alt`. Vì output không JS, không có trạng thái động cần `aria-live`.
+- **Panel `/sites`:** uses real semantics — `<main>` wrapping the page, `<h1>` for the page title, the site list as `<ul>/<li>` or a `<table>` with `<caption>`/`<th scope>`; the Create/Publish buttons are real `<button>`s (not clickable `<div>`s) from `@tradiemate/ui`. Build status that changes dynamically uses `aria-live="polite"`. Each Publish button has a clear label including the site name (e.g. `aria-label="Publish site Dave Plumber"`), not just the bare word "Publish".
+- **Sites output (Astro):** each page has exactly one `<h1>`, the `hero` section uses a `<section>` with a heading; images have `alt`. Because the output has no JS, there is no dynamic state needing `aria-live`.
 
 ### 3.2. Keyboard & Navigation
-- **Panel:** thứ tự Tab theo luồng đọc; focus indicator `:focus-visible` rõ (dùng token core). Chưa có modal ở init; nếu Publish mở confirm sau này thì mới cần focus trap — ghi nhận cho UI ADR của màn hình đó.
-- **Sites output:** trang tĩnh, link `<a>` chuẩn, điều hướng bàn phím mặc định của trình duyệt là đủ.
+- **Panel:** Tab order follows reading flow; a clear `:focus-visible` focus indicator (using core tokens). There is no modal at init; if Publish opens a confirm later, that would need a focus trap — noted for that screen's UI ADR.
+- **Sites output:** static pages, standard `<a>` links, the browser's default keyboard navigation is enough.
 
 ### 3.3. Visual, Cognitive & Motor
-- **Độ tương phản (WCAG AA):** Panel dùng token `@tradiemate/ui` đã đạt AA (≥ 4.5:1 text thường, 3:1 chữ lớn/thành phần). Không thêm màu literal.
-- **Touch target:** nút Create/Publish và hàng site ≥ `44x44px` (ưu tiên `48x48px` theo DS v2).
-- **Lỗi & trạng thái:** build status (queued/building/live/failed) và lỗi `PLAN_REQUIRED`/`CORE_UNREACHABLE`/`TEMPLATE_REQUIRED` hiển thị bằng **text + nhãn trạng thái**, không chỉ bằng màu. Mã lỗi API luôn kèm `reason` người đọc được; `TEMPLATE_REQUIRED` nêu rõ tên template và giá để tradie hiểu cần mua gì.
-- **Giảm chuyển động:** nếu panel có bất kỳ animation (spinner build) → tôn trọng `@media (prefers-reduced-motion: reduce)`.
+- **Contrast (WCAG AA):** the Panel uses `@tradiemate/ui` tokens that already meet AA (≥ 4.5:1 normal text, 3:1 large text/components). No literal colors added.
+- **Touch target:** the Create/Publish buttons and site rows are ≥ `44x44px` (prefer `48x48px` per DS v2).
+- **Errors & states:** build status (queued/building/live/failed) and the `PLAN_REQUIRED`/`CORE_UNREACHABLE`/`TEMPLATE_REQUIRED` errors are shown with **text + a status label**, not by color alone. API error codes always carry a human-readable `reason`; `TEMPLATE_REQUIRED` states the template name and price so the tradie understands what they need to buy.
+- **Reduced motion:** if the panel has any animation (a build spinner) → respect `@media (prefers-reduced-motion: reduce)`.
 
-> **Lưu ý:** Panel ở init là "shell chứng minh wiring", không phải màn hình sản phẩm. Màn hình sản phẩm thật vẫn cần UI ADR riêng với audit A11y đầy đủ.
-
----
-
-## 4. Kế hoạch kiểm thử & Xác minh (Verification Plan)
-
-Theo build order 8 bước trong spec (một PR/bước, done khi check của bước đó xanh trong CI; bước 3 chạy song song được với 2–5):
-
-- [ ] `npm install` ở gốc cài cả 5 app như workspaces; `npm run dev:business` khởi động api + panel + worker.
-- [ ] `tradie-mate-business/db` migrate Postgres sạch với **9 bảng** đầu và **seed 3 template free**.
-- [ ] API trả `GET /health`; từ chối request không có core session hợp lệ (401).
-- [ ] Event `entitlements.changed` đã ký từ core worker vào được `entitlements_cache`; event lặp hoặc version cũ hơn → không đổi gì.
-- [ ] Flag `website` bật: `POST /sites/:id/publish` build **từ template** bằng Astro, upload R2, mở được trên `<slug>.<site domain>` ở staging.
-- [ ] Flag tắt → 403 `PLAN_REQUIRED`; cache stale + core không trả lời → 503 `CORE_UNREACHABLE`; cả hai kèm `reason`.
-- [ ] Đổi template giữ **nguyên mọi content**; đổi ngược lại khôi phục layout.
-- [ ] Publish với template trả phí org chưa mua → 403 `TEMPLATE_REQUIRED`.
-- [ ] Panel hiện một trang, signin qua core, liệt kê site của org.
-- [ ] Lint boundaries xanh cho thư mục đã đổi tên; type-check + test xanh ở mọi app.
-- [ ] CI chỉ deploy app business khi chỉ `tradie-mate-business/**` thay đổi.
-- [ ] Type-check / Lint / Vitest cho mọi workspace bị ảnh hưởng (api, worker, db, sites, panel) + `tradie-mate-api` nếu chạm 2 thay đổi auth.
-- [ ] *(Panel chạm web + có Playwright MCP)* Chụp Accessibility Tree bằng `browser_snapshot` của trang `/sites` để xác minh ARIA roles, labels, heading hierarchy trước khi báo hoàn thành. Lưu ý: browser MCP chỉ mở URL public hoặc localhost đã thêm vào Settings → Browser → Local preview origins.
+> **Note:** The panel at init is a "shell proving the wiring", not a product screen. Real product screens still need their own UI ADR with a full A11y audit.
 
 ---
 
-## 5. Kết luận duyệt từ con người (Human Sign-off)
-- **Quyết định:** `APPROVED` (lần 2 — đã duyệt phần Templates)
-- **Người duyệt:** `Khang Vo`
-- **Ngày duyệt:** `2026-11-29`
-- **Ghi chú / Điều kiện kèm theo:**
-  - Lần 1 (2026-11-29, APPROVED): chốt Q1 Fastify=yes, Q2 event hook sang API=ok, Q4 Postgres=Neon AU, Q6 một site/org; Q3 hosting chưa quyết; Q5 domain placeholder.
-  - **Lần 2 (chờ duyệt):** spec thêm **Templates từ ngày đầu** — site-schema **v2** (tách layout/content), bảng `templates` thứ 9 (global), `sites.template_id`, 2 route (`GET /v1/templates`, `PUT /v1/sites/:id/template`), mã lỗi `TEMPLATE_REQUIRED`, seed 3 template free. Bước 1 đã code theo spec cũ (8 bảng, schema v1) cần align sau khi duyệt.
+## 4. Verification Plan
+
+Following the 8-step build order in the spec (one PR per step, done when that step's check is green in CI; step 3 can run in parallel with 2–5):
+
+- [ ] `npm install` at the root installs all 5 apps as workspaces; `npm run dev:business` starts api + panel + worker.
+- [ ] `tradie-mate-business/db` migrates a clean Postgres with the first **9 tables** and **seeds 3 free templates**.
+- [ ] The API returns `GET /health`; rejects a request without a valid core session (401).
+- [ ] An `entitlements.changed` event signed by the core worker reaches `entitlements_cache`; a repeated event or an older version → changes nothing.
+- [ ] `website` flag on: `POST /sites/:id/publish` builds **from a template** with Astro, uploads to R2, and the page opens at `<slug>.<site domain>` on staging.
+- [ ] Flag off → 403 `PLAN_REQUIRED`; stale cache + core not responding → 503 `CORE_UNREACHABLE`; both with a `reason`.
+- [ ] Switching templates keeps **all content unchanged**; switching back recovers the layout.
+- [ ] Publishing with a paid template the org has not purchased → 403 `TEMPLATE_REQUIRED`.
+- [ ] The panel shows a single page, signs in via core, and lists the org's sites.
+- [ ] Lint boundaries green for the renamed directory; type-check + tests green across every app.
+- [ ] CI deploys the business app only when only `tradie-mate-business/**` changes.
+- [ ] Type-check / Lint / Vitest for every affected workspace (api, worker, db, sites, panel) + `tradie-mate-api` if the 2 auth changes are touched.
+- [ ] *(Panel touches web + Playwright MCP available)* Capture the Accessibility Tree with `browser_snapshot` of the `/sites` page to verify ARIA roles, labels, heading hierarchy before reporting done. Note: the browser MCP only opens a public URL or a localhost added under Settings → Browser → Local preview origins.
+
+---
+
+## 5. Human Sign-off
+- **Decision:** `APPROVED` (2nd — the Templates part has been approved)
+- **Approver:** `Khang Vo`
+- **Approval date:** `2026-11-29`
+- **Notes / Attached conditions:**
+  - 1st (2026-11-29, APPROVED): settled Q1 Fastify=yes, Q2 event hook to API=ok, Q4 Postgres=Neon AU, Q6 one site per org; Q3 hosting not yet decided; Q5 domain placeholders.
+  - **2nd (pending approval):** the spec adds **Templates from day one** — site-schema **v2** (separating layout/content), a 9th `templates` table (global), `sites.template_id`, 2 routes (`GET /v1/templates`, `PUT /v1/sites/:id/template`), the `TEMPLATE_REQUIRED` error code, seeding 3 free templates. Step 1 was coded to the old spec (8 tables, schema v1) and needs to align after approval.

@@ -1,94 +1,94 @@
-# ADR: Bộ UI component cho web dashboard "Site*" (cổng quản lý website của tradie)
+# ADR: UI component set for the "Site*" web dashboard (the tradie's website management portal)
 
 ## Metadata
-- **Ngày tạo:** 2026-11-29
-- **Trạng thái:** `STATUS: APPROVED`
-- **Phạm vi ảnh hưởng:** `tradie-mate-web`
-- **Spec liên quan:** N/A. Nguồn thiết kế: 19 artboard `design/Site*.dc.html` (Website overview). Liên quan: [ADR bộ component website](./2026-11-28-web-ui-component-library.md) (bộ marketing `src/components/ds`), và `design/design-rules.json` v2.2.
+- **Date created:** 2026-11-29
+- **Status:** `STATUS: APPROVED`
+- **Scope of impact:** `tradie-mate-web`
+- **Related spec:** N/A. Design source: the 19 artboards `design/Site*.dc.html` (Website overview). Related: [the website component set ADR](./2026-11-28-web-ui-component-library.md) (the marketing set `src/components/ds`), and `design/design-rules.json` v2.2.
 
 ---
 
-## 1. Context & Vấn đề cần giải quyết
-- `design/` có một cụm **19 artboard mới** tiền tố `Site*` (1440px, trừ `SiteIntro`/`SiteSms`/`SiteTrack` 390px). Đây là một **web dashboard** riêng — cổng để tradie quản lý website + việc kinh doanh: Overview, Enquiries, Customers, Schedule, Payments, Reviews, Traffic, Edit site, Domain, Team, Reports, Integrations, Settings, Plan and billing, Templates, Published.
-- **Chưa có gì được build:** không route, không component. `tradie-mate-web/src/components/ds` hiện chỉ phục vụ các trang **marketing** (Landing, Find, Join…): nó không có app-shell (sidebar cố định), data table, hay chart lớn.
-- Pattern lặp lại qua mọi artboard `Site*` (đã đọc `SiteDashboard`, `SiteTraffic`, `SiteCustomers`):
-  - **App-shell:** `<aside>` 248px nền `#F3F2EE` + `<main>` cuộn, padding 44/56.
-  - **Sidebar:** logo 34px, workspace switcher (avatar vuông + tên + "3 people" + chevron), nav theo nhóm có section-label (`RUN THE BUSINESS` / `WEBSITE` / `BUSINESS`), mỗi mục 40px, icon 20 + nhãn, badge số (xanh) hoặc chấm 8px (cam) bên phải, mục active nền trắng + chữ ink/500, cuối cùng là "Back to the app".
-  - **Page header:** h1 32/600 ls-0.8 + dòng status (chấm + chữ) hoặc lead, cụm nút phải (View site / Edit site).
-  - **Card** `#F3F2EE` r16 p24; **cap** (eyebrow) 12/600 ls-1 xanh; **dotted-leader row** (nhãn … giá trị); **segmented** 3 đoạn; **filter chip** có số đếm; **search input** 44h có icon; **data table** (header row + các row 56h chọn được, cột số canh phải) + **detail panel** 340px; **bar chart** SVG (cột xanh, lưới đứt, nhãn trục); **switch** 44x26; **status dot** 8px (xanh/cam/đỏ); **input/textarea/label**; **pill** nền trắng.
+## 1. Context & Problem to solve
+- `design/` has a cluster of **19 new artboards** prefixed `Site*` (1440px, except `SiteIntro`/`SiteSms`/`SiteTrack` at 390px). This is a separate **web dashboard** — the portal where a tradie manages their website + their business: Overview, Enquiries, Customers, Schedule, Payments, Reviews, Traffic, Edit site, Domain, Team, Reports, Integrations, Settings, Plan and billing, Templates, Published.
+- **Nothing is built yet:** no routes, no components. `tradie-mate-web/src/components/ds` currently serves only the **marketing** pages (Landing, Find, Join…): it has no app shell (fixed sidebar), data table, or large chart.
+- Patterns repeat across every `Site*` artboard (having read `SiteDashboard`, `SiteTraffic`, `SiteCustomers`):
+  - **App shell:** a 248px `<aside>` on a `#F3F2EE` background + a scrolling `<main>`, padding 44/56.
+  - **Sidebar:** 34px logo, a workspace switcher (square avatar + name + "3 people" + chevron), nav grouped with section labels (`RUN THE BUSINESS` / `WEBSITE` / `BUSINESS`), each item 40px, 20px icon + label, a numeric badge (green) or an 8px dot (orange) on the right, the active item on a white background + ink/500 text, and finally "Back to the app".
+  - **Page header:** h1 32/600 ls-0.8 + a status line (dot + text) or lead, with a right-hand button cluster (View site / Edit site).
+  - **Card** `#F3F2EE` r16 p24; **cap** (eyebrow) 12/600 ls-1 green; **dotted-leader row** (label … value); **segmented** 3-part control; **filter chip** with a count; **search input** 44h with an icon; **data table** (header row + selectable 56h rows, numeric columns right-aligned) + **detail panel** 340px; **bar chart** SVG (green bars, dashed grid, axis labels); **switch** 44x26; **status dot** 8px (green/orange/red); **input/textarea/label**; **pill** on a white background.
 
-### Ràng buộc
-- Màu/typography/radius bám `design/design-rules.json` (`colors.core` + mục `web`). Dashboard light-only như phần web hiện tại.
-- Không gradient, không box-shadow mới, status = chấm + chữ, touch ≥ 44px — theo `rules[]`.
-- Phải là **React/Next.js thật** (component JSX, không render HTML thô), đúng như yêu cầu người dùng đã nêu cho Landing.
+### Constraints
+- Colour/typography/radius follow `design/design-rules.json` (`colors.core` + the `web` section). The dashboard is light-only like the rest of the current web.
+- No gradients, no new box-shadow, status = dot + text, touch ≥ 44px — per `rules[]`.
+- Must be **real React/Next.js** (JSX components, not raw HTML rendering), exactly as the user stated for Landing.
 
 ---
 
-## 2. Phương án đề xuất & Trade-offs
+## 2. Proposed approach & Trade-offs
 
-### Phương án A (Chọn): Thêm thư mục `src/components/dash/` dùng lại token `--tm-*`, không đụng `ds/` marketing
-- **Mô tả kỹ thuật:**
-  - **Token:** dùng lại toàn bộ `--tm-*` trong `globals.css` (đã khớp design-rules). Dashboard chỉ cần thêm vài giá trị chưa có: nền sidebar = `fill` (#F3F2EE) có sẵn; màu section-label `#8A877E` và hover sidebar `#EAE8E1` — thêm 2 token `--tm-sidebar-label`, `--tm-sidebar-hover` nếu chưa có giá trị tương đương.
-  - **Component mới (React, Tailwind + token):**
+### Option A (Chosen): Add a `src/components/dash/` directory reusing the `--tm-*` tokens, without touching the marketing `ds/`
+- **Technical description:**
+  - **Tokens:** reuse the whole `--tm-*` set in `globals.css` (already matching design-rules). The dashboard only needs a few values that aren't present: the sidebar background = `fill` (#F3F2EE) already exists; the section-label colour `#8A877E` and the sidebar hover `#EAE8E1` — add two tokens `--tm-sidebar-label`, `--tm-sidebar-hover` if there's no equivalent value.
+  - **New components (React, Tailwind + tokens):**
     - `AppShell`, `Sidebar`, `SidebarNavGroup`, `SidebarNavItem` (badge/dot/active), `WorkspaceSwitcher`, `BackToApp`.
     - `PageHeader` (title + status + lead + actions slot).
-    - `DataTable` (`TableHeader`, `TableRow` chọn được, cột số canh phải), `DetailPanel`.
-    - `BarChart` (SVG, server-renderable; chỉ phần đổi khoảng thời gian cần `'use client'`), `DottedLeaderRow` (tái dùng `PriceLine` ý tưởng), `Segmented`, `FilterChipCount`, `DashCard`, `Eyebrow` (cap), `SearchInput`, `Switch`, `DashInput`/`DashTextarea`/`DashField`.
-  - **Tái dùng từ `ds/`:** `Button` (map bp/bs/bo → primary/secondary/outline), `StatusDot`/`StatusText`, `Avatar`, `Icon` + `icons.ts` (bổ sung icon còn thiếu: lưới/analytics, domain-globe, puzzle/integration, chart-bars…), `Card` nếu hợp.
-  - **Chỉ component + 1 trang catalog dev** `/dash-design` (noindex, `notFound()` ở production) để duyệt giao diện. **Không** dựng 19 route tính năng trong ADR này — đó là bước sau, từng trang một.
-  - Mặc định Server Component; chỉ `Sidebar` (active theo path), `Segmented`, `FilterChip`, `DataTable` (chọn dòng), `WorkspaceSwitcher`, `BarChart` (đổi kỳ) là `'use client'`.
-- **Ưu điểm:** không đụng marketing DS đang chạy; token dùng chung nên nhất quán; tách `dash/` rõ ràng theo ngữ cảnh app-shell.
-- **Nhược điểm / Trade-offs:** có hai thư mục component (`ds/` marketing + `dash/` app-shell); một ít icon phải thêm vào `icons.ts`.
-- **Rủi ro & giảm thiểu:** trùng tên component giữa 2 thư mục → đặt tên rõ (`DashCard` vs `Card`) hoặc tái dùng trực tiếp; ghi chú trong barrel.
+    - `DataTable` (`TableHeader`, selectable `TableRow`, numeric columns right-aligned), `DetailPanel`.
+    - `BarChart` (SVG, server-renderable; only the period-change part needs `'use client'`), `DottedLeaderRow` (reusing the `PriceLine` idea), `Segmented`, `FilterChipCount`, `DashCard`, `Eyebrow` (cap), `SearchInput`, `Switch`, `DashInput`/`DashTextarea`/`DashField`.
+  - **Reused from `ds/`:** `Button` (mapping bp/bs/bo → primary/secondary/outline), `StatusDot`/`StatusText`, `Avatar`, `Icon` + `icons.ts` (adding the missing icons: grid/analytics, domain-globe, puzzle/integration, chart-bars…), `Card` where it fits.
+  - **Only components + 1 dev catalog page** `/dash-design` (noindex, `notFound()` in production) for UI review. **Not** building the 19 feature routes in this ADR — that is later work, one page at a time.
+  - Server Components by default; only `Sidebar` (active by path), `Segmented`, `FilterChip`, `DataTable` (row selection), `WorkspaceSwitcher`, `BarChart` (period change) are `'use client'`.
+- **Advantages:** doesn't touch the running marketing DS; shared tokens keep it consistent; `dash/` is clearly separated by app-shell context.
+- **Disadvantages / Trade-offs:** there are two component directories (`ds/` marketing + `dash/` app shell); a few icons have to be added to `icons.ts`.
+- **Risks & mitigations:** component name collisions between the two directories → name clearly (`DashCard` vs `Card`) or reuse directly; note it in the barrel.
 
-### Phương án B (đã cân nhắc): nhồi dashboard vào `ds/` hiện tại
-- **Lý do không chọn:** `ds/` là bộ marketing (Section/Hero/FeatureCard…); trộn app-shell vào làm barrel rối và dễ lẫn ngữ cảnh.
+### Option B (considered): cram the dashboard into the existing `ds/`
+- **Why not chosen:** `ds/` is the marketing set (Section/Hero/FeatureCard…); mixing the app shell in makes the barrel messy and easy to confuse the contexts.
 
-### Phương án C (đã cân nhắc): render HTML artboard thô (dangerouslySetInnerHTML)
-- **Lý do không chọn:** người dùng đã yêu cầu rõ "React chứ không render HTML". Mất type-check, next/link, next/image, không tái dùng.
+### Option C (considered): render the raw artboard HTML (dangerouslySetInnerHTML)
+- **Why not chosen:** the user explicitly asked for "React, not HTML rendering". It loses type-check, next/link, next/image, and reuse.
 
 ---
 
 ## 3. Pre-Decision Human Accessibility & UX Audit
 
 ### 3.1. Semantics & Screen Reader
-- `<aside>` cho sidebar; `<nav aria-label="Business">` với các nhóm là `<ul>`/`<li>`; mục điều hướng là `next/link`, mục active có `aria-current="page"`.
-- `<main id="main">` một `<h1>` mỗi trang (PageHeader). Section trong trang dùng `<h2>`/`<h3>`.
-- `DataTable`: dùng `<table>` ngữ nghĩa (`<thead>/<th scope="col">`, `<tbody>/<tr>`), hàng chọn được là `<button>`/`<a>` với `aria-current` hoặc `aria-selected`; không chỉ dựa vào nền xám.
-- Badge số và chấm trạng thái luôn kèm chữ cho screen reader (ví dụ "Enquiries, 3 new"); icon trang trí `aria-hidden`.
-- `BarChart` SVG có `role="img"` + `aria-label` tóm tắt; số liệu cũng có ở bảng chữ bên cạnh.
-- `WorkspaceSwitcher` là `<button aria-haspopup aria-expanded>`.
+- `<aside>` for the sidebar; `<nav aria-label="Business">` with the groups as `<ul>`/`<li>`; nav items are `next/link`, the active item has `aria-current="page"`.
+- `<main id="main">` with one `<h1>` per page (PageHeader). Sections within a page use `<h2>`/`<h3>`.
+- `DataTable`: use a semantic `<table>` (`<thead>/<th scope="col">`, `<tbody>/<tr>`), with selectable rows as `<button>`/`<a>` with `aria-current` or `aria-selected`; not relying on a grey background alone.
+- The numeric badge and status dot always come with text for the screen reader (e.g. "Enquiries, 3 new"); decorative icons are `aria-hidden`.
+- The SVG `BarChart` has `role="img"` + an `aria-label` summary; the figures are also present in the text table beside it.
+- `WorkspaceSwitcher` is a `<button aria-haspopup aria-expanded>`.
 
 ### 3.2. Keyboard & Navigation
-- Focus ring `:focus-visible` 2px `--tm-cta` offset 2 cho mọi mục nav, nút, hàng bảng, chip, segment.
-- Segmented/FilterChip theo WAI-ARIA (radiogroup/roving hoặc toggle button `aria-pressed`).
-- Dropdown WorkspaceSwitcher: focus trap khi mở, `Escape` đóng và trả focus; hàng bảng điều hướng bằng Tab theo DOM.
+- `:focus-visible` ring, 2px `--tm-cta`, offset 2, on every nav item, button, table row, chip, segment.
+- Segmented/FilterChip follow WAI-ARIA (radiogroup/roving, or toggle button `aria-pressed`).
+- WorkspaceSwitcher dropdown: focus trap when open, `Escape` closes and returns focus; table rows are navigated by Tab in DOM order.
 - Skip link "Skip to content" → `#main`.
 
 ### 3.3. Visual, Cognitive & Motor
-- Màu lấy từ `--tm-*` (đạt AA như đã đo ở ADR web trước). Lưu ý `#8A877E` (section-label) trên nền `fill` chỉ ~3.1:1 — **chỉ dùng cho nhãn nhóm chữ hoa cỡ nhỏ không mang nội dung thiết yếu**, hoặc thay bằng `--tm-muted` (#605E58) để đạt AA. Sẽ chốt khi code: ưu tiên `muted`.
-- Trạng thái (overdue/owing/attention) luôn chấm + chữ, không chỉ màu. Màu cam dùng `warn-text`/`warn-dot`, đỏ `danger-text`/`danger-dot`.
-- Vùng chạm: mục nav 40px hiển thị nhưng hit-area nâng ≥44; nút 48; search 44; switch 44x26 (hit ≥44).
-- `prefers-reduced-motion`: chart không auto-animate; chuyển kỳ không cần motion.
-- Responsive: dưới `navBreakpoint` (768) sidebar thu thành drawer/menu; bảng cuộn ngang hoặc xuống thẻ.
+- Colours come from `--tm-*` (reaching AA as measured in the earlier web ADR). Note `#8A877E` (section-label) on the `fill` background is only ~3.1:1 — **use it only for small uppercase group labels that carry no essential content**, or replace it with `--tm-muted` (#605E58) to reach AA. Settle this while coding: prefer `muted`.
+- Status (overdue/owing/attention) is always dot + text, not colour alone. Orange uses `warn-text`/`warn-dot`, red `danger-text`/`danger-dot`.
+- Touch targets: nav items display at 40px but the hit area is raised to ≥44; buttons 48; search 44; switch 44x26 (hit ≥44).
+- `prefers-reduced-motion`: the chart doesn't auto-animate; period changes need no motion.
+- Responsive: below the `navBreakpoint` (768) the sidebar collapses into a drawer/menu; the table scrolls horizontally or stacks into cards.
 
 ---
 
-## 4. Kế hoạch kiểm thử & Xác minh (Verification Plan)
-- [ ] `npm run type-check`, `npm run lint`, `npm run build` cho `tradie-mate-web`.
-- [ ] Trang catalog `/dash-design` build được, `notFound()` ở production, `robots: noindex`.
-- [ ] *(Nếu có Playwright MCP + localhost được phép)* mở `/dash-design`, `browser_snapshot` kiểm tra roles/labels/heading/table semantics; thử sidebar ở 390px.
-- [ ] Kiểm thủ công bàn phím + screen reader (ghi chú nếu chưa làm trong phiên).
+## 4. Test & Verification Plan
+- [ ] `npm run type-check`, `npm run lint`, `npm run build` for `tradie-mate-web`.
+- [ ] The `/dash-design` catalog page builds, `notFound()` in production, `robots: noindex`.
+- [ ] *(If Playwright MCP + localhost allowed)* open `/dash-design`, `browser_snapshot` to check roles/labels/heading/table semantics; test the sidebar at 390px.
+- [ ] Manual keyboard + screen reader testing (note it if not done in the session).
 
-### Follow-up (ngoài phạm vi ADR này)
-- Dựng từng route `Site*` thật bằng bộ component này (Overview → `/dashboard`, Customers → `/dashboard/customers`, …).
-- Bổ sung icon còn thiếu vào `icons.ts` (và đồng bộ app nếu cần).
-- Quyết định cấu trúc route group (ví dụ `src/app/(dash)/dashboard/...`).
+### Follow-up (outside this ADR's scope)
+- Build each real `Site*` route with this component set (Overview → `/dashboard`, Customers → `/dashboard/customers`, …).
+- Add the missing icons to `icons.ts` (and sync the app if needed).
+- Decide the route-group structure (e.g. `src/app/(dash)/dashboard/...`).
 
 ---
 
-## 5. Kết luận duyệt từ con người (Human Sign-off)
-- **Quyết định:** `APPROVED`
-- **Người duyệt:** Khang Vo (chủ repo)
-- **Ngày duyệt:** 2026-11-29
-- **Ghi chú / Điều kiện kèm theo:** Người dùng duyệt trong chat ("Duyệt ADR, dựng component và trang catalog"). Phạm vi: bộ component `src/components/dash/` + trang catalog dev `/dash-design`. Không dựng 19 route tính năng ở bước này. Dùng `--tm-muted` cho section-label (bỏ `#8A877E` dưới AA).
+## 5. Human Sign-off
+- **Decision:** `APPROVED`
+- **Reviewer:** Khang Vo (repo owner)
+- **Date approved:** 2026-11-29
+- **Notes / Attached conditions:** The user approved in chat ("Approve the ADR, build the components and the catalog page"). Scope: the `src/components/dash/` component set + the dev catalog page `/dash-design`. Do not build the 19 feature routes at this step. Use `--tm-muted` for section labels (drop `#8A877E`, which is below AA).

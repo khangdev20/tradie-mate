@@ -1,55 +1,55 @@
 # AGENTS.md
 
-> **Central Vendor-Agnostic Agent Constitution** — Áp dụng cho mọi AI coding agent (Claude Code, Cursor, Antigravity, Windsurf, Cline, Codex...) làm việc trên repository này.
+> **Central Vendor-Agnostic Agent Constitution** — Applies to every AI coding agent (Claude Code, Cursor, Antigravity, Windsurf, Cline, Codex...) working on this repository.
 
 ---
 
-## 1. Tổng quan Workspace & Tech Stack
+## 1. Workspace & Tech Stack Overview
 
-Repository `tradie-mate` là một monorepo đa nền tảng gồm:
-- `tradie-mate-web` — Web app (Next.js 16 + React 19 + Tailwind CSS v4 + TanStack Query + Mapbox GL). Tuân thủ Design System v2 tại `docs/web_design_system_v2_spec.md` và `docs/TradieMate_Design_System.html`.
+The `tradie-mate` repository is a multi-platform monorepo consisting of:
+- `tradie-mate-web` — Web app (Next.js 16 + React 19 + Tailwind CSS v4 + TanStack Query + Mapbox GL). Complies with Design System v2 at `docs/web_design_system_v2_spec.md` and `docs/TradieMate_Design_System.html`.
 - `tradie-mate-app` — Mobile app (React Native 0.85 + React 19 + React Navigation v7 + Zustand + WatermelonDB + i18next).
 - `tradie-mate-api` — Backend API (Fastify v5 + TypeScript + Drizzle ORM + PostgreSQL 16 + Redis + BullMQ).
-- `packages/ui` (`@tradiemate/ui`) & `packages/domain` (`@tradiemate/domain`) — Thư viện UI components/tokens dùng chung và domain types.
-- `docs/specs/` — Đặc tả tính năng (Feature Specs).
-- `docs/decisions/` — Bản ghi quyết định kiến trúc & kiểm tra Human Accessibility (`0000-template.md`).
+- `packages/ui` (`@tradiemate/ui`) & `packages/domain` (`@tradiemate/domain`) — Shared UI components/tokens library and domain types.
+- `docs/specs/` — Feature Specs.
+- `docs/decisions/` — Architecture decision records & Human Accessibility checks (`0000-template.md`).
 
 ---
 
-## 2. Quy trình bắt buộc 3 giai đoạn (Mandatory 3-Stage Workflow)
+## 2. Mandatory 3-Stage Workflow
 
-Mọi agent BẮT BUỘC tuân thủ nghiêm ngặt quy trình 3 giai đoạn sau cho mọi yêu cầu phát triển tính năng mới, thay đổi kiến trúc, hoặc chỉnh sửa luồng UI/UX:
+Every agent MUST strictly follow the 3-stage workflow below for every request to develop a new feature, change architecture, or modify a UI/UX flow:
 
-### Giai đoạn 1: Context Grounding (Đọc ngữ cảnh trước khi đề xuất)
-1. Trước khi thiết kế giải pháp hoặc đề xuất thay đổi, luôn kiểm tra:
-   - Toàn bộ tài liệu liên quan trong `docs/specs/`
-   - Các quyết định trước đó trong `docs/decisions/` (đặc biệt các file có `STATUS: APPROVED`)
-   - Tài liệu thiết kế / hệ thống liên quan (`docs/web_design_system_v2_spec.md`, `docs/implementation_breakdown/`) nếu tác động tới UI/UX hoặc luồng nghiệp vụ.
-2. Đảm bảo giải pháp mới nhất quán với các quyết định kiến trúc, design tokens và quy ước accessibility đã chốt.
+### Stage 1: Context Grounding (Read the context before proposing)
+1. Before designing a solution or proposing a change, always check:
+   - All relevant documents in `docs/specs/`
+   - Prior decisions in `docs/decisions/` (especially files with `STATUS: APPROVED`)
+   - Relevant design / system documents (`docs/web_design_system_v2_spec.md`, `docs/implementation_breakdown/`) if there is an impact on UI/UX or business flows.
+2. Ensure the new solution is consistent with the finalized architecture decisions, design tokens, and accessibility conventions.
 
-### Giai đoạn 2: Pre-Decision Gate (Chặn viết code sớm)
-1. **DỪNG trước khi code:** Trước khi viết bất kỳ dòng code triển khai nào cho tính năng mới hoặc sửa đổi luồng UI/UX/kiến trúc, agent **BẮT BUỘC** tạo một file ADR mới tại:
+### Stage 2: Pre-Decision Gate (Block early coding)
+1. **STOP before coding:** Before writing any line of implementation code for a new feature or a change to a UI/UX/architecture flow, the agent **MUST** create a new ADR file at:
    ```text
-   docs/decisions/YYYY-MM-DD-<ten-quyet-dinh>.md
+   docs/decisions/YYYY-MM-DD-<decision-name>.md
    ```
-   dựa trên mẫu chuẩn `docs/decisions/0000-template.md`.
-2. Phân tích đầy đủ:
-   - Bối cảnh, phương án đề xuất & trade-offs kỹ thuật.
-   - **Pre-Decision Human Accessibility & UX Audit** (Semantics & Screen Reader, Keyboard & Navigation, Visual/Cognitive/Motor theo WCAG AA, vùng chạm tối thiểu `44x44px` / `48x48px`, `prefers-reduced-motion`) cho mọi thay đổi có giao diện/tương tác người dùng.
-3. Đặt trạng thái ở đầu file là `STATUS: PENDING_HUMAN_APPROVAL`.
-4. **DỪNG LẠI và hỏi ý kiến người dùng** (trình bày tóm tắt phương án, trade-offs, các điểm A11y cần lưu ý và đường dẫn file ADR). **TUYỆT ĐỐI KHÔNG** chỉnh sửa source code cho đến khi người dùng xác nhận duyệt.
+   based on the standard template `docs/decisions/0000-template.md`.
+2. Fully analyze:
+   - Context, proposed approach & technical trade-offs.
+   - **Pre-Decision Human Accessibility & UX Audit** (Semantics & Screen Reader, Keyboard & Navigation, Visual/Cognitive/Motor per WCAG AA, minimum touch target `44x44px` / `48x48px`, `prefers-reduced-motion`) for every change with a user interface/interaction.
+3. Set the status at the top of the file to `STATUS: PENDING_HUMAN_APPROVAL`.
+4. **STOP and ask the user** (present a summary of the approach, trade-offs, the A11y points to note, and the ADR file path). **ABSOLUTELY DO NOT** modify source code until the user confirms approval.
 
-*(Ngoại lệ duy nhất: sửa lỗi chính tả tài liệu, hoặc hotfix lỗi runtime rõ ràng không thay đổi kiến trúc, API contract hay luồng UI/UX — vẫn phải đảm bảo không làm suy giảm Accessibility).*
+*(The only exceptions: fixing documentation typos, or hotfixing a clear runtime bug that does not change architecture, the API contract, or a UI/UX flow — while still ensuring Accessibility is not degraded).*
 
-### Giai đoạn 3: Implementation & Verification (Triển khai & Kiểm chứng)
-1. Chỉ sau khi người dùng xác nhận duyệt:
-   - Cập nhật trạng thái trong file ADR thành `STATUS: APPROVED` và điền mục **Human Sign-off**.
-   - Tiến hành viết code theo đúng phạm vi đã duyệt.
-2. Kiểm chứng kỹ thuật theo workspace bị ảnh hưởng:
+### Stage 3: Implementation & Verification
+1. Only after the user confirms approval:
+   - Update the status in the ADR file to `STATUS: APPROVED` and fill in the **Human Sign-off** section.
+   - Proceed to write code strictly within the approved scope.
+2. Verify technically according to the affected workspace:
    - `tradie-mate-api`: `npm run type-check`, `npm test`
    - `tradie-mate-web`: `npm run type-check`, `npm run lint`, `npm run build`
-   - `tradie-mate-app`: `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (CI fail nếu có bất kỳ lint error nào)
-3. **Kiểm chứng Accessibility thực tế trên Web:** Nếu thay đổi có giao diện web (`tradie-mate-web`) và agent có sẵn **Playwright MCP**, BẮT BUỘC mở trang liên quan và gọi tool chụp **Accessibility Tree (`browser_snapshot`)** để kiểm tra cấu trúc ARIA, roles, labels, heading hierarchy và trạng thái tương tác thực tế trước khi báo cáo hoàn thành.
+   - `tradie-mate-app`: `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (CI fails if there is any lint error)
+3. **Real Accessibility verification on Web:** If the change has a web interface (`tradie-mate-web`) and the agent has **Playwright MCP** available, it MUST open the relevant page and call the tool to capture the **Accessibility Tree (`browser_snapshot`)** to check ARIA structure, roles, labels, heading hierarchy, and actual interaction states before reporting completion.
 
 ---
 
