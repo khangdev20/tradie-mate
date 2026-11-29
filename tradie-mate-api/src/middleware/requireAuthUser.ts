@@ -7,10 +7,10 @@ import { tradies } from '../db/schema/tradies'
 import { env } from '../config/env'
 
 /**
- * requireAuthUser — session phải hợp lệ, nhưng bản ghi tradie là tùy chọn.
- * Dùng cho các route onboarding: user đã xác thực OTP nhưng chưa tạo hồ sơ tradie.
+ * requireAuthUser requires a valid session and allows an optional tradie record.
+ * Used by onboarding routes after OTP verification and before the tradie profile is created.
  *
- * Luôn set request.user; set request.tradie nếu có.
+ * Always set request.user. Set request.tradie when available.
  */
 export const requireAuthUser = async (request: FastifyRequest, reply: FastifyReply) => {
   const token = request.headers.authorization?.replace('Bearer ', '')

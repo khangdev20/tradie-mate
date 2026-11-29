@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 /**
- * HMAC ký/kiểm webhook giữa core worker và business worker (ADR-0006).
- * Internal API chỉ nhận request có chữ ký hợp lệ.
+ * Sign and verify webhooks between core and business workers using HMAC (ADR-0006).
+ * The internal API accepts only requests with a valid signature.
  */
 
 const SIGNATURE_PREFIX = 'sha256='

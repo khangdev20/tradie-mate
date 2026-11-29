@@ -1,7 +1,7 @@
 import twilio from 'twilio'
 
-// Gửi SMS qua Twilio. Dùng cho OTP đăng nhập (thay Supabase SMS).
-// Trong dev, nếu thiếu cấu hình Twilio thì chỉ log ra console.
+// Send SMS via Twilio for sign-in OTPs, replacing Supabase SMS.
+// In development, log to the console if Twilio is unconfigured.
 
 let client: twilio.Twilio | null = null
 
@@ -23,7 +23,7 @@ export async function sendSms(to: string, body: string): Promise<void> {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('Twilio is not configured — cannot send SMS in production.')
     }
-    // Dev: không có Twilio thật thì chỉ in ra để test luồng.
+    // In development, log the SMS to test the flow without Twilio.
     console.log(`[DEV SMS] -> ${to}: ${body}`)
     return
   }

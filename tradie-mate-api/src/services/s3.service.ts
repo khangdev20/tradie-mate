@@ -35,8 +35,8 @@ export async function getSignedS3Url(key: string, expiresIn = 3600): Promise<str
 }
 
 /**
- * Tạo pre-signed PUT URL để client upload THẲNG lên R2 (không qua API).
- * contentType phải khớp với header Content-Type client dùng khi PUT.
+ * Create a presigned PUT URL for the client to upload directly to R2, bypassing the API.
+ * contentType must match the Content-Type header sent with the client's PUT.
  */
 export async function getPresignedUploadUrl(
   key: string,
@@ -55,8 +55,8 @@ export async function getPresignedUploadUrl(
 }
 
 /**
- * Kiểm tra một object đã tồn tại trên R2 chưa (dùng sau khi client PUT xong).
- * Trả về kích thước byte, hoặc null nếu chưa có.
+ * Check whether an object exists in R2 after the client's PUT.
+ * Return its size in bytes, or null if missing.
  */
 export async function headObjectSize(key: string): Promise<number | null> {
   const client = getR2Client()

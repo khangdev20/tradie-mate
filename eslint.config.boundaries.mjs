@@ -1,8 +1,8 @@
-// Ranh giới import chéo giữa tradie-mate-business/ và core API (ADR-0006).
-// tradie-mate-business/* KHÔNG import tradie-mate-api và ngược lại; chỉ dùng chung qua packages/*.
-// Dùng bằng: npx eslint -c eslint.config.boundaries.mjs "tradie-mate-business/**/*.{ts,tsx}" "tradie-mate-api/**/*.{ts,tsx}"
-// (Mỗi app trong tradie-mate-business/ và core cũng nên extend rule này trong eslint config của nó
-//  khi được dựng, để chạy trong CI của app đó.)
+// Cross-import boundaries between tradie-mate-business/ and the core API (ADR-0006).
+// tradie-mate-business/* MUST NOT import tradie-mate-api and vice versa; share only via packages/*.
+// Usage: npx eslint -c eslint.config.boundaries.mjs "packages/ui/src/**/*.{ts,tsx}" "tradie-mate-business/**/*.{ts,tsx}" "tradie-mate-api/**/*.{ts,tsx}"
+// (Each app in tradie-mate-business/ and core should also extend this rule in its own
+//  eslint config when scaffolded, so it runs in that app's CI.)
 
 import tsParser from '@typescript-eslint/parser'
 
@@ -17,7 +17,7 @@ const forbidCoreFromBusiness = {
           {
             group: ['**/tradie-mate-api', 'tradiemate-backend'],
             message:
-              'tradie-mate-business/* không được import tradie-mate-api. Dùng chung qua packages/* (contracts, auth, domain).',
+              'tradie-mate-business/* must not import tradie-mate-api. Share via packages/* (contracts, auth, domain).',
           },
         ],
       },
@@ -36,7 +36,7 @@ const forbidBusinessFromCore = {
           {
             group: ['**/tradie-mate-business', '@tradiemate/business-*'],
             message:
-              'tradie-mate-api không được import tradie-mate-business/*. Giao tiếp qua webhook/outbox + internal API.',
+              'tradie-mate-api must not import tradie-mate-business/*. Communicate via webhook/outbox + internal API.',
           },
         ],
       },
@@ -44,4 +44,30 @@ const forbidBusinessFromCore = {
   },
 }
 
-export default [forbidCoreFromBusiness, forbidBusinessFromCore]
+const forbidAppsFromUi = {
+  files: ['packages/ui/src/**/*.{ts,tsx}'],
+  languageOptions: { parser: tsParser },
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: [
+              '@/**',
+              '**/tradie-mate-api',
+              '**/tradie-mate-app',
+              '**/tradie-mate-business',
+              '**/tradie-mate-web',
+              '@tradiemate/business-*',
+              'tradiemate-backend',
+            ],
+            message: 'packages/ui must not import application code.',
+          },
+        ],
+      },
+    ],
+  },
+}
+
+export default [forbidCoreFromBusiness, forbidBusinessFromCore, forbidAppsFromUi]

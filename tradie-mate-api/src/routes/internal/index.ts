@@ -4,11 +4,11 @@ import { env } from '../../config/env'
 import { OutboxService } from '../../services/outbox.service'
 
 /**
- * Internal API cho business service (ADR-0007).
- * KHÔNG dùng middleware auth người dùng. Bảo vệ hai lớp:
- *   1. Bearer token so khớp hằng-thời-gian (INTERNAL_SERVICE_TOKEN).
- *   2. (tuỳ chọn) IP/CIDR allowlist qua INTERNAL_IP_ALLOWLIST.
- * Chỉ trả flags, không PII.
+ * Internal API for the business service (ADR-0007).
+ * Uses two layers of protection independently of user auth middleware:
+ *   1. Constant-time bearer token comparison (INTERNAL_SERVICE_TOKEN).
+ *   2. Optional IP/CIDR allowlist via INTERNAL_IP_ALLOWLIST.
+ * Returns only flags and omits PII.
  */
 
 function tokensMatch(a: string, b: string): boolean {
@@ -20,9 +20,9 @@ function tokensMatch(a: string, b: string): boolean {
 
 function ipAllowed(ip: string | undefined): boolean {
   const list = (env.INTERNAL_IP_ALLOWLIST ?? '').trim()
-  if (!list) return true // allowlist tắt
+  if (!list) return true // allowlist disabled
   if (!ip) return false
-  // So khớp đơn giản theo chuỗi IP; CIDR nâng cao để lại cho tầng mạng/reverse proxy.
+  // Match IP strings directly. Advanced CIDR matching is left to the network layer or reverse proxy.
   return list.split(',').map((s) => s.trim()).includes(ip)
 }
 
@@ -53,7 +53,7 @@ export async function internalRoutes(fastify: FastifyInstance) {
 
   /**
    * GET /internal/orgs/:id/entitlements
-   * Nguồn sự thật cho quyền theo gói của một org. Business kéo khi cache trống/cũ.
+   * Source of truth for an org's plan entitlements. Business fetches them when its cache is empty or stale.
    */
   fastify.get<{ Params: { id: string } }>('/orgs/:id/entitlements', async (request, reply) => {
     const resolved = await OutboxService.resolveOrgEntitlements(request.params.id)

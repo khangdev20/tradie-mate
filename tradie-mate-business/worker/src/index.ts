@@ -14,21 +14,21 @@ const database = db()
 const core = createCoreClient(env.CORE_API_URL, env.INTERNAL_SERVICE_TOKEN)
 const s3 = r2Client()
 
-// apply-event: ghi event_inbox idempotent + upsert cache theo version.
+// apply-event: write to event_inbox idempotently and upsert the cache by version.
 const applyEventWorker = new Worker<ApplyEventJob>(
   BUSINESS_QUEUES.applyEvent,
   async (job) => applyEvent(database, job.data),
   { connection, settings: { backoffStrategy: (attempts) => Math.min(10_000 * 2 ** (attempts - 1), 5 * 60_000) } },
 )
 
-// build-site: Astro build → R2. concurrency 1 = một build tại một thời điểm.
+// build-site: build with Astro and upload to R2. Concurrency of 1 allows one build at a time.
 const buildSiteWorker = new Worker<BuildSiteJob>(
   BUSINESS_QUEUES.buildSite,
   async (job) => buildSite(database, s3, job.data),
   { connection, concurrency: 1 },
 )
 
-// Lịch lặp: reconcile 3am Brisbane, cache-sweep mỗi giờ. Dùng một queue nội bộ.
+// Recurring jobs share an internal queue. Run reconcile at 3 am Brisbane time and cache-sweep hourly.
 const scheduleQueue = new Queue('business-schedule', { connection })
 const scheduleWorker = new Worker(
   'business-schedule',

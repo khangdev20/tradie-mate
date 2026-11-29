@@ -1,4 +1,9 @@
-/* Panel shell styles — token-driven (DS v2). Shell chứng minh wiring, không phải màn hình sản phẩm. */
+@import "tailwindcss";
+@import "@tradiemate/ui/tokens.css";
+
+@source "../../../../packages/ui/src";
+
+/* Panel shell styles — token-driven (DS v2). The shell only demonstrates the integration. */
 :root {
   color-scheme: light;
   --base: #fafaf8;
@@ -42,7 +47,7 @@ body {
 
 .panel-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 
-/* Nút thật: touch target >= 44px, focus rõ */
+/* Button with a touch target of at least 44px and a visible focus indicator */
 .panel-btn {
   min-height: var(--touch-min);
   min-width: var(--touch-min);
@@ -63,14 +68,14 @@ body {
   outline-offset: 2px;
 }
 
-/* Bảng site */
+/* Sites table */
 .panel-table { width: 100%; border-collapse: collapse; background: var(--elevated); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .panel-table caption { text-align: left; padding: 12px; color: var(--text-muted); caption-side: top; }
 .panel-table th, .panel-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
 .panel-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
 .panel-table tr:last-child td { border-bottom: none; }
 
-/* Badge trạng thái: luôn có TEXT, không chỉ màu */
+/* Status badges always include a text label alongside the colour */
 .panel-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 500; }
 .panel-badge-draft { background: var(--stone-pale); color: var(--stone); }
 .panel-badge-queued { background: var(--info-pale); color: var(--info); }

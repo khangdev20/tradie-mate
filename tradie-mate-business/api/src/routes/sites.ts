@@ -17,7 +17,7 @@ export type SitesRouteOptions = { db: DB; queueBuildSite?: QueueBuildSite }
 
 const WRITE_ROLES = ['owner', 'manager'] as const
 
-/** Dựng SiteDocument v2 khởi tạo từ preset của template. Content rỗng, tradie điền sau. */
+/** Initialise a SiteDocument v2 from the template preset. The tradie fills in the empty content later. */
 function starterDocument(slug: string, preset: TemplatePreset): SiteDocument {
   return parseSiteDocument({
     schemaVersion: 2,
@@ -48,7 +48,7 @@ async function loadOrgSite(db: DB, orgId: string, siteId: string) {
 }
 
 export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { db, queueBuildSite }) => {
-  // GET /v1/sites — list site của org
+  // GET /v1/sites — list the org's sites
   app.get('/v1/sites', async (request) => {
     const session = await app.requireSession(request)
     const rows = await db
@@ -65,7 +65,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     return { sites: rows }
   })
 
-  // POST /v1/sites — tạo site cho org với starter document từ template
+  // POST /v1/sites — create an org site with a starter document from the template
   app.post('/v1/sites', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -83,7 +83,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     return created
   })
 
-  // PUT /v1/sites/:id/draft — lưu draft sau khi parse v2
+  // PUT /v1/sites/:id/draft — save the draft after parsing it as v2
   app.put('/v1/sites/:id/draft', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -104,8 +104,8 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     return { ok: true }
   })
 
-  // PUT /v1/sites/:id/template — đổi template: thay layout, GIỮ content + themeOverrides.
-  // Cho phép với template trả phí chưa mua để tradie preview.
+  // PUT /v1/sites/:id/template — switch templates, replacing the layout and preserving content and themeOverrides.
+  // Allow switching to unpurchased paid templates for preview.
   app.put('/v1/sites/:id/template', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -121,8 +121,8 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const next: SiteDocument = parseSiteDocument({
       ...site.draft,
       templateId: tpl.id,
-      layout: tpl.preset.sections, // thay layout
-      // content + themeOverrides giữ nguyên từ draft cũ
+      layout: tpl.preset.sections, // replace the layout
+      // keep content and themeOverrides from the previous draft
     })
     await db
       .update(sites)
@@ -131,7 +131,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     return { ok: true, templateId: tpl.id }
   })
 
-  // POST /v1/sites/:id/publish — kiểm plan (website + template:<id> nếu trả phí), tạo version, queue build
+  // POST /v1/sites/:id/publish — check plan flags (website and template:<id> for paid templates), create a version, and queue the build
   app.post('/v1/sites/:id/publish', async (request, reply) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     const { id } = request.params as { id: string }
@@ -140,7 +140,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const tpl = await loadTemplate(db, site.templateId)
     if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
 
-    // flags tươi; chặn PLAN_REQUIRED / TEMPLATE_REQUIRED / CORE_UNREACHABLE
+    // require fresh flags and block on PLAN_REQUIRED / TEMPLATE_REQUIRED / CORE_UNREACHABLE
     await app.requirePublishPlan(session.orgId, tpl.id, tpl.tier)
 
     const [{ next }] = await db

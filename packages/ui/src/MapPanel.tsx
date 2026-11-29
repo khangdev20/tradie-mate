@@ -7,6 +7,7 @@ type MapPanelProps = React.HTMLAttributes<HTMLDivElement> & {
   height?: number | string
 }
 
+/** @deprecated Legacy v2 component. */
 export function MapPanel({ children, height = 280, className, style, ...props }: MapPanelProps) {
   const classes = ['map-panel', className].filter(Boolean).join(' ')
   return (

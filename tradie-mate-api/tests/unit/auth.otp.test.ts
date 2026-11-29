@@ -6,8 +6,8 @@ vi.mock('../../src/utils/redis', () => ({
   redis: { get: vi.fn(), set: vi.fn(), incr: vi.fn() },
 }))
 
-// Better Auth được gọi qua auth.handler (trả về một Response chuẩn Fetch).
-// Dùng vi.hoisted vì vi.mock được nâng lên đầu file.
+// Better Auth is called via auth.handler (returns a standard Fetch Response).
+// Use vi.hoisted because vi.mock calls are hoisted to the top of the file.
 const { handlerMock } = vi.hoisted(() => ({ handlerMock: vi.fn() }))
 vi.mock('../../src/config/auth', () => ({
   auth: { handler: handlerMock, api: {} },

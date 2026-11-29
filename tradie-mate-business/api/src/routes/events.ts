@@ -8,14 +8,14 @@ export type EventsRouteOptions = {
 }
 
 /**
- * POST /events/core (ADR-0009 / spec): webhook ký HMAC từ core worker.
- * - Chữ ký kiểm trên RAW body TRƯỚC khi parse; chữ ký sai → 401, không enqueue.
- * - Parse bằng coreEvent; enqueue apply-event; trả 200 NGAY khi đã vào queue
- *   (không đợi applied), để retry của core ngắn.
- * - Worker ghi event_inbox + cache; API chỉ kiểm chữ ký và enqueue.
+ * POST /events/core (ADR-0009 / spec): HMAC-signed webhook from the core worker.
+ * - Verify the signature on the raw body before parsing. Invalid signatures get a 401 and no queue entry.
+ * - Parse with coreEvent, enqueue apply-event, and return 200 as soon as it is queued
+ *   without waiting for processing, so core's retry cycle stays short.
+ * - The worker writes event_inbox and the cache. The API only verifies signatures and enqueues.
  */
 export const eventsRoutes: FastifyPluginAsync<EventsRouteOptions> = async (app, opts) => {
-  // Giữ raw body cho đúng route này để kiểm HMAC trên bytes gốc.
+  // Preserve the raw body for this route so HMAC verification uses the original bytes.
   app.addContentTypeParser(
     'application/json',
     { parseAs: 'string' },
@@ -37,7 +37,7 @@ export const eventsRoutes: FastifyPluginAsync<EventsRouteOptions> = async (app, 
       return reply.code(422).send({ error: 'Malformed JSON', code: 'VALIDATION' })
     }
 
-    // Type lạ vẫn được enqueue để worker lưu vào event_inbox và bỏ qua (spec).
+    // Enqueue unknown types so the worker can record them in event_inbox and skip processing (spec).
     let event
     try {
       event = parseCoreEvent(parsed)

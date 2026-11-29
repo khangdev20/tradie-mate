@@ -8,8 +8,8 @@ export type BuildInput = {
 }
 
 /**
- * Đọc input build từ file do worker ghi (đường dẫn ở env SITE_BUILD_INPUT).
- * Astro build chạy trong tiến trình con nên truyền qua file, không qua tham số.
+ * Read build input from the worker-written file at SITE_BUILD_INPUT.
+ * Astro builds run in a child process and receive input through the file instead of arguments.
  */
 export function loadBuildInput(): BuildInput {
   const file = process.env.SITE_BUILD_INPUT

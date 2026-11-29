@@ -82,8 +82,8 @@ export function DocumentUploadScreen() {
   }
 
   const pickFromDevice = async () => {
-    // Chọn file tạm tắt (document-picker gỡ để chạy test login).
-    // Khôi phục đầy đủ sau khi thay @react-native-documents/picker.
+    // File selection is disabled (document-picker was removed for login testing).
+    // Restore file selection after switching to @react-native-documents/picker.
     Alert.alert('Tạm tắt', 'Chọn tệp đang tạm tắt trong bản build test.')
   }
 

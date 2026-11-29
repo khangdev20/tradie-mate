@@ -20,7 +20,7 @@ import { trackEvent } from '../services/analytics'
 import api from '../services/apiService'
 import { AppConfig } from '../constants/config'
 import { ThemeProvider } from '../theme'
-// WatermelonDB tạm tắt để chạy test login (chưa hợp RN 0.85). Bật lại sau khi nâng cấp.
+// WatermelonDB is disabled for login testing due to RN 0.85 incompatibility. Re-enable after upgrading.
 // import '../offline/database'
 
 const queryClient = new QueryClient()

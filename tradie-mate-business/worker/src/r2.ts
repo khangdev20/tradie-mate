@@ -5,7 +5,7 @@ import mime from 'mime'
 import { glob } from 'node:fs/promises'
 import { env } from './config/env'
 
-/** R2 là S3-compatible: dùng @aws-sdk/client-s3 trỏ endpoint Cloudflare. */
+/** R2 is S3-compatible. Point @aws-sdk/client-s3 at the Cloudflare endpoint. */
 export function r2Client(): S3Client {
   return new S3Client({
     region: 'auto',
@@ -18,8 +18,8 @@ export function r2Client(): S3Client {
 }
 
 /**
- * Upload toàn bộ file trong distDir lên R2 dưới prefix (vd sites/<id>/v<n>/).
- * Trả số file đã upload.
+ * Upload all files in distDir to R2 under the prefix (e.g. sites/<id>/v<n>/).
+ * Return the number of files uploaded.
  */
 export async function uploadDir(client: S3Client, distDir: string, prefix: string): Promise<number> {
   let count = 0

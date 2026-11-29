@@ -1,10 +1,10 @@
 import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
 
 /**
- * CoreApiClient thật: đọc internal API của core bằng bearer INTERNAL_SERVICE_TOKEN
- * (ADR-0006/0007). Chỉ đọc; business không bao giờ ghi vào DB core.
+ * CoreApiClient implementation: read from the core internal API using INTERNAL_SERVICE_TOKEN as a bearer token
+ * (ADR-0006/0007). Business has read-only access to core data.
  *
- * Ở init chỉ getOrgEntitlements được dùng; job/payment để cho phase sau.
+ * Only getOrgEntitlements is used at initialization. Job and payment support comes later.
  */
 export function createCoreClient(coreApiUrl: string, serviceToken: string): CoreApiClient {
   const base = coreApiUrl.replace(/\/$/, '')

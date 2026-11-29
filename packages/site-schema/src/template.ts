@@ -5,17 +5,17 @@ import { siteTheme } from './theme'
 /**
  * Site-schema v2 (ADR-0009, spec 2026-11-29-business-init "Templates from day one").
  *
- * Một site chia hai phần:
- *  - layout: template quyết định (thứ tự + variant của section). KHÔNG chứa chữ, giá, ảnh.
- *  - content: tradie sở hữu (chữ, giá, ảnh), keyed theo section type. Giữ nguyên khi đổi template.
+ * A site has two parts:
+ *  - layout: the template sets section order and variants. This layout contains no copy, prices, or photos.
+ *  - content: tradie-owned copy, prices, and photos keyed by section type and preserved when switching templates.
  *
- * Section lấy dữ liệu từ core (licences, recentWork, reviews, trustBar, bookAndPay) KHÔNG
- * có entry trong content; điền lúc build từ event core.
+ * Core-backed sections (licences, recentWork, reviews, trustBar, bookAndPay) have no
+ * content entry. Core events supply their data at build time.
  */
 
 const sectionType = z.enum(SECTION_TYPES)
 
-/** Một ô layout do template quyết định. Không có nội dung. */
+/** A template-defined layout slot with no content. */
 export const layoutSection = z.object({
   id: z.string().min(1),
   type: sectionType,
@@ -24,7 +24,7 @@ export const layoutSection = z.object({
 })
 export type LayoutSection = z.infer<typeof layoutSection>
 
-/** Content thuộc về tradie, keyed theo section type. Giữ khi đổi template. */
+/** Tradie-owned content keyed by section type and preserved when switching templates. */
 export const siteContent = z.object({
   hero: z
     .object({
@@ -59,8 +59,8 @@ export const siteContent = z.object({
 export type SiteContent = z.infer<typeof siteContent>
 
 /**
- * Preset do một template cung cấp: layout + theme. Đổi template = thay layout bằng
- * preset của template mới, giữ content và themeOverrides của tradie.
+ * A template provides a layout and theme preset. Switching templates replaces the layout with
+ * the new template's preset and preserves the tradie's content and themeOverrides.
  */
 export const templatePreset = z.object({
   templateId: z.string().min(1),
@@ -69,6 +69,6 @@ export const templatePreset = z.object({
 })
 export type TemplatePreset = z.infer<typeof templatePreset>
 
-/** Tier của template: free hoặc paid (paid cần flag template:<id> để publish). */
+/** Template tier: free or paid (paid templates require the template:<id> flag to publish). */
 export const templateTier = z.enum(['free', 'paid'])
 export type TemplateTier = z.infer<typeof templateTier>

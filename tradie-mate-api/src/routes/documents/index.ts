@@ -32,8 +32,8 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
   /**
    * POST /api/v1/documents/upload  (LEGACY / fallback)
-   * Upload qua API: file đi App -> API -> R2. Vẫn giữ để tương thích ngược.
-   * Luồng khuyến nghị mới là presign + :id/complete (upload thẳng lên R2).
+   * Legacy upload path: App -> API -> R2. Kept for backward compatibility.
+   * The recommended flow uses presign + :id/complete to upload directly to R2.
    *
    * Content-Type: multipart/form-data
    * Fields: file (binary), documentType (one of VALID_DOC_TYPES)
@@ -132,11 +132,11 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
   /**
    * POST /api/v1/documents/presign
-   * Bước 1 của luồng pre-signed URL: API trả về URL để client PUT file THẲNG lên R2.
-   * Tạo sẵn bản ghi DB trạng thái PENDING.
+   * Step 1 of the presigned URL flow: return a URL for the client to PUT the file directly to R2.
+   * Create the database record in PENDING status.
    *
    * Body JSON: { documentType, mimeType, fileSize? }
-   * Trả về: { documentId, uploadUrl, storagePath, expiresIn }
+   * Returns: { documentId, uploadUrl, storagePath, expiresIn }
    */
   fastify.post('/presign', async (request: FastifyRequest, reply) => {
     const tradieId = request.tradie.id
@@ -197,8 +197,8 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
   /**
    * POST /api/v1/documents/:id/complete
-   * Bước 3: client gọi sau khi PUT xong lên R2. API xác nhận file tồn tại,
-   * cập nhật kích thước và đẩy OCR vào queue.
+   * Step 3: the client calls this after the PUT to R2. The API confirms the file exists,
+   * updates its size, and queues OCR.
    */
   fastify.post('/:id/complete', async (request: FastifyRequest<{ Params: { id: string } }>, reply) => {
     const tradieId = request.tradie.id
@@ -217,7 +217,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
       throw new AppError('Document has no storage path.', 409, 'NO_STORAGE_PATH')
     }
 
-    // Xác nhận file thật sự đã lên R2.
+    // Verify the file was uploaded to R2.
     const size = await headObjectSize(doc.storagePath)
     if (size === null) {
       throw new AppError('Upload not found on storage. Please upload the file first.', 409, 'UPLOAD_NOT_FOUND')
@@ -231,7 +231,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
       .set({ fileSizeBytes: size, updatedAt: new Date() })
       .where(eq(tradeDocuments.id, doc.id))
 
-    // Đẩy OCR (best-effort).
+    // Queue OCR on a best-effort basis.
     try {
       const ocrQueue = new Queue('document-ocr', { connection: redisConnection })
       await ocrQueue.add(

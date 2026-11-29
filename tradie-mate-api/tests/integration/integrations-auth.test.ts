@@ -11,7 +11,7 @@ vi.mock('../../src/config/redis', () => ({ redisConnection: { get: vi.fn(), del:
 vi.mock('../../src/config/auth', () => ({
   auth: {
     handler: vi.fn(),
-    // Không có session hợp lệ => token xấu.
+    // No valid session => invalid token.
     api: { getSession: vi.fn().mockResolvedValue(null) },
   },
 }))

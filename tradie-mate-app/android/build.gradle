@@ -24,8 +24,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Kho download của Mapbox — cần secret token (sk.) khai ở
-        // ~/.gradle/gradle.properties dưới khóa MAPBOX_DOWNLOADS_TOKEN.
+        // Mapbox download repository — requires a secret token (sk.) set in
+        // ~/.gradle/gradle.properties under the MAPBOX_DOWNLOADS_TOKEN key.
         maven {
             url 'https://api.mapbox.com/downloads/v2/releases/maven'
             authentication { basic(BasicAuthentication) }

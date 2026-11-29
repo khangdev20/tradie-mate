@@ -1,6 +1,6 @@
 /**
- * Client gọi business API từ panel. Cookie Better Auth gửi kèm (credentials:'include');
- * panel KHÔNG giữ token và KHÔNG chạm DB. 401 → cần signin lại qua core.
+ * Panel client for the business API. Sends the Better Auth cookie with credentials:'include'.
+ * The panel stores no token and has no database access. A 401 requires signing in again through core.
  */
 
 const BASE = process.env.NEXT_PUBLIC_BUSINESS_API_URL ?? ''

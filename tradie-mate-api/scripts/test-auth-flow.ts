@@ -1,12 +1,12 @@
 import 'dotenv/config'
 
-// Thử luồng đăng nhập + gọi API có bảo vệ, qua backend (Better Auth).
-// Chạy khi server đang chạy ở 127.0.0.1:3000.
+// Test login flow + calling protected API endpoints through backend (Better Auth).
+// Run while the server is running at 127.0.0.1:3000.
 
 const BASE = process.env.TEST_API_URL || 'http://127.0.0.1:3000'
 
 async function main() {
-  // 1. Đăng nhập email/mật khẩu qua API (Better Auth bên trong).
+  // 1. Login with email/password via API (Better Auth under the hood).
   const loginRes = await fetch(`${BASE}/auth/email/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -19,7 +19,7 @@ async function main() {
     throw new Error(`login failed (${loginRes.status}): ${JSON.stringify(login)}`)
   }
 
-  // 2. GET /jobs với bearer token.
+  // 2. GET /jobs with bearer token.
   const res = await fetch(`${BASE}/jobs`, {
     headers: { Authorization: `Bearer ${token}` },
   })
@@ -27,7 +27,7 @@ async function main() {
   console.log('GET /jobs STATUS', res.status)
   console.log('GET /jobs BODY', body.slice(0, 300))
 
-  // 3. POST /jobs với bearer token.
+  // 3. POST /jobs with bearer token.
   const createRes = await fetch(`${BASE}/jobs`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

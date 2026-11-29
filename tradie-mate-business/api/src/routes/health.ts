@@ -6,11 +6,11 @@ import type Redis from 'ioredis'
 export type HealthRouteOptions = { db: DB; redis: Redis }
 
 /**
- * GET /health (ADR-0009 / spec): kiểm Postgres và Redis, dùng cho health check của host.
- * 200 khi cả hai ok; 503 khi có thành phần hỏng, kèm chi tiết từng phần.
+ * GET /health (ADR-0009 / spec): check PostgreSQL and Redis for the host's health probe.
+ * Return 200 if both are healthy, or 503 if either fails, with details for each.
  */
 export const healthRoutes: FastifyPluginAsync<HealthRouteOptions> = async (app, { db, redis }) => {
-  // Một thành phần chậm không được treo health check của host.
+  // A slow component must never stall the host's health check.
   const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
     Promise.race([
       p,

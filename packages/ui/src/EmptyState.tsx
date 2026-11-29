@@ -21,6 +21,7 @@ function DefaultGlyph() {
   )
 }
 
+/** @deprecated Legacy v2 component. */
 export function EmptyState({
   title,
   description,

@@ -2,9 +2,9 @@ import type { ReactElement } from 'react'
 import type { SectionComponent } from '../index'
 
 /**
- * Hero section (ADR-0009 / spec): section duy nhất đăng ký ở init.
- * Lấy chữ từ site.content.hero (tradie sở hữu); variant từ layout (template quyết).
- * KHÔNG client JS — render tĩnh lúc build.
+ * Hero section (ADR-0009 / spec): the only section registered at initialization.
+ * Read tradie-owned copy from site.content.hero and the template-defined variant from layout.
+ * Render statically at build time without client-side JavaScript.
  */
 export const Hero: SectionComponent = ({ layout, content }): ReactElement | null => {
   const hero = content.hero

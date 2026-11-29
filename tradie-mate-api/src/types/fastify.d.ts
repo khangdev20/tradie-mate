@@ -1,6 +1,6 @@
 import { tradies } from '../db/schema/tradies'
 
-// Người dùng đã xác thực (Better Auth). Chỉ giữ các trường API thực sự dùng.
+// Authenticated user (Better Auth). Keep only the fields the API uses.
 export interface AuthedUser {
   id: string
   email: string | null

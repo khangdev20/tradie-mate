@@ -94,9 +94,9 @@ export async function upsertTradieSubscription(
 }
 
 /**
- * Upsert subscription VÀ phát `entitlements.changed` trong cùng một transaction
- * (ADR-0007): thay đổi dữ liệu và event là atomic. Dùng ở mọi webhook Stripe
- * thay cho upsertTradieSubscription trực tiếp.
+ * Upsert the subscription and emit `entitlements.changed` in the same transaction
+ * (ADR-0007). The data change and event are atomic. Use this for all Stripe webhooks
+ * in place of calling upsertTradieSubscription directly.
  */
 export async function upsertTradieSubscriptionAndEmit(
   subscription: Stripe.Subscription,
@@ -112,8 +112,8 @@ export async function upsertTradieSubscriptionAndEmit(
 }
 
 /**
- * Đổi status của subscription theo stripeSubscriptionId VÀ phát entitlements.changed,
- * trong cùng transaction (ADR-0007). Dùng cho các event deleted / invoice paid|failed.
+ * Update the subscription status by stripeSubscriptionId and emit entitlements.changed
+ * in the same transaction (ADR-0007). Used for deletion and invoice paid|failed events.
  */
 export async function updateSubscriptionStatusByStripeIdAndEmit(
   stripeSubscriptionId: string,

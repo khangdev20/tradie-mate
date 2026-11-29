@@ -13,8 +13,8 @@ declare module 'fastify' {
 }
 
 /**
- * Session plugin (ADR-0009 / spec): đọc cookie Better Auth (hoặc bearer cho app),
- * gọi core qua SessionVerifier, gắn request.session. KHÔNG tự verify JWT.
+ * Session plugin (ADR-0009 / spec): read the Better Auth cookie or the app's bearer token,
+ * call core through SessionVerifier, and set request.session. Core handles JWT verification.
  */
 const plugin: FastifyPluginAsync<SessionPluginOptions> = async (app, opts) => {
   app.decorateRequest('session', undefined)

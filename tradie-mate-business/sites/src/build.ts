@@ -9,15 +9,15 @@ import type { SectionRenderContext } from '@tradiemate/site-sections'
 
 const execFileAsync = promisify(execFile)
 
-// Thư mục gốc của app sites (chứa astro.config.mjs).
+// Root directory of the sites app (contains astro.config.mjs).
 const SITES_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 export type BuildResult = { outDir: string }
 
 /**
- * build(siteDocument, coreData): worker gọi để build một site version ra HTML tĩnh.
- * Ghi input ra file, chạy `astro build` với outDir riêng, trả đường dẫn dist.
- * Không có astro dev server ở production (ADR-0006).
+ * build(siteDocument, coreData): the worker calls this to build a site version as static HTML.
+ * Write input to a file, run `astro build` with a dedicated outDir, and return the dist path.
+ * Production runs without an Astro dev server (ADR-0006).
  */
 export async function build(
   siteDocument: SiteDocument,

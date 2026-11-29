@@ -9,7 +9,7 @@ import { env } from '../../config/env'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-// Đọc token + user id từ response của Better Auth (header set-auth-token + body).
+// Read the token and user ID from Better Auth's response (set-auth-token header and body).
 async function callBetterAuth(path: string, body: any) {
   const req = new Request(`http://local${path}`, {
     method: 'POST',
@@ -17,7 +17,7 @@ async function callBetterAuth(path: string, body: any) {
     body: JSON.stringify(body),
   })
   const res = await auth.handler(req)
-  const token = res.headers.get('set-auth-token') // bearer plugin phát token ở header này
+  const token = res.headers.get('set-auth-token') // the bearer plugin issues the token in this header
   let data: any = null
   try {
     data = await res.clone().json()
@@ -35,7 +35,7 @@ async function tradieByAuthUserId(authUserId: string) {
 function sessionResponse(token: string | null, user: any, tradie: any, isNewUser: boolean) {
   return {
     access_token: token,
-    refresh_token: token, // Better Auth bearer dùng một token; app lưu cùng giá trị
+    refresh_token: token, // Better Auth uses a single bearer token. The app stores that same value.
     expires_in: 60 * 60 * 24 * 7,
     tradie_id: tradie ? tradie.id : null,
     is_new_user: isNewUser,
@@ -44,7 +44,7 @@ function sessionResponse(token: string | null, user: any, tradie: any, isNewUser
   }
 }
 
-// ─── OTP (SĐT) ──────────────────────────────────────────────────────────────
+// ─── OTP (phone) ──────────────────────────────────────────────────────────────
 
 export const sendOtpHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { phone } = request.body as any
@@ -109,7 +109,7 @@ export const verifyOtpHandler = async (request: FastifyRequest<any>, reply: Fast
   return sessionResponse(token, data.user, tradie, !tradie)
 }
 
-// ─── Email + mật khẩu ─────────────────────────────────────────────────────
+// ─── Email + password ─────────────────────────────────────────────────────
 
 export const emailRegisterHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { email, password, first_name, last_name } = request.body as any
@@ -127,7 +127,7 @@ export const emailRegisterHandler = async (request: FastifyRequest<any>, reply: 
     return reply.status(status || 400).send({ error: data?.message || 'Registration failed' })
   }
 
-  // tradie đã được tạo bởi databaseHooks.user.create.after — cập nhật trade type.
+  // databaseHooks.user.create.after already created the tradie. Update the trade type.
   const { trade_type } = request.body as any
   if (trade_type) {
     await db.update(tradies).set({ tradeType: trade_type }).where(eq(tradies.authUserId, data.user.id))
@@ -171,7 +171,7 @@ export const emailLoginHandler = async (request: FastifyRequest<any>, reply: Fas
 
 export const forgotPasswordHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { email } = request.body as any
-  // Luôn trả 200 — không tiết lộ email có tồn tại hay không.
+  // Always return 200 to avoid revealing whether the email exists.
   await callBetterAuth('/api/auth/request-password-reset', {
     email,
     redirectTo: 'tradiemate://auth/reset-password',
@@ -182,7 +182,7 @@ export const forgotPasswordHandler = async (request: FastifyRequest<any>, reply:
 // ─── Google / Apple ─────────────────────────────────────────────────────────
 
 async function socialIdTokenSignIn(provider: 'google' | 'apple', idToken: string) {
-  // Better Auth xác thực id_token native (từ SDK Google/Apple trên điện thoại).
+  // Better Auth verifies the native id_token from the Google or Apple mobile SDK.
   return callBetterAuth('/api/auth/sign-in/social', {
     provider,
     idToken: { token: idToken },
@@ -211,7 +211,7 @@ export const oauthCallbackHandler = async (request: FastifyRequest<any>, reply: 
 }
 
 /**
- * POST /auth/sso — Google & Apple SSO (chữ ký payload khác: provider in hoa, idToken camelCase)
+ * POST /auth/sso — Google & Apple SSO (different payload shape: uppercase provider, camelCase idToken)
  */
 export const ssoHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { provider, idToken } = request.body as { provider: 'GOOGLE' | 'APPLE'; idToken: string }
@@ -303,8 +303,8 @@ export const getAuthMethodsHandler = async (request: FastifyRequest, reply: Fast
 // ─── Session ─────────────────────────────────────────────────────────────────
 
 export const refreshHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  // Better Auth bearer token tự gia hạn khi getSession được gọi; ở đây xác nhận
-  // token còn hợp lệ và trả lại cùng token.
+  // Better Auth renews bearer tokens automatically on getSession. Here, verify
+  // the token is still valid and return the same token.
   const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
   if (!session?.session) {
     return reply.status(401).send({ error: 'Invalid refresh token' })

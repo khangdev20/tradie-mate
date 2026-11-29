@@ -18,8 +18,8 @@ interface EmailRegisterData extends RegisterData {
   password: string
 }
 
-// Phiên đăng nhập do backend cấp (Better Auth, truy cập qua API). Chỉ giữ các
-// trường app dùng.
+// The backend issues the session via Better Auth, accessed through the API. Keep only
+// the fields the app uses.
 export interface AuthSession {
   access_token: string
   refresh_token: string
@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return
       }
 
-      // Backend (Better Auth + Twilio) gửi OTP.
+      // The backend sends the OTP via Better Auth and Twilio.
       await api.post('/auth/otp/send', { phone: normalised })
     } catch (err: any) {
       set({ error: err.message })
@@ -117,7 +117,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
       
-      // Backend verify OTP (Better Auth) và trả token + thông tin tradie.
+      // The backend verifies the OTP with Better Auth and returns the token and tradie details.
       const result = unwrapApiData(await api.post('/auth/otp/verify', {
         phone: normalised, otp,
       }) as any)
@@ -320,14 +320,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const mimeType = file.type || 'image/jpeg'
 
-      // Bước 1: xin pre-signed URL từ API (tạo bản ghi PENDING).
+      // Step 1: request a presigned URL from the API (creates a PENDING record).
       const presign = unwrapApiData(await api.post('/documents/presign', {
         documentType: docType,
         mimeType,
         fileSize: file.size,
       }) as any)
 
-      // Bước 2: PUT file THẲNG lên R2 (không qua API, không gắn Authorization).
+      // Step 2: PUT the file directly to R2, bypassing the API and omitting the Authorization header.
       const blob = await (await fetch(file.uri)).blob()
       const putRes = await fetch(presign.uploadUrl, {
         method: 'PUT',
@@ -338,7 +338,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error(`Upload to storage failed (${putRes.status})`)
       }
 
-      // Bước 3: báo API xác nhận upload xong -> kích hoạt OCR.
+      // Step 3: notify the API to confirm the upload and trigger OCR.
       await api.post(`/documents/${presign.documentId}/complete`, {})
 
       await get().fetchOnboardingStatus()

@@ -1,5 +1,5 @@
 /**
- * Error shape chung, giống core: { error, code, details? } (ADR-0009 / spec).
+ * Same error shape as core: { error, code, details? } (ADR-0009 / spec).
  */
 
 export type ErrorCode =

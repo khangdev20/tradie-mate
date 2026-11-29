@@ -7,14 +7,14 @@ import { fromNodeHeaders } from 'better-auth/node'
 import type { FastifyRequest, FastifyReply } from 'fastify'
 
 /**
- * Lấy session Better Auth từ request (đọc Bearer token hoặc cookie).
- * Trả về user hoặc null. Hỗ trợ mock token trong dev.
+ * Get the Better Auth session from the request's bearer token or cookie.
+ * Return the user or null. Mock tokens are supported in development.
  */
 async function resolveUser(req: FastifyRequest): Promise<{ id: string; email: string | null } | null> {
   const authHeader = req.headers.authorization
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : authHeader
 
-  // Dev mock token — giữ để test nhanh không cần OTP thật.
+  // Development mock token for quick testing without a real OTP.
   if (process.env.NODE_ENV === 'development' && token?.startsWith('mock-token')) {
     const [testTradie] = await db
       .select()

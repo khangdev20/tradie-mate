@@ -57,7 +57,7 @@ describe('P0 onboarding high-priority regressions', () => {
 
     vi.doMock('../../src/config/auth', () => ({
       auth: {
-        // Số thật: Better Auth verify thất bại (OTP sai) => 401.
+        // Real number path: Better Auth verify fails (invalid OTP) => 401.
         handler: vi.fn().mockResolvedValue(
           new Response(JSON.stringify({ message: 'bad otp' }), {
             status: 401,
@@ -119,7 +119,7 @@ describe('P0 onboarding high-priority regressions', () => {
       },
     }))
 
-    // R2 chưa cấu hình trong test => handler bỏ qua upload (không gọi storage thật).
+    // R2 is not configured in tests => handler skips upload (no real storage call).
     vi.doMock('../../src/config/r2', () => ({
       getR2Client: () => null,
       R2_BUCKET: 'tradiemate-docs',

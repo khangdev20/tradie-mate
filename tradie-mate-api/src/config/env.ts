@@ -30,7 +30,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),        // Pooled for queries
   DIRECT_DATABASE_URL: z.string().url(), // Direct for migrations
 
-  // Better Auth social providers (OAuth — client id/secret riêng, không qua Supabase)
+  // Better Auth social providers (OAuth with a separate client ID and secret, independent of Supabase)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   APPLE_CLIENT_ID: z.string().optional(),
@@ -87,9 +87,9 @@ const envSchema = z.object({
 
   // Web + integrations
   WEB_APP_URL: z.string().url().optional(),
-  // Business panel (ADR-0009 bước 7): trusted origin cho Better Auth + cookie cross-subdomain.
+  // Business panel (ADR-0009 step 7): Better Auth trusted origin and cross-subdomain cookies.
   BUSINESS_PANEL_URL: z.string().url().optional(),
-  // Domain gốc để cookie dùng chung giữa app và panel (vd ".tradiemate.com"). Rỗng = tắt.
+  // Parent domain for cookies shared by the app and panel (e.g. ".tradiemate.com"). Empty disables sharing.
   AUTH_COOKIE_DOMAIN: z.string().optional(),
   XERO_REDIRECT_URI: z.string().url().optional(),
   VAPI_WEBHOOK_SECRET: z.string().optional(),
@@ -103,11 +103,11 @@ const envSchema = z.object({
   VIC_LICENCE_API_URL: z.string().url().optional(),
 
   // Business website service sync (ADR-0007: outbox -> business webhook + internal API)
-  // Bắt buộc ở production; optional ở dev/test để chưa cần dựng business service.
-  OUTBOX_WEBHOOK_SECRET: z.string().min(32).optional(),   // HMAC ký webhook gửi business
-  BUSINESS_WEBHOOK_URL: z.string().url().optional(),       // endpoint nhận ở business worker
-  INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer cho /internal/*
-  INTERNAL_IP_ALLOWLIST: z.string().optional(),            // CIDR/IP ngăn cách bằng dấu phẩy; trống = tắt
+  // Required in production. Optional in dev/test so the business service can be skipped.
+  OUTBOX_WEBHOOK_SECRET: z.string().min(32).optional(),   // HMAC secret for signing webhooks sent to business
+  BUSINESS_WEBHOOK_URL: z.string().url().optional(),       // receiving endpoint on the business worker
+  INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer token for /internal/*
+  INTERNAL_IP_ALLOWLIST: z.string().optional(),            // comma-separated CIDR/IP allowlist. Empty disables it
 })
 
 // Use safeParse to provide better error messages if validation fails

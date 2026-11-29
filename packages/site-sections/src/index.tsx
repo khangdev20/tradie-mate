@@ -2,29 +2,29 @@ import { Fragment, type ReactElement } from 'react'
 import type { LayoutSection, SectionType, SiteDocument } from '@tradiemate/site-schema'
 
 /**
- * Component render các section của site, KHÔNG kèm client JS (ADR-0006).
- * Dùng chung ba nơi: profile miễn phí (tradie-mate-web), site publish
- * (business/sites, Astro build tĩnh) và preview trong editor (business/panel),
- * nên một section hiển thị giống hệt ở cả ba.
+ * Renders site sections without client-side JavaScript (ADR-0006).
+ * Shared by free profiles (tradie-mate-web), published sites
+ * (business/sites, static Astro builds), and editor previews (business/panel),
+ * so sections look the same in all three.
  *
- * Phase 0: khung + registry. Mỗi section component được điền ở phase dựng UI,
- * theo thiết kế trên canvas (Site*.dc.html trong design/).
+ * Phase 0: scaffold and registry. Section components are implemented during UI development,
+ * following the canvas designs (Site*.dc.html in design/).
  */
 
 export type SectionRenderContext = {
-  // Dữ liệu động đổ từ event core lúc build (badge giấy phép, ảnh job, review...).
-  // Site JSON chỉ giữ cấu hình; dữ liệu thật đến từ đây.
+  // Dynamic data from core events at build time (licence badges, job photos, reviews, etc.).
+  // Site JSON stores only configuration. The data comes from here.
   coreData?: Record<string, unknown>
 }
 
 export type SectionComponent = (props: {
-  // Site-schema v2: layout quyết thứ tự + variant; content (chữ, giá, ảnh) đến từ site.content.
+  // Site-schema v2: layout sets section order and variants. Copy, prices, and photos come from site.content.
   layout: LayoutSection
   content: SiteDocument['content']
   ctx: SectionRenderContext
 }) => ReactElement | null
 
-// Init đăng ký section hero; section khác thêm khi dựng UI (ADR-0009 / spec).
+// Register the hero section at initialization. Add other sections during UI development (ADR-0009 / spec).
 import { Hero } from './sections/Hero'
 
 export const sectionRegistry: Partial<Record<SectionType, SectionComponent>> = {
@@ -32,8 +32,8 @@ export const sectionRegistry: Partial<Record<SectionType, SectionComponent>> = {
 }
 
 /**
- * Render một SiteDocument v2: đi qua layout theo thứ tự, bỏ qua hidden, tra
- * sectionRegistry theo type, truyền content theo type. Section chưa đăng ký bị bỏ.
+ * Render a SiteDocument v2 in layout order, skipping hidden sections. Look up each type in
+ * sectionRegistry and pass its matching content. Skip unregistered sections.
  */
 export function renderSite(site: SiteDocument, ctx: SectionRenderContext = {}): ReactElement {
   return (

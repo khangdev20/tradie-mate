@@ -1,14 +1,14 @@
 /**
- * Kiểm tra session Better Auth phía business (ADR-0006 quyết định đã chốt:
- * business GỌI core session API, không tự verify JWT/JWKS).
+ * Verify Better Auth sessions on the business side (ADR-0006 decision:
+ * call the core session API without local JWT/JWKS verification).
  *
- * packages/auth bọc lời gọi đó. Triển khai HTTP thật nằm trong business service;
- * đây là contract + kiểu để panel/api/worker dùng chung một cách hiểu session.
+ * packages/auth wraps that call. The business service handles HTTP.
+ * This contract and its types give the panel, API, and worker a shared session model.
  */
 
 export type SessionRole = 'owner' | 'manager' | 'tradie'
 
-/** Session chỉ mang org_id và role (ADR: "Sessions carry only org_id and role"). */
+/** Session carries only org_id and role (ADR: "Sessions carry only org_id and role"). */
 export type BusinessSession = {
   userId: string
   orgId: string
@@ -17,8 +17,8 @@ export type BusinessSession = {
 
 export interface SessionVerifier {
   /**
-   * Gọi core session API để đổi cookie/bearer lấy session đã xác thực.
-   * Trả null nếu không hợp lệ.
+   * Call the core session API to exchange a cookie or bearer token for a verified session.
+   * Return null if invalid.
    */
   verify(request: { cookie?: string; bearer?: string }): Promise<BusinessSession | null>
 }

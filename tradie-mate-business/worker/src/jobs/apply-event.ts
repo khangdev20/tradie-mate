@@ -5,12 +5,12 @@ import type { ApplyEventJob, OrgEntitlements } from '@tradiemate/contracts'
 
 /**
  * apply-event (ADR-0009 / spec):
- *  - core-event: ghi event_inbox idempotent theo event id (id đã có → bỏ qua).
- *    entitlements.changed → upsert entitlements_cache KHI version cao hơn.
- *    (document.*, review.added → trigger build-site: để bước 6 khi build chạy thật.)
- *  - entitlements-pull (từ API khi pull flags tươi): upsert cache theo version.
+ *  - core-event: write to event_inbox idempotently by event ID (skip existing IDs).
+ *    entitlements.changed upserts entitlements_cache only when the version is newer.
+ *    (document.*, review.added trigger build-site in step 6, when builds are enabled.)
+ *  - entitlements-pull (when the API fetches fresh flags): upsert the cache by version.
  *
- * Chỉ worker ghi entitlements_cache và event_inbox.
+ * Only the worker writes entitlements_cache and event_inbox.
  */
 
 async function upsertCache(
@@ -19,7 +19,7 @@ async function upsertCache(
   version: number,
   flags: OrgEntitlements['flags'],
 ): Promise<void> {
-  // Upsert chỉ khi version đến CAO HƠN version đang lưu (version-gated).
+  // Upsert only if the incoming version is newer than the stored version.
   await db
     .insert(entitlementsCache)
     .values({ orgId, version, flags, fetchedAt: new Date() })
@@ -39,7 +39,7 @@ export async function applyEvent(db: DB, job: ApplyEventJob): Promise<ApplyEvent
   }
 
   const event = job.raw
-  // Idempotent theo event id: id đã có thì bỏ qua toàn bộ.
+  // Ensure idempotency by skipping the event entirely if its ID already exists.
   const inserted = await db
     .insert(eventInbox)
     .values({
@@ -59,7 +59,7 @@ export async function applyEvent(db: DB, job: ApplyEventJob): Promise<ApplyEvent
   if (event.type === 'entitlements.changed') {
     await upsertCache(db, event.orgId, event.version, event.flags)
   }
-  // Type khác được lưu và bỏ qua ở init (spec). document.*/review.added sẽ
-  // trigger build-site khi build chạy thật (bước 6).
+  // Record and skip other types at initialization (spec). document.*/review.added will
+  // trigger build-site once builds are enabled (step 6).
   return { applied: true }
 }

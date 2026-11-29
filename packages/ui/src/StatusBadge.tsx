@@ -19,6 +19,7 @@ const variantClass: Record<NonNullable<StatusBadgeProps['variant']>, string> = {
   brand: 'b-c',
 }
 
+/** @deprecated Legacy v2 component. */
 export function StatusBadge({
   label,
   variant = 'neutral',

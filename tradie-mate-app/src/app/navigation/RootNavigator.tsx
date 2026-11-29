@@ -52,8 +52,8 @@ export function RootNavigator() {
     bootstrap()
   }, [isAuthenticated, fetchOnboardingStatus, logout, refreshSession])
 
-  // Phiên đăng nhập do backend (Better Auth) quản. Việc refresh/logout được
-  // store xử lý qua API — không cần listener auth client phía app nữa.
+  // The backend (Better Auth) manages the session. The store handles refresh and
+  // logout through the API, so the app no longer needs a client-side auth listener.
 
   if (!isReady || biometricLocked) return <LoadingScreen />
 

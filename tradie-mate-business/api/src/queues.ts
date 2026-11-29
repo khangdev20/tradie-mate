@@ -12,8 +12,8 @@ export type ApplyEventQueue = Queue<ApplyEventJob, unknown, string>
 export type BuildSiteQueue = Queue<BuildSiteJob, unknown, string>
 
 /**
- * API enqueue vào BullMQ; worker consume. API không ghi cache trực tiếp —
- * apply-event đi qua worker và version check của nó.
+ * The API enqueues jobs in BullMQ for the worker, which alone writes the cache.
+ * The worker handles apply-event and checks the version before writing.
  */
 export function createQueues(redis: Redis) {
   const connection = redis as unknown as ConnectionOptions
