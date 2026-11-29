@@ -6,13 +6,16 @@ import swaggerUi from '@fastify/swagger-ui'
 import rateLimit from '@fastify/rate-limit'
 import multipart from '@fastify/multipart'
 import rawBody from 'fastify-raw-body'
+import { fromNodeHeaders } from 'better-auth/node'
 import { env } from './config/env'
+import { auth } from './config/auth'
 import { setupErrorHandler } from './utils/errors'
 import responseWrapperPlugin from './plugins/response'
 import { authRoutes } from './routes/auth'
 import { onboardingRoutes } from './routes/onboarding'
 import { tradieRoutes } from './routes/tradies'
 import { jobRoutes } from './routes/jobs'
+import { customerRoutes } from './routes/customers'
 import { invoiceRoutes } from './routes/invoices'
 import { paymentRoutes } from './routes/payments'
 import { billingRoutes } from './routes/billing'
@@ -26,13 +29,13 @@ import { integrationRoutes } from './routes/integrations'
 import { adminRoutes } from './routes/admin'
 import { suppliesRoutes } from './routes/supplies'
 import { enterpriseRoutes } from './routes/enterprise'
-import { marketplaceRoutes } from './routes/marketplace'
 import { notificationRoutes } from './routes/notifications'
 import { publicRoutes } from './routes/public'
 import { analyticsRoutes } from './routes/analytics'
 import { voiceAgentRoutes } from './routes/voice-agent'
 import { stripeWebhookHandler } from './routes/webhooks/stripe'
 import { stripeBillingWebhookHandler } from './routes/webhooks/stripe-billing'
+import { internalRoutes } from './routes/internal'
 import { twilioCallWebhookHandler } from './routes/webhooks/twilio-call'
 
 export async function buildApp() {
@@ -92,6 +95,30 @@ export async function buildApp() {
   // Error handler
   setupErrorHandler(fastify)
 
+  // Better Auth — catch-all cho /api/auth/* (email/password, social, phone OTP)
+  fastify.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    async handler(request, reply) {
+      try {
+        const url = new URL(request.url, `http://${request.headers.host}`)
+        const headers = fromNodeHeaders(request.headers)
+        const req = new Request(url.toString(), {
+          method: request.method,
+          headers,
+          ...(request.body ? { body: JSON.stringify(request.body) } : {}),
+        })
+        const response = await auth.handler(req)
+        reply.status(response.status)
+        response.headers.forEach((value, key) => reply.header(key, value))
+        return reply.send(response.body ? await response.text() : null)
+      } catch (error) {
+        fastify.log.error({ error }, 'Better Auth handler error')
+        return reply.status(500).send({ error: 'Internal authentication error', code: 'AUTH_FAILURE' })
+      }
+    },
+  })
+
   // Health check
   fastify.get('/health', async () => {
     return {
@@ -106,6 +133,7 @@ export async function buildApp() {
   await fastify.register(onboardingRoutes, { prefix: '/onboarding' })
   await fastify.register(tradieRoutes, { prefix: '/tradies' })
   await fastify.register(jobRoutes, { prefix: '/jobs' })
+  await fastify.register(customerRoutes, { prefix: '/customers' })
   await fastify.register(invoiceRoutes, { prefix: '/invoices' })
   await fastify.register(paymentRoutes, { prefix: '/payments' })
   await fastify.register(billingRoutes, { prefix: '/billing' })
@@ -125,10 +153,12 @@ export async function buildApp() {
 
   // Phase 4 Routes
   await fastify.register(enterpriseRoutes, { prefix: '/enterprise' })
-  await fastify.register(marketplaceRoutes, { prefix: '/marketplace' })
 
   // Notifications (cross-phase)
   await fastify.register(notificationRoutes, { prefix: '/notifications' })
+
+  // Internal service-to-service API (business website service; ADR-0007). No user auth.
+  await fastify.register(internalRoutes, { prefix: '/internal' })
 
   // Public web surfaces (no auth)
   await fastify.register(publicRoutes, { prefix: '/public' })
@@ -140,6 +170,7 @@ export async function buildApp() {
   await fastify.register(onboardingRoutes, { prefix: '/api/v1/onboarding' })
   await fastify.register(tradieRoutes, { prefix: '/api/v1/tradies' })
   await fastify.register(jobRoutes, { prefix: '/api/v1/jobs' })
+  await fastify.register(customerRoutes, { prefix: '/api/v1/customers' })
   await fastify.register(invoiceRoutes, { prefix: '/api/v1/invoices' })
   await fastify.register(paymentRoutes, { prefix: '/api/v1/payments' })
   await fastify.register(billingRoutes, { prefix: '/api/v1/billing' })
@@ -153,7 +184,6 @@ export async function buildApp() {
   await fastify.register(adminRoutes, { prefix: '/api/v1/admin' })
   await fastify.register(suppliesRoutes, { prefix: '/api/v1/supplies' })
   await fastify.register(enterpriseRoutes, { prefix: '/api/v1/enterprise' })
-  await fastify.register(marketplaceRoutes, { prefix: '/api/v1/marketplace' })
   await fastify.register(notificationRoutes, { prefix: '/api/v1/notifications' })
   await fastify.register(publicRoutes, { prefix: '/api/v1/public' })
   await fastify.register(analyticsRoutes, { prefix: '/api/v1/analytics' })

@@ -2,6 +2,9 @@
 // Sample copy mirrors the Claude Design artboards. Not shipped in release builds.
 import React, { useState } from 'react'
 import { ScrollView, View } from 'react-native'
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { AppTabParamList, ProfileStackParamList } from '../../app/navigation/types'
 import { ThemeProvider, makeStyles, useTheme, type SchemePreference, type Palette } from '../../theme'
 import {
   AmountField,
@@ -55,15 +58,13 @@ import {
   type TapToPayState,
 } from '../../components/ds'
 
-interface Props {
-  navigation?: { goBack: () => void }
-}
+type CatalogNavigation = NativeStackScreenProps<ProfileStackParamList, 'DesignCatalog'>['navigation']
 
-export function DesignCatalogScreen({ navigation }: Props) {
+export function DesignCatalogScreen({ navigation }: { navigation?: CatalogNavigation }) {
   const [scheme, setScheme] = useState<SchemePreference>('light')
   return (
     <ThemeProvider scheme={scheme}>
-      <Catalog scheme={scheme} onScheme={setScheme} onBack={navigation?.goBack} />
+      <Catalog scheme={scheme} onScheme={setScheme} navigation={navigation} />
     </ThemeProvider>
   )
 }
@@ -87,14 +88,15 @@ const SWATCHES: Array<keyof Palette> = [
 function Catalog({
   scheme,
   onScheme,
-  onBack,
+  navigation,
 }: {
   scheme: SchemePreference
   onScheme: (s: SchemePreference) => void
-  onBack?: () => void
+  navigation?: CatalogNavigation
 }) {
   const styles = useStyles()
   const { colors, type } = useTheme()
+  const tabs = navigation?.getParent<BottomTabNavigationProp<AppTabParamList>>()
 
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('week')
   const [toggles, setToggles] = useState({ tap: true, gst: true, payments: true, docs: false })
@@ -119,7 +121,7 @@ function Catalog({
 
   return (
     <View style={styles.root}>
-      <NavHeader title="Design catalog" onLeadingPress={onBack} leading={onBack ? 'back' : 'none'} />
+      <NavHeader title="Design catalog" onLeadingPress={navigation?.goBack} leading={navigation ? 'back' : 'none'} />
       <ScrollView contentContainerStyle={styles.content}>
         <SegmentedControl
           accessibilityLabel="Colour scheme"
@@ -131,6 +133,27 @@ function Catalog({
           value={scheme}
           onChange={onScheme}
         />
+
+        {navigation ? (
+          <Group title="New screens (prototype)">
+            <ListGroup>
+              <ListRow title="Expenses" chevron onPress={() => navigation.navigate('Expenses')} />
+              <ListRow title="Add expense" chevron onPress={() => navigation.navigate('AddExpense')} />
+              <ListRow title="Tax report" chevron onPress={() => navigation.navigate('TaxReport')} />
+              <ListRow title="New quote" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'Quote', initial: false })} />
+              <ListRow title="Get paid" chevron onPress={() => navigation.navigate('PayoutSetup')} />
+              <ListRow title="Ready for jobs" chevron onPress={() => navigation.navigate('Readiness')} />
+              <ListRow title="Invite customers" chevron onPress={() => navigation.navigate('Invite')} />
+              <ListRow title="Account" chevron onPress={() => navigation.navigate('Account')} />
+              <ListRow title="Knock-off" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Knockoff', initial: false })} />
+              <ListRow title="Money owed" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Backlog', initial: false })} />
+              <ListRow title="Deadlines" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Deadlines', initial: false })} />
+              <ListRow title="Snap a docket" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'SnapDocket', initial: false })} />
+              <ListRow title="Collect payment (cash)" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'CashPaid', initial: false })} />
+              <ListRow title="Offline" chevron divider={false} onPress={() => navigation.navigate('Offline')} />
+            </ListGroup>
+          </Group>
+        ) : null}
 
         <Group title="Colours">
           <View style={styles.swatches}>

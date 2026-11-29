@@ -8,8 +8,12 @@ vi.mock('bullmq', () => ({
 }))
 vi.mock('../../src/config/db', () => ({ db: {} }))
 vi.mock('../../src/config/redis', () => ({ redisConnection: { get: vi.fn(), del: vi.fn() } }))
-vi.mock('../../src/config/supabase', () => ({
-  supabaseAdmin: { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: new Error('bad token') }) } },
+vi.mock('../../src/config/auth', () => ({
+  auth: {
+    handler: vi.fn(),
+    // Không có session hợp lệ => token xấu.
+    api: { getSession: vi.fn().mockResolvedValue(null) },
+  },
 }))
 vi.mock('../../src/services/entitlement.service', () => ({ EntitlementService: {} }))
 vi.mock('../../src/services/webhook-inbox.service', () => ({

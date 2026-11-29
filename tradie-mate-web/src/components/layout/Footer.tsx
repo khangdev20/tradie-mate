@@ -4,7 +4,6 @@ import { Icon, AppleLogo, GooglePlayLogo } from "@/components/icons";
 const PRODUCT_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#pricing", label: "Pricing" },
-  { href: "/marketplace", label: "Marketplace" },
   { href: "/enterprise", label: "Enterprise" },
 ];
 

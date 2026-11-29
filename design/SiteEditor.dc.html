@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button,input,textarea{font-family:inherit}
+a{color:inherit;text-decoration:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;padding:0;background:none;color:inherit;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+.nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;color:#605E58;box-sizing:border-box}
+.nv:hover{background:#EAE8E1}
+.nv.on{background:#fff;color:#1A1A1A;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:12px;font-size:15px;font-weight:500;box-sizing:border-box;white-space:nowrap;text-align:center}
+.bp{background:#2E6B45;color:#fff}.bp:hover{background:#1F3D2B}
+.bs{background:#EEEDE8;color:#1A1A1A}.bs:hover{background:#E8E6E0}
+.bo{border:1px solid #C9C6BD;color:#1A1A1A}.bo:hover{background:#F3F2EE}
+.card{background:#F3F2EE;border-radius:16px;padding:24px;box-sizing:border-box}
+.cap{font-size:12px;font-weight:600;letter-spacing:1px;color:#2E6B45}
+.mut{color:#605E58}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.ld{flex:1;border-bottom:1px dotted #B9B6AC;margin:0 8px;height:1px;transform:translateY(-3px)}
+.lr{display:flex;align-items:baseline;font-size:15px;padding:6px 0}
+.in{width:100%;min-width:0;height:48px;border:0;border-radius:10px;background:#EEEDE8;padding:0 16px;font-size:15px;color:#1A1A1A;box-sizing:border-box;outline:none}
+.in:focus{background:#E8E6E0}
+.ta{width:100%;min-width:0;min-height:84px;border:0;border-radius:10px;background:#EEEDE8;padding:12px 16px;font-size:15px;line-height:22px;color:#1A1A1A;box-sizing:border-box;outline:none;resize:none}
+.ta:focus{background:#E8E6E0}
+.fl{font-size:13px;color:#605E58;margin-bottom:6px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:500}
+.bl{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 8px 0 10px;border-radius:10px;box-sizing:border-box;font-size:14px}
+.bl:hover{background:#EAE8E1}
+.bl.on{background:#fff;font-weight:500}
+.bl.off{color:#9B988E}
+.ib{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#605E58;flex:none}
+.ib:hover{background:#E8E6E0;color:#1A1A1A}
+.seg{display:flex;background:#EEEDE8;border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:40px;border-radius:8px;font-size:14px;text-align:center;color:#605E58}
+.seg button.on{background:#fff;color:#1A1A1A;font-weight:500}
+.sw{width:44px;height:44px;border-radius:10px;border:2px solid transparent;box-sizing:border-box;padding:0}
+.sw.on{border-color:#1A1A1A}
+.pv{position:relative;cursor:pointer}
+.pv.sel{outline:2px solid #2E6B45;outline-offset:-2px}
+.pv .tg{display:none;position:absolute;left:0;top:0;background:#2E6B45;color:#fff;font-size:11px;font-weight:600;letter-spacing:.4px;padding:3px 8px;border-radius:0 0 6px 0;z-index:2}
+.pv.sel .tg{display:block}
+.tg2{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid #E8E6E0;font-size:14px;width:100%}
+.sw2{width:44px;height:26px;border-radius:13px;background:#C9C6BD;position:relative;flex:none;transition:background .15s}
+.sw2 i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw2.on{background:#2E6B45}.sw2.on i{left:21px}
+.lib{display:flex;flex-direction:column;gap:2px;width:100%;min-height:60px;padding:8px 10px;border-radius:10px;box-sizing:border-box}
+.lib:hover{background:#fff}
+.rowe{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rowe .in{height:44px;padding:0 12px;font-size:14px}
+.tp{min-height:44px;padding:0 14px;border-radius:999px;background:#EEEDE8;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.tp.on{background:#1A1A1A;color:#fff}
+.pv:hover:not(.sel){outline:1px dashed #9B988E;outline-offset:-1px}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden">
+  <header style="height:64px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:16px;padding:0 20px;border-bottom:1px solid #E8E6E0;background:#FAFAF8">
+    <a class="btn bs" href="SiteDashboard.dc.html" style="min-height:44px;padding:0 16px"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg> Overview</a>
+    <div style="font-size:15px;font-weight:600">Dave's Plumbing</div>
+    <div id="ed-saved" class="mut" style="font-size:13px"></div>
+    <div style="flex:1"></div>
+    <div id="ed-dev" class="seg" style="width:220px"></div>
+    <div style="flex:1"></div>
+    <a class="btn bs" href="SitePublished.dc.html" style="min-height:44px;padding:0 18px">Preview</a>
+    <button id="ed-pub" class="btn bp" style="min-height:44px;padding:0 24px"></button>
+  </header>
+  <div style="flex:1;min-height:0;display:flex">
+    <aside style="width:296px;flex:none;box-sizing:border-box;background:#F3F2EE;padding:20px 12px;overflow:hidden;display:flex;flex-direction:column">
+      <div id="ed-hint" style="padding:0 10px 10px;font-size:13px;color:#605E58"></div>
+      <div id="ed-list" style="max-height:640px;overflow:hidden"></div>
+      <button id="ed-addb" class="btn bo" style="width:100%;margin-top:12px;min-height:44px;font-size:14px;text-align:center"></button>
+    </aside>
+    <section style="flex:1;min-width:0;background:#EEEDE8;padding:24px 32px;box-sizing:border-box;overflow:hidden;display:flex;justify-content:center">
+      <div id="ed-prev" style="height:100%;overflow:hidden"></div>
+    </section>
+    <aside id="ed-props" style="width:320px;flex:none;box-sizing:border-box;background:#FAFAF8;border-left:1px solid #E8E6E0;padding:20px;overflow:hidden"></aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+  if (!this._booted) {
+    this._booted = true;
+    this.order = ['callout','header','hero','trust','services','licences','work','reviews','book','contact'];
+    this.hidden = {}; this.sel = 'hero'; this.dev = 'desktop'; this.tab = 'section'; this.lib = false;
+    this.dirty = false; this.saved = true;
+    this.col = '#2F5D8A'; this.trade = 'Plumber'; this.shape = 12; this.sticky = true;
+    this.hero = { heading: "Hot water, drains and bathrooms in Brisbane's inner west", sub: 'Licensed plumber. Fixed quotes before I start. I text you when I am on my way.', btn: 'Request booking', layout: 'Left', call: true };
+    this.callout = { when: '24/7', phone: '0412 345 678' };
+    this.trustOn = { Licensed: true, Insured: true, 'Fixed quotes': true, 'Same-day': false, '12 years in trade': true, 'Gas licence': false };
+    this.rows = [ {n:'Hot water',p:'180',t:'from'}, {n:'Blocked drains',p:'150',t:'from'}, {n:'Tap or toilet repair',p:'120',t:'fixed'}, {n:'Bathrooms',p:'',t:'quote'} ];
+    this.suburbs = ['Paddington','Bardon','Milton','Red Hill','Ashgrove','Kelvin Grove'];
+    this.warranty = 12;
+    this.quote = { photos: true, suburb: true };
+    this.titles = { reviews: 'What customers say', work: 'Recent work', book: 'Book or pay online', contact: 'Find me', about: 'About Dave', licences: 'Licences and insurance', suburbs: 'Suburbs I cover', beforeafter: 'Before and after', quote: 'Get a quote' };
+    this.def = {
+      callout:{n:'Emergency', d:'A bar with your number for urgent jobs', ic:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'},
+      header:{n:'Header', d:'', ic:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M3 14h18M3 18h12"/>'},
+      hero:{n:'Hero', d:'', ic:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 14h6M7 10h10"/>'},
+      trust:{n:'Trust bar', d:'Licensed, insured, fixed quotes', ic:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'},
+      services:{n:'Price list', d:'What you do and what it costs', ic:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>'},
+      beforeafter:{n:'Before and after', d:'Two photos of the same job', ic:'<rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/>'},
+      about:{n:'About me', d:'A few lines about you', ic:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-3.6 3.8-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/>'},
+      licences:{n:'Licences and insurance', d:'Checked badges from Documents', ic:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>'},
+      work:{n:'Recent work', d:'Photos from finished jobs', ic:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-4-8 7"/>'},
+      reviews:{n:'Reviews', d:'Real reviews from customers', ic:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'},
+      suburbs:{n:'Suburbs I cover', d:'Helps people nearby find you', ic:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'},
+      warranty:{n:'Guarantee', d:'A stamp: work guaranteed for 12 months', ic:'<circle cx="12" cy="10" r="6"/><path d="M8.5 15L7 21l5-2.5L17 21l-1.5-6"/>'},
+      quote:{n:'Quote request', d:'A short form with photos', ic:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><rect x="8" y="15" width="5" height="3" rx="1"/>'},
+      book:{n:'Book and pay', d:'', ic:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/>'},
+      contact:{n:'Contact and area', d:'', ic:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>'}
+    };
+    this.auto = { licences:'From your Documents', reviews:'From your reviews', contact:'From your profile', work:'From your finished jobs' };
+    this.presets = { Plumber:'#2F5D8A', Electrician:'#8A5203', Carpenter:'#6B4A2B', Painter:'#8A2F4B', Landscaper:'#2E6B45', Roofer:'#3B3F46' };
+    const boot = () => { if (!document.getElementById('ed-list')) { setTimeout(boot, 30); return; } this.paintAll(); };
+    setTimeout(boot, 0);
+  }
+  return {};
+}
+$(id) { return document.getElementById(id); }
+paintAll() { this.paintTop(); this.paintList(); this.paintPrev(); this.paintProps(); }
+touch() { this.dirty = true; this.saved = false; this.paintTop(); clearTimeout(this._t); this._t = setTimeout(() => { this.saved = true; this.paintTop(); }, 700); }
+esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+svg(p, s) { return '<svg viewBox="0 0 24 24" width="' + (s||20) + '" height="' + (s||20) + '" style="flex:none">' + p + '</svg>'; }
+paintTop() {
+  const s = this.$('ed-saved'); if (s) s.textContent = this.saved ? (this.pubd && !this.dirty ? 'Published' : 'All changes saved') : 'Saving...';
+  const d = this.$('ed-dev');
+  if (d) {
+    d.innerHTML = '<button data-d="desktop" class="' + (this.dev === 'desktop' ? 'on' : '') + '">Computer</button><button data-d="mobile" class="' + (this.dev === 'mobile' ? 'on' : '') + '">Phone</button>';
+    d.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { this.dev = b.getAttribute('data-d'); this.paintTop(); this.paintPrev(); }));
+  }
+  const b = this.$('ed-pub');
+  if (b) {
+    const live = this.pubd && !this.dirty;
+    b.textContent = live ? 'Published' : (this.pubd ? 'Publish changes' : 'Publish');
+    b.style.opacity = live ? '.55' : '1';
+    b.onclick = () => { this.pubd = true; this.dirty = false; this.paintTop(); };
+  }
+}
+paintList() {
+  const h = this.$('ed-list'), hint = this.$('ed-hint'), ab = this.$('ed-addb'); if (!h) return;
+  if (ab) { ab.textContent = this.lib ? 'Done' : '+ Add a section'; ab.onclick = () => { this.lib = !this.lib; this.paintList(); }; }
+  if (this.lib) {
+    hint.textContent = 'Tap a section to add it under the one you have selected.';
+    const avail = Object.keys(this.def).filter(k => this.order.indexOf(k) < 0);
+    h.innerHTML = avail.length ? avail.map(k => '<button class="lib" data-add="' + k + '"><span style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500">' + this.svg(this.def[k].ic, 20) + this.def[k].n + '</span><span style="font-size:12px;color:#605E58;padding-left:30px;line-height:16px">' + this.def[k].d + '</span></button>').join('') : '<div style="padding:12px 10px;font-size:14px;color:#605E58">Every section is on your page.</div>';
+    h.querySelectorAll('[data-add]').forEach(el => el.addEventListener('click', () => {
+      const k = el.getAttribute('data-add'); const i = this.order.indexOf(this.sel);
+      this.order.splice(i < 0 ? this.order.length : i + 1, 0, k); this.sel = k; this.lib = false; this.tab = 'section'; this.touch(); this.paintAll();
+    }));
+    return;
+  }
+  hint.textContent = 'Page sections. Tap one to edit it, use the arrows to move it.';
+  let s = '';
+  this.order.forEach((k, i) => {
+    const on = this.sel === k, off = this.hidden[k];
+    s += '<div class="bl' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-k="' + k + '" role="button" tabindex="0"><span style="color:' + (on ? '#2E6B45' : '#605E58') + ';display:flex">' + this.svg(this.def[k].ic, 20) + '</span>' +
+      '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + this.def[k].n + '</span>';
+    if (on) {
+      s += '<button class="ib" data-up="' + k + '" aria-label="Move up"' + (i === 0 ? ' disabled style="opacity:.3"' : '') + '><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 15l6-6 6 6"/></svg></button>' +
+           '<button class="ib" data-dn="' + k + '" aria-label="Move down"' + (i === this.order.length - 1 ? ' disabled style="opacity:.3"' : '') + '><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6"/></svg></button>';
+    }
+    s += '<button class="ib" data-eye="' + k + '" aria-label="' + (off ? 'Show' : 'Hide') + ' section"><svg viewBox="0 0 24 24" width="18" height="18">' + (off ? '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.3M6.4 7.7A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.8"/>' : '<path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6z"/><circle cx="12" cy="12" r="2.5"/>') + '</svg></button></div>';
+  });
+  h.innerHTML = s;
+  h.querySelectorAll('[data-k]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('button')) return; this.sel = el.getAttribute('data-k'); this.tab = 'section'; this.paintList(); this.paintPrev(); this.paintProps(); }));
+  h.querySelectorAll('[data-up]').forEach(el => el.addEventListener('click', () => this.move(el.getAttribute('data-up'), -1)));
+  h.querySelectorAll('[data-dn]').forEach(el => el.addEventListener('click', () => this.move(el.getAttribute('data-dn'), 1)));
+  h.querySelectorAll('[data-eye]').forEach(el => el.addEventListener('click', () => { const k = el.getAttribute('data-eye'); this.hidden[k] = !this.hidden[k]; this.touch(); this.paintList(); this.paintPrev(); this.paintProps(); }));
+}
+move(k, d) {
+  const i = this.order.indexOf(k), j = i + d;
+  if (j < 0 || j >= this.order.length) return;
+  this.order.splice(i, 1); this.order.splice(j, 0, k);
+  this.touch(); this.paintList(); this.paintPrev();
+}
+paintPrev() {
+  const h = this.$('ed-prev'); if (!h) return;
+  const old = h.firstChild && h.firstChild.firstChild; if (old) this.scr = old.scrollTop;
+  const m = this.dev === 'mobile', w = m ? 390 : 740;
+  let s = '<div style="width:' + w + 'px;height:100%;overflow:hidden;background:#FAFAF8;border-radius:12px;border:1px solid #D6D3CA;position:relative"><div style="height:100%;overflow:hidden">';
+  this.order.forEach(k => {
+    if (this.hidden[k]) return;
+    s += '<div class="pv' + (this.sel === k ? ' sel' : '') + '" data-pv="' + k + '"><span class="tg">' + this.def[k].n + '</span>' + this.block(k, m) + '</div>';
+  });
+  s += '</div>';
+  if (m && this.sticky) s += '<div style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px;background:#FAFAF8;border-top:1px solid #E8E6E0"><span style="flex:1;text-align:center;background:' + this.col + ';color:#fff;border-radius:' + Math.min(this.shape, 14) + 'px;padding:13px 0;font-size:15px;font-weight:500">Call Dave</span><span style="flex:1;text-align:center;background:#EEEDE8;border-radius:' + Math.min(this.shape, 14) + 'px;padding:13px 0;font-size:15px;font-weight:500">Book</span></div>';
+  s += '</div>';
+  h.innerHTML = s;
+  const inner = h.firstChild.firstChild, se = h.querySelector('.pv.sel');
+  inner.scrollTop = this.scr || 0;
+  if (se && (se.offsetTop < inner.scrollTop || se.offsetTop + 60 > inner.scrollTop + inner.clientHeight)) { inner.scrollTop = Math.max(0, se.offsetTop - 70); this.scr = inner.scrollTop; }
+  h.querySelectorAll('[data-pv]').forEach(el => el.addEventListener('click', () => { this.sel = el.getAttribute('data-pv'); this.tab = 'section'; this.paintList(); this.paintPrev(); this.paintProps(); }));
+}
+price(r) { return r.t === 'quote' ? 'Quote' : (r.t === 'from' ? 'From $' : '$') + (r.p || '0'); }
+block(k, m) {
+  const col = this.col, R = this.shape, pad = m ? '20px' : '36px', sec = (m ? '24px 20px' : '28px 36px');
+  const btn = (t, on) => '<span style="display:inline-block;background:' + (on ? col : '#EEEDE8') + ';color:' + (on ? '#fff' : '#1A1A1A') + ';border-radius:' + R + 'px;padding:14px 24px;font-size:15px;font-weight:500">' + t + '</span>';
+  const H2 = t => '<div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">' + this.esc(t) + '</div>';
+  if (k === 'callout') return '<div style="background:#1A1A1A;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;font-size:14px;text-align:center">' + this.svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>', 18).replace('<svg','<svg style="stroke:#fff"') + '<span><b style="font-weight:600">Emergency plumber' + (this.callout.when === '24/7' ? ', 24/7' : this.callout.when === 'After hours' ? ', after hours' : ', weekends') + '.</b> Call ' + this.esc(this.callout.phone) + '</span></div>';
+  if (k === 'header') return '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 ' + pad + ';height:64px;border-bottom:1px solid #E8E6E0"><div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:8px;background:' + col + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">DP</span><span style="font-weight:600;font-size:16px">Dave\'s Plumbing</span></div>' + (m ? '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' : '<div style="display:flex;gap:24px;align-items:center;font-size:14px;color:#605E58"><span>Services</span><span>Work</span><span>Reviews</span><span style="background:' + col + ';color:#fff;border-radius:' + Math.min(R, 10) + 'px;padding:9px 16px;font-weight:500">Book Dave</span></div>') + '</div>';
+  if (k === 'hero') {
+    const H = this.hero, c = H.layout === 'Centre';
+    return '<div style="padding:' + (m ? '32px 20px' : '48px 36px') + ';text-align:' + (c ? 'center' : 'left') + '"><div style="font-size:' + (m ? 28 : 38) + 'px;font-weight:600;letter-spacing:-1px;line-height:1.1;max-width:' + (c ? '100%' : '560px') + ';' + (c ? 'margin:0 auto' : '') + '">' + this.esc(H.heading) + '</div><div style="font-size:16px;line-height:24px;color:#605E58;margin-top:14px;max-width:480px;' + (c ? 'margin-left:auto;margin-right:auto' : '') + '">' + this.esc(H.sub) + '</div><div style="margin-top:22px;display:flex;gap:10px;' + (c ? 'justify-content:center;' : '') + 'flex-wrap:wrap">' + btn(this.esc(H.btn), true) + (H.call ? btn('Call 0412 345 678', false) : '') + '</div></div>';
+  }
+  if (k === 'trust') {
+    const on = Object.keys(this.trustOn).filter(x => this.trustOn[x]);
+    return '<div style="padding:' + (m ? '14px 20px' : '14px 36px') + ';border-top:1px solid #E8E6E0;border-bottom:1px solid #E8E6E0;display:flex;flex-wrap:wrap;gap:8px 20px">' + on.map(x => '<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500"><span style="color:' + col + ';display:flex">' + this.svg('<path d="M4.5 12.5l5 5L19.5 7"/>', 18) + '</span>' + x + '</span>').join('') + '</div>';
+  }
+  if (k === 'services') return '<div style="padding:' + sec + '">' + H2('What I do') + '<div style="margin-top:12px;border-top:1px dashed #C9C6BD">' + this.rows.map(r => '<div style="display:flex;align-items:baseline;padding:12px 0;border-bottom:1px dashed #C9C6BD;font-size:15px"><span>' + this.esc(r.n) + '</span><i style="flex:1;border-bottom:1px dotted #B9B6AC;margin:0 8px;height:1px;transform:translateY(-3px)"></i><span style="font-weight:500">' + this.esc(this.price(r)) + '</span></div>').join('') + '</div></div>';
+  if (k === 'beforeafter') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.beforeafter) + '<div style="display:flex;margin-top:12px;border-radius:12px;overflow:hidden;height:' + (m ? 130 : 170) + 'px;position:relative"><div style="flex:1;background:#CFCBC0"></div><div style="flex:1;background:#E9E6DC"></div><span style="position:absolute;left:10px;top:10px;background:#1A1A1A;color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px">Before</span><span style="position:absolute;right:10px;top:10px;background:' + col + ';color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px">After</span><span style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff"></span><span style="position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">' + this.svg('<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>', 18) + '</span></div></div>';
+  if (k === 'about') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.about) + '<div style="font-size:15px;line-height:23px;color:#605E58;margin-top:10px;max-width:520px">12 years plumbing in Brisbane\'s inner west, mostly hot water, drains and small bathroom jobs. I quote before I start and leave the site tidy.</div></div>';
+  if (k === 'licences') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.licences) + '<div style="margin-top:8px">' + ['Trade licence','Public liability insurance','White Card'].map(a => '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #E8E6E0;font-size:15px"><span>' + a + '</span><span style="display:flex;align-items:center;gap:8px;font-size:13px;color:#605E58"><span class="dot" style="background:#2E6B45"></span>Checked 12 Nov</span></div>').join('') + '</div></div>';
+  if (k === 'work') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.work) + '<div style="display:flex;gap:10px;margin-top:12px">' + [1,2,3].map(() => '<div style="flex:1;height:' + (m ? 80 : 110) + 'px;border-radius:10px;background:#E3E1D9"></div>').join('') + '</div></div>';
+  if (k === 'reviews') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.reviews) + '<div style="margin-top:12px;background:#F3F2EE;border-radius:12px;padding:16px;font-size:15px;line-height:22px">Fixed my hot water on the same day and left the place spotless.<div style="font-size:13px;color:#605E58;margin-top:8px">Sarah K. · Paddington</div></div></div>';
+  if (k === 'suburbs') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.suburbs) + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' + this.suburbs.map(x => '<span style="background:#F1EFE8;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500">' + this.esc(x) + '</span>').join('') + '</div></div>';
+  if (k === 'warranty') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0"><div style="display:flex;align-items:center;gap:18px;border:2px dashed ' + col + ';border-radius:16px;padding:18px 20px"><span style="width:64px;height:64px;border-radius:50%;border:2px solid ' + col + ';color:' + col + ';display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;line-height:1"><b style="font-size:22px;font-weight:600">' + this.warranty + '</b><span style="font-size:10px;font-weight:600;letter-spacing:.5px">MONTHS</span></span><div><div style="font-size:18px;font-weight:600;letter-spacing:-0.3px">My work is guaranteed</div><div style="font-size:14px;color:#605E58;line-height:20px;margin-top:2px">If something I fixed fails within ' + this.warranty + ' months, I come back and sort it.</div></div></div></div>';
+  if (k === 'quote') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0"><div style="background:#F3F2EE;border-radius:16px;padding:22px">' + H2(this.titles.quote) + '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px"><div style="background:#fff;border-radius:10px;padding:12px 14px;font-size:14px;color:#605E58">What needs doing?</div>' + (this.quote.suburb ? '<div style="background:#fff;border-radius:10px;padding:12px 14px;font-size:14px;color:#605E58">Your suburb</div>' : '') + (this.quote.photos ? '<div style="background:#fff;border:1px dashed #C9C6BD;border-radius:10px;padding:12px 14px;font-size:14px;color:#605E58;display:flex;align-items:center;gap:8px">' + this.svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-4-8 7"/>', 18) + 'Add photos of the problem</div>' : '') + '</div><div style="margin-top:12px">' + btn('Get my quote', true) + '</div></div></div>';
+  if (k === 'book') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0"><div style="background:#F3F2EE;border-radius:16px;padding:22px">' + H2(this.titles.book) + '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' + btn('Request booking', true) + '<span style="border:1px solid #C9C6BD;border-radius:' + R + 'px;padding:13px 22px;font-size:15px;font-weight:500">Pay an invoice</span></div></div></div>';
+  if (k === 'contact') return '<div style="padding:' + sec + ';border-top:1px solid #E8E6E0">' + H2(this.titles.contact) + '<div style="font-size:15px;line-height:24px;color:#605E58;margin-top:8px">0412 345 678 · dave@davesplumbing.com.au<br>Within 25 km of Paddington QLD</div></div>';
+  return '';
+}
+tog(id, label, on) { return '<button class="tg2" data-tg="' + id + '" role="switch" aria-checked="' + !!on + '"><span>' + label + '</span><span class="sw2' + (on ? ' on' : '') + '"><i></i></span></button>'; }
+fld(lab, inner) { return '<div><div class="fl">' + lab + '</div>' + inner + '</div>'; }
+paintProps() {
+  const h = this.$('ed-props'); if (!h) return;
+  const k = this.sel;
+  let s = '<div class="seg" style="margin-bottom:18px"><button data-tab="section" class="' + (this.tab === 'section' ? 'on' : '') + '">This section</button><button data-tab="style" class="' + (this.tab === 'style' ? 'on' : '') + '">Whole site style</button></div>';
+  if (this.tab === 'style') {
+    s += '<div style="font-size:18px;font-weight:600;letter-spacing:-0.3px">Look like your trade</div><div style="font-size:13px;color:#605E58;line-height:19px;margin-top:4px">Pick your trade for a starting colour. Change it to match your van or uniform.</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">' + Object.keys(this.presets).map(t => '<button class="tp' + (this.trade === t ? ' on' : '') + '" data-trade="' + t + '"><span class="dot" style="background:' + this.presets[t] + ';width:10px;height:10px"></span>' + t + '</button>').join('') + '</div>' +
+      '<div style="margin-top:18px;display:flex;flex-direction:column;gap:16px">' +
+      this.fld('Brand colour', '<div style="display:flex;gap:10px;flex-wrap:wrap">' + ['#2F5D8A','#8A5203','#6B4A2B','#8A2F4B','#2E6B45','#3B3F46','#A32B2A','#1A1A1A'].map(c => '<button class="sw' + (this.col === c ? ' on' : '') + '" data-col="' + c + '" aria-label="Colour ' + c + '" style="background:' + c + '"></button>').join('') + '</div>') +
+      this.fld('Logo', '<div style="display:flex;align-items:center;gap:12px"><span style="width:56px;height:56px;border-radius:12px;background:' + this.col + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;flex:none">DP</span><div><button class="btn bs" style="min-height:44px;padding:0 16px;font-size:14px">Upload your logo</button><div style="font-size:12px;color:#605E58;margin-top:4px">Same one as your van or ute.</div></div></div>') +
+      this.fld('Button shape', '<div class="seg">' + [['Square',4],['Rounded',12],['Pill',999]].map(a => '<button data-shape="' + a[1] + '" class="' + (this.shape === a[1] ? 'on' : '') + '">' + a[0] + '</button>').join('') + '</div>') +
+      '<div>' + this.tog('sticky', 'Call and Book bar stays on phones', this.sticky) + '</div></div>';
+    h.innerHTML = s; this.bindProps(h); return;
+  }
+  s += '<div style="font-size:18px;font-weight:600;letter-spacing:-0.3px">' + this.def[k].n + '</div>';
+  if (this.auto[k]) s += '<div style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#605E58"><span class="dot" style="background:#2E6B45"></span>' + this.auto[k] + '</div>';
+  s += '<div style="margin-top:16px;display:flex;flex-direction:column;gap:16px">';
+  if (k === 'hero') {
+    const H = this.hero;
+    s += this.fld('Headline', '<textarea class="ta" data-f="hero.heading" rows="3">' + this.esc(H.heading) + '</textarea>');
+    s += '<div><div class="fl">Quick headlines for your trade</div><div style="display:flex;flex-direction:column;gap:6px">' + ["Blocked drain? I'm there today.", 'Fixed quotes. Licensed. On time.', 'Brisbane plumber, 12 years in the trade.'].map((t, i) => '<button class="tp" data-sug="' + i + '" style="border-radius:10px;font-weight:400;font-size:13px;line-height:18px;padding:8px 12px;min-height:44px">' + t + '</button>').join('') + '</div></div>';
+    s += this.fld('Short line under it', '<textarea class="ta" data-f="hero.sub" rows="3">' + this.esc(H.sub) + '</textarea>');
+    s += this.fld('Main button', '<input class="in" data-f="hero.btn" value="' + this.esc(H.btn) + '">');
+    s += this.fld('Layout', '<div class="seg">' + ['Left','Centre'].map(a => '<button data-lay="' + a + '" class="' + (H.layout === a ? 'on' : '') + '">' + a + '</button>').join('') + '</div>');
+    s += '<div>' + this.tog('herocall', 'Show a Call button', H.call) + '</div>';
+  } else if (k === 'callout') {
+    s += this.fld('When can people call?', '<div style="display:flex;gap:8px;flex-wrap:wrap">' + ['24/7','After hours','Weekends'].map(a => '<button class="tp' + (this.callout.when === a ? ' on' : '') + '" data-when="' + a + '">' + a + '</button>').join('') + '</div>');
+    s += this.fld('Phone number', '<input class="in" data-f="callout.phone" value="' + this.esc(this.callout.phone) + '">');
+  } else if (k === 'trust') {
+    s += '<div style="font-size:13px;color:#605E58;line-height:19px">Tick what is true. Licensed and Insured only show while your documents are in date.</div><div>' + Object.keys(this.trustOn).map(x => this.tog('trust:' + x, x, this.trustOn[x])).join('') + '</div>';
+  } else if (k === 'services') {
+    s += '<div style="font-size:13px;color:#605E58;line-height:19px">Your price list. Tap the price type to switch between From, Fixed and Quote.</div><div>' + this.rows.map((r, i) => '<div class="rowe" style="flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #E8E6E0;margin-bottom:12px"><input class="in" data-row="' + i + ':n" value="' + this.esc(r.n) + '" style="flex:1 1 100%;min-width:0" aria-label="Service name"><input class="in" data-row="' + i + ':p" value="' + this.esc(r.p) + '" style="flex:1;min-width:0' + (r.t === 'quote' ? ';opacity:.4' : '') + '" inputmode="numeric" aria-label="Price" placeholder="$"><button class="tp" data-rt="' + i + '" style="width:80px;justify-content:center;padding:0;flex:none;font-size:13px">' + (r.t === 'from' ? 'From' : r.t === 'fixed' ? 'Fixed' : 'Quote') + '</button><button class="ib" data-rd="' + i + '" aria-label="Remove">' + this.svg('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>').join('') + '</div><button id="ed-addrow" class="btn bo" style="min-height:44px;font-size:14px;width:100%;text-align:center">+ Add a service</button>';
+  } else if (k === 'suburbs') {
+    s += this.fld('Title', '<input class="in" data-f="titles.suburbs" value="' + this.esc(this.titles.suburbs) + '">');
+    s += '<div><div class="fl">Suburbs</div><div style="display:flex;flex-wrap:wrap;gap:8px">' + this.suburbs.map((x, i) => '<button class="tp" data-sd="' + i + '">' + this.esc(x) + this.svg('<path d="M6 6l12 12M18 6L6 18"/>', 14) + '</button>').join('') + '</div></div>' + '<div style="display:flex;gap:8px"><input class="in" id="ed-sub" placeholder="Add a suburb" style="flex:1"><button id="ed-subadd" class="btn bs" style="min-height:48px;padding:0 16px;font-size:14px">Add</button></div>';
+  } else if (k === 'warranty') {
+    s += this.fld('Guarantee length', '<div class="seg">' + [6,12,24].map(a => '<button data-war="' + a + '" class="' + (this.warranty === a ? 'on' : '') + '">' + a + ' months</button>').join('') + '</div>');
+    s += '<div style="font-size:13px;color:#605E58;line-height:19px">Only promise what you will honour. This shows as a stamp on your site.</div>';
+  } else if (k === 'quote') {
+    s += this.fld('Title', '<input class="in" data-f="titles.quote" value="' + this.esc(this.titles.quote) + '">');
+    s += '<div>' + this.tog('q:photos', 'Let customers attach photos', this.quote.photos) + this.tog('q:suburb', 'Ask for their suburb', this.quote.suburb) + '</div><div style="font-size:13px;color:#605E58;line-height:19px">Requests land in your Jobs list as a new enquiry.</div>';
+  } else if (k === 'licences') {
+    s += '<p style="font-size:14px;line-height:21px;color:#605E58">Shown from your Documents. If one expires, its row comes off your site until you upload a new one.</p>' + this.fld('Section title', '<input class="in" data-f="titles.licences" value="' + this.esc(this.titles.licences) + '">') +
+      '<p style="font-size:13px;line-height:19px;color:#605E58;border-top:1px dashed #C9C6BD;padding-top:14px">You cannot add a licence here. Add it in Documents so it gets checked.</p>';
+  } else if (k === 'header') {
+    s += '<p style="font-size:14px;line-height:21px;color:#605E58">Your logo, name and the main button. Menu links follow the sections you show.</p>';
+  } else if (k === 'work' || k === 'beforeafter') {
+    s += this.fld('Section title', '<input class="in" data-f="titles.' + k + '" value="' + this.esc(this.titles[k]) + '">') + '<p style="font-size:14px;line-height:21px;color:#605E58">' + (k === 'work' ? 'Photos come from your finished jobs. Pick which to show in the app.' : 'Pick a job with two photos in the app. We line them up with a slider.') + '</p>';
+  } else {
+    s += this.fld('Section title', '<input class="in" data-f="titles.' + k + '" value="' + this.esc(this.titles[k] || '') + '">') + '<p style="font-size:14px;line-height:21px;color:#605E58">' + (k === 'reviews' ? 'Real reviews from your customers. You cannot edit what they wrote.' : k === 'book' ? 'Bookings and payments go to you, the same as the app.' : k === 'contact' ? 'Phone, email and area come from your profile.' : 'Write a few lines about you. Keep it short.') + '</p>';
+  }
+  s += '</div><div style="margin-top:24px;padding-top:16px;border-top:1px solid #E8E6E0;display:flex;gap:8px"><button id="ed-hide" class="btn bs" style="flex:1;min-height:44px;font-size:14px;text-align:center">' + (this.hidden[k] ? 'Show' : 'Hide') + '</button>' + (['header','hero'].indexOf(k) < 0 ? '<button id="ed-del" class="btn bs" style="flex:1;min-height:44px;font-size:14px;color:#A32B2A;text-align:center">Remove</button>' : '') + '</div>';
+  h.innerHTML = s; this.bindProps(h);
+}
+setPath(path, v) { const p = path.split('.'); this[p[0]][p[1]] = v; }
+bindProps(h) {
+  const k = this.sel, redo = () => { this.touch(); this.paintPrev(); };
+  h.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { this.tab = el.getAttribute('data-tab'); this.paintProps(); }));
+  h.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => { this.setPath(el.getAttribute('data-f'), el.value); redo(); }));
+  h.querySelectorAll('[data-sug]').forEach(el => el.addEventListener('click', () => { this.hero.heading = el.textContent; this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-lay]').forEach(el => el.addEventListener('click', () => { this.hero.layout = el.getAttribute('data-lay'); this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-col]').forEach(el => el.addEventListener('click', () => { this.col = el.getAttribute('data-col'); this.trade = Object.keys(this.presets).filter(t => this.presets[t] === this.col)[0] || 'Custom'; this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-trade]').forEach(el => el.addEventListener('click', () => { this.trade = el.getAttribute('data-trade'); this.col = this.presets[this.trade]; this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-shape]').forEach(el => el.addEventListener('click', () => { this.shape = +el.getAttribute('data-shape'); this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-when]').forEach(el => el.addEventListener('click', () => { this.callout.when = el.getAttribute('data-when'); this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-war]').forEach(el => el.addEventListener('click', () => { this.warranty = +el.getAttribute('data-war'); this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-tg]').forEach(el => el.addEventListener('click', () => {
+    const id = el.getAttribute('data-tg');
+    if (id === 'sticky') this.sticky = !this.sticky; else if (id === 'herocall') this.hero.call = !this.hero.call;
+    else if (id.indexOf('trust:') === 0) { const n = id.slice(6); this.trustOn[n] = !this.trustOn[n]; }
+    else if (id.indexOf('q:') === 0) { const n = id.slice(2); this.quote[n] = !this.quote[n]; }
+    this.touch(); this.paintProps(); this.paintPrev();
+  }));
+  h.querySelectorAll('[data-row]').forEach(el => el.addEventListener('input', () => { const a = el.getAttribute('data-row').split(':'); this.rows[+a[0]][a[1]] = el.value; redo(); }));
+  h.querySelectorAll('[data-rt]').forEach(el => el.addEventListener('click', () => { const r = this.rows[+el.getAttribute('data-rt')]; r.t = r.t === 'from' ? 'fixed' : r.t === 'fixed' ? 'quote' : 'from'; this.touch(); this.paintProps(); this.paintPrev(); }));
+  h.querySelectorAll('[data-rd]').forEach(el => el.addEventListener('click', () => { this.rows.splice(+el.getAttribute('data-rd'), 1); this.touch(); this.paintProps(); this.paintPrev(); }));
+  const ar = h.querySelector('#ed-addrow'); if (ar) ar.addEventListener('click', () => { this.rows.push({ n: 'New service', p: '100', t: 'from' }); this.touch(); this.paintProps(); this.paintPrev(); });
+  h.querySelectorAll('[data-sd]').forEach(el => el.addEventListener('click', () => { this.suburbs.splice(+el.getAttribute('data-sd'), 1); this.touch(); this.paintProps(); this.paintPrev(); }));
+  const sa = h.querySelector('#ed-subadd'), si = h.querySelector('#ed-sub');
+  if (sa) sa.addEventListener('click', () => { const v = si.value.trim(); if (v) { this.suburbs.push(v); this.touch(); this.paintProps(); this.paintPrev(); } });
+  const hb = h.querySelector('#ed-hide'); if (hb) hb.addEventListener('click', () => { this.hidden[k] = !this.hidden[k]; this.touch(); this.paintAll(); });
+  const db = h.querySelector('#ed-del'); if (db) db.addEventListener('click', () => { const i = this.order.indexOf(k); this.order.splice(i, 1); this.sel = this.order[Math.max(0, i - 1)]; this.touch(); this.paintAll(); });
+}
+}
+</script>
+</body>
+</html>

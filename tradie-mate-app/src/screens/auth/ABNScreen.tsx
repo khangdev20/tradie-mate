@@ -21,11 +21,10 @@ import { FormField } from '../../components/ui/FormField'
 import { validateABN } from '../../utils/abn'
 import { useAuthStore } from '../../store/auth.store'
 import api from '../../services/apiService'
-import { supabase } from '../../services/supabase'
 
 export function ABNScreen({ route, navigation }: any) {
   const { tradeType } = route.params || { tradeType: 'OTHER' }
-  const { submitOnboardingProfile, isLoading } = useAuthStore()
+  const { submitOnboardingProfile, isLoading, firstName: sessionFirstName } = useAuthStore()
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -44,24 +43,25 @@ export function ABNScreen({ route, navigation }: any) {
   const [activeModal, setActiveModal] = useState<'terms' | 'privacy' | 'disclaimer' | null>(null)
 
   useEffect(() => {
-    // Attempt to pre-fill email/phone/names from Supabase session
+    // Prefill từ hồ sơ hiện tại (backend). Tên đã có trong auth store sau khi
+    // đăng nhập; email/phone lấy từ /tradies/me nếu có.
     async function prefill() {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (session?.user) {
-          if (session.user.email) setEmail(session.user.email)
-          if (session.user.phone) setPhone(session.user.phone)
-          
-          const metadata = session.user.user_metadata || {}
-          if (metadata.first_name) setFirstName(metadata.first_name)
-          if (metadata.last_name) setLastName(metadata.last_name)
+        if (sessionFirstName) setFirstName(sessionFirstName)
+        const me: any = await api.get('/tradies/me').catch(() => null)
+        const data = me?.data ?? me
+        if (data) {
+          if (data.email) setEmail(data.email)
+          if (data.phone) setPhone(data.phone)
+          if (data.first_name || data.firstName) setFirstName(data.first_name ?? data.firstName)
+          if (data.last_name || data.lastName) setLastName(data.last_name ?? data.lastName)
         }
       } catch (err) {
         console.warn('Prefill error:', err)
       }
     }
     prefill()
-  }, [])
+  }, [sessionFirstName])
 
   const handleABNChange = async (text: string) => {
     const numbersOnly = text.replace(/\D/g, '')
@@ -400,7 +400,7 @@ export function ABNScreen({ route, navigation }: any) {
 
                   <Text style={styles.modalSectionTitle}>3. Data Security & Storage</Text>
                   <Text style={styles.modalText}>
-                    We use Supabase database services. Your credentials and personal data are transmitted and stored securely with industry-standard encryption protocols.
+                    Your credentials and personal data are transmitted and stored securely with industry-standard encryption protocols.
                   </Text>
 
                   <Text style={styles.modalSectionTitle}>4. Third-Party Disclosures</Text>

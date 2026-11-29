@@ -6,7 +6,8 @@ import { tradeDocuments } from '../../db/schema/documents'
 import { ABNService } from '../../services/abn.service'
 import { OnboardingService } from '../../services/onboarding.service'
 import { env } from '../../config/env'
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { uploadToS3 } from '../../services/s3.service'
+import { getR2Client } from '../../config/r2'
 import { randomUUID } from 'crypto'
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
@@ -168,23 +169,13 @@ export const uploadDocumentHandler = async (
   let storageUrl: string | null = null
   let storagePath: string | null = null
 
-  // Upload to S3 (skip in dev if no bucket configured)
-  if (env.AWS_S3_BUCKET) {
-    const s3 = new S3Client({ region: env.AWS_REGION || 'ap-southeast-2' })
+  // Upload to Cloudflare R2 (skip in dev if R2 not configured)
+  if (getR2Client()) {
     const fileExt = mime === 'application/pdf' ? 'pdf' : mime.includes('png') ? 'png' : 'jpg'
     const key = `documents/${tradie.id}/${docTypeValue}/${randomUUID()}.${fileExt}`
 
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: env.AWS_S3_BUCKET,
-        Key: key,
-        Body: fileBuffer,
-        ContentType: mime,
-      }),
-    )
-
+    storageUrl = await uploadToS3(key, fileBuffer, mime)
     storagePath = key
-    storageUrl = `https://${env.AWS_S3_BUCKET}.s3.ap-southeast-2.amazonaws.com/${key}`
   }
 
   // Insert trade_documents row (upsert by tradie + doc_type — replace if re-upload)

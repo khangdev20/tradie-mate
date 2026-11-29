@@ -1,14 +1,12 @@
 import { FastifyRequest, FastifyReply } from 'fastify'
 import Stripe from 'stripe'
 import { env } from '../../config/env'
-import { db } from '../../config/db'
-import { tradieSubscriptions } from '../../db/schema/subscriptions'
 import { stripe } from '../../config/stripe'
-import { eq } from 'drizzle-orm'
 import {
   isBillingEventProcessed,
   markBillingEventProcessed,
-  upsertTradieSubscription,
+  upsertTradieSubscriptionAndEmit,
+  updateSubscriptionStatusByStripeIdAndEmit,
 } from '../../services/billing-webhook.service'
 
 export async function stripeBillingWebhookHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -72,45 +70,29 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     typeof session.subscription === 'string' ? session.subscription : session.subscription.id
 
   const sub = await stripe.subscriptions.retrieve(stripeSubscriptionId)
-  await upsertTradieSubscription(sub, {
+  await upsertTradieSubscriptionAndEmit(sub, {
     tradieId: session.metadata?.tradieId ?? session.metadata?.tradie_id,
     planCode: session.metadata?.planCode ?? session.metadata?.plan_code,
   })
 }
 
 async function handleSubscriptionUpsert(sub: Stripe.Subscription) {
-  await upsertTradieSubscription(sub)
+  await upsertTradieSubscriptionAndEmit(sub)
 }
 
 async function handleSubscriptionDeleted(sub: Stripe.Subscription) {
-  await db
-    .update(tradieSubscriptions)
-    .set({
-      status: 'CANCELED',
-      cancelAtPeriodEnd: false,
-      updatedAt: new Date(),
-    })
-    .where(eq(tradieSubscriptions.stripeSubscriptionId, sub.id))
+  await updateSubscriptionStatusByStripeIdAndEmit(sub.id, {
+    status: 'CANCELED',
+    cancelAtPeriodEnd: false,
+  })
 }
 
 async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
   if (!invoice.subscription) return
-  await db
-    .update(tradieSubscriptions)
-    .set({
-      status: 'ACTIVE',
-      updatedAt: new Date(),
-    })
-    .where(eq(tradieSubscriptions.stripeSubscriptionId, invoice.subscription as string))
+  await updateSubscriptionStatusByStripeIdAndEmit(invoice.subscription as string, { status: 'ACTIVE' })
 }
 
 async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
   if (!invoice.subscription) return
-  await db
-    .update(tradieSubscriptions)
-    .set({
-      status: 'PAST_DUE',
-      updatedAt: new Date(),
-    })
-    .where(eq(tradieSubscriptions.stripeSubscriptionId, invoice.subscription as string))
+  await updateSubscriptionStatusByStripeIdAndEmit(invoice.subscription as string, { status: 'PAST_DUE' })
 }

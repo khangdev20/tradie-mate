@@ -51,7 +51,10 @@ button{font-family:inherit}
   <div class="tx"><div><div class="n">Hot water system</div><div class="m">Jake M. · Sun</div></div><div class="n">$594.00</div></div>
   <div class="tx" style="border-bottom:0"><div><div class="n">Blocked drain</div><div class="m" style="color:#8A5203">Awaiting payment</div></div><div class="n" style="color:#605E58">$286.00</div></div>
 
-  <div style="margin-top:auto;font-size:13px;color:#686660">Paid by Stripe straight to your bank. Synced to Xero.</div>
+  <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#F3F2EE">
+    <div><div style="font-size:14px;color:#605E58">Next payout · Fri 27 Nov</div><div style="font-size:13px;color:#686660;margin-top:2px">Stripe to CommBank 4821 · Xero synced</div></div>
+    <div style="font-size:18px;font-weight:600">$1,594</div>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
@@ -62,9 +65,9 @@ this.state = { period: 'week' };
 }
 renderVals() {
 const data = {
-week: { label: 'Week', hero: 'Earned this week', total: '$1,880', delta: '+12% on last week', jobs: '9', avg: '$209', hours: '24.5', labels: ['T','W','T','F','S','S','M'], values: [180,420,260,560,340,0,120], gap: 14 },
-month: { label: 'Month', hero: 'Earned this month', total: '$7,300', delta: '+8% on last month', jobs: '36', avg: '$203', hours: '98', labels: ['W1','W2','W3','W4'], values: [1520,2140,1760,1880], gap: 20 },
-year: { label: 'Year', hero: 'Earned this year', total: '$62,600', delta: 'Best month: October', jobs: '301', avg: '$208', hours: '820', labels: ['J','F','M','A','M','J','J','A','S','O','N'], values: [2100,3400,4100,5200,5900,6300,6800,7200,6900,7400,7300], gap: 6 }
+week: { label: 'Week', hero: 'Earned this week, incl. GST', total: '$1,880', delta: '+12% on last week', jobs: '9', avg: '$209', hours: '24.5', labels: ['T','W','T','F','S','S','M'], values: [180,420,260,560,340,0,120], gap: 14 },
+month: { label: 'Month', hero: 'Earned this month, incl. GST', total: '$7,300', delta: '+8% on last month', jobs: '36', avg: '$203', hours: '98', labels: ['W1','W2','W3','W4'], values: [1520,2140,1760,1880], gap: 20 },
+year: { label: 'Year', hero: 'Earned this year, incl. GST', total: '$62,600', delta: 'Best month: October', jobs: '301', avg: '$208', hours: '820', labels: ['J','F','M','A','M','J','J','A','S','O','N'], values: [2100,3400,4100,5200,5900,6300,6800,7200,6900,7400,7300], gap: 6 }
 };
 const cur = data[this.state.period];
 const max = Math.max.apply(null, cur.values);

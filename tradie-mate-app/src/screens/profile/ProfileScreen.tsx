@@ -57,28 +57,20 @@ export function ProfileScreen({ navigation }: any) {
       // Provide fallback plans if API fails
       setPlans([
         {
-          code: 'SOLO_STARTER',
-          displayName: 'Solo Starter',
-          priceCents: 2900,
+          code: 'FREE',
+          displayName: 'Free',
+          priceCents: 0,
           currency: 'AUD',
           billingInterval: 'MONTH',
-          features: ['10 jobs/mo', '5 invoices/mo', 'Offline Sync']
+          features: ['10 jobs/mo', '5 invoices/mo', 'Offline Sync', 'Ready for jobs checklist']
         },
         {
-          code: 'SOLO_PRO',
-          displayName: 'Solo Pro',
-          priceCents: 4900,
+          code: 'SOLO',
+          displayName: 'Solo',
+          priceCents: 1900,
           currency: 'AUD',
           billingInterval: 'MONTH',
-          features: ['50 jobs/mo', '50 invoices/mo', 'Tap to Pay', 'Client tracking']
-        },
-        {
-          code: 'TEAM',
-          displayName: 'Team Growth',
-          priceCents: 9900,
-          currency: 'AUD',
-          billingInterval: 'MONTH',
-          features: ['Unlimited jobs', 'Unlimited invoices', 'Staff seats', 'Xero Sync']
+          features: ['Unlimited jobs & invoices', 'Tap to Pay', 'Live customer tracking', 'Xero Sync', 'Tax report & BAS estimate', '7-day free trial']
         }
       ])
     } finally {
@@ -218,6 +210,7 @@ export function ProfileScreen({ navigation }: any) {
             { label: 'Earnings & Payouts', screen: 'Earnings', icon: 'cash-multiple' },
             { label: 'Team Admin', screen: 'Team', icon: 'account-group' },
             { label: 'Documents', screen: 'Documents', icon: 'file-certificate' },
+            { label: 'Customers', screen: 'Customers', icon: 'account-multiple-outline' },
             { label: 'Reviews', screen: 'Reviews', icon: 'star' },
             { label: 'Nearby Supplies', screen: 'Supplies', icon: 'store-marker' },
             { label: 'Integrations', screen: 'Integrations', icon: 'connection' },

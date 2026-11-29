@@ -1,17 +1,16 @@
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { supabaseAuth } from '../config/supabase'
+import { auth } from '../config/auth'
+import { fromNodeHeaders } from 'better-auth/node'
 import { db } from '../config/db'
 import { tradies } from '../db/schema/tradies'
 import { env } from '../config/env'
 
 /**
- * requireAuthUser — JWT must be valid, tradie row is optional.
- * Use for onboarding routes where a user has authenticated via OTP
- * but hasn't yet created their tradie profile.
+ * requireAuthUser — session phải hợp lệ, nhưng bản ghi tradie là tùy chọn.
+ * Dùng cho các route onboarding: user đã xác thực OTP nhưng chưa tạo hồ sơ tradie.
  *
- * Sets request.user always.
- * Sets request.tradie if a tradie row exists (may be null/undefined).
+ * Luôn set request.user; set request.tradie nếu có.
  */
 export const requireAuthUser = async (request: FastifyRequest, reply: FastifyReply) => {
   const token = request.headers.authorization?.replace('Bearer ', '')
@@ -23,38 +22,16 @@ export const requireAuthUser = async (request: FastifyRequest, reply: FastifyRep
     })
   }
 
-  let user: any = null
-  let authError: any = null
+  let user: { id: string; email: string | null } | null = null
 
-  // Dev mock token support
   if (env.NODE_ENV === 'development' && token.startsWith('mock-token')) {
-    user = {
-      id: '00000000-0000-0000-0000-000000000000',
-      aud: 'authenticated',
-      email: 'test@tradiemate.com',
-      phone: '+61412345678',
-      app_metadata: {},
-      user_metadata: { first_name: 'Dave', last_name: 'Plumber', trade_type: 'PLUMBER' },
-      exp: Math.floor(Date.now() / 1000) + 3600 * 24 * 365,
-    }
+    user = { id: '00000000-0000-0000-0000-000000000000', email: 'test@tradiemate.com' }
   } else {
-    try {
-      const { data, error: err } = await supabaseAuth.auth.getUser(token)
-      user = data?.user
-      authError = err
-    } catch (e: any) {
-      authError = e
-    }
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
+    user = session?.user ? { id: session.user.id, email: session.user.email ?? null } : null
   }
 
-  if (authError || !user) {
-    if (authError?.message?.includes('expired')) {
-      return reply.status(401).send({
-        success: false,
-        error: 'Token expired',
-        code: 'TOKEN_EXPIRED',
-      })
-    }
+  if (!user) {
     return reply.status(401).send({
       success: false,
       error: 'Invalid token',
@@ -62,19 +39,8 @@ export const requireAuthUser = async (request: FastifyRequest, reply: FastifyRep
     })
   }
 
-  // Check token expiry manually as backup
-  const now = Math.floor(Date.now() / 1000)
-  if (user.aud === 'authenticated' && user.app_metadata && (user as any).exp < now) {
-    return reply.status(401).send({
-      success: false,
-      error: 'Token expired',
-      code: 'TOKEN_EXPIRED',
-    })
-  }
+  request.user = user as any
 
-  request.user = user
-
-  // Optionally attach tradie if it exists — does NOT block if missing
   const [tradie] = await db
     .select()
     .from(tradies)

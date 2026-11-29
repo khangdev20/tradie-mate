@@ -11,6 +11,9 @@
 **/build/
 **/coverage/
 **/.tsbuildinfo
+**/.next/
+**/.astro/
+**/.turbo/
 
 # environment files
 **/.env

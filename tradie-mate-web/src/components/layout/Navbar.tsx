@@ -7,7 +7,6 @@ import { Icon } from "@/components/icons";
 const NAV_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#pricing", label: "Pricing" },
-  { href: "/marketplace", label: "Marketplace" },
   { href: "/enterprise", label: "Enterprise" },
 ];
 

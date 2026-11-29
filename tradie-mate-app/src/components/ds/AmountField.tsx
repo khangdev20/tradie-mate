@@ -54,7 +54,7 @@ const useStyles = makeStyles((t) => ({
     fontSize: 40,
     lineHeight: 48,
     fontWeight: '600',
-    letterSpacing: -1,
+    letterSpacing: -1.2,
     color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },

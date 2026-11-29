@@ -5,7 +5,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useAuthStore } from '../../store/auth.store'
 import { TokenStorage } from '../../services/tokenStorage'
 import { BiometricService } from '../../services/biometrics'
-import { supabase } from '../../services/supabase'
 import { AuthNavigator } from './AuthNavigator'
 import { AppNavigator } from './AppNavigator'
 
@@ -53,34 +52,8 @@ export function RootNavigator() {
     bootstrap()
   }, [isAuthenticated, fetchOnboardingStatus, logout, refreshSession])
 
-  // Supabase session listener
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_OUT') {
-          TokenStorage.clearSession()
-          useAuthStore.setState({ 
-            isAuthenticated: false, 
-            session: null,
-            isOnboarded: false,
-            tradieId: null,
-            onboardingStatus: null,
-            resumeStep: null
-          })
-        }
-        if (event === 'TOKEN_REFRESHED' && session) {
-          TokenStorage.saveSession({
-            access_token:  session.access_token,
-            refresh_token: session.refresh_token,
-            expires_at:    session.expires_at!,
-            tradie_id:     TokenStorage.getTradieId()!,
-          })
-          await fetchOnboardingStatus()
-        }
-      }
-    )
-    return () => subscription.unsubscribe()
-  }, [fetchOnboardingStatus])
+  // Phiên đăng nhập do backend (Better Auth) quản. Việc refresh/logout được
+  // store xử lý qua API — không cần listener auth client phía app nữa.
 
   if (!isReady || biometricLocked) return <LoadingScreen />
 

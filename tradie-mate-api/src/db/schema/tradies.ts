@@ -126,7 +126,7 @@ export const tradieAuthMethods = pgTable('tradie_auth_methods', {
   tradieId:  uuid('tradie_id').notNull().references(() => tradies.id, { onDelete: 'cascade' }),
 
   provider:   text('provider').notNull(), // 'phone' | 'google' | 'apple' | 'email'
-  providerId: text('provider_id').notNull(), // provider's user ID (Supabase user ID)
+  providerId: text('provider_id').notNull(), // provider's user ID (Better Auth user ID)
   email:      text('email'),
   phone:      text('phone'),
   isPrimary:  boolean('is_primary').default(false).notNull(),

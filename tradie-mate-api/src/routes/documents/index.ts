@@ -4,7 +4,8 @@ import { db } from '../../config/db'
 import { tradeDocuments } from '../../db/schema/documents'
 import { redisConnection } from '../../config/redis'
 import { env } from '../../config/env'
-import { supabaseAdmin } from '../../config/supabase'
+import { uploadToS3, getPresignedUploadUrl, headObjectSize } from '../../services/s3.service'
+import { r2PublicUrl } from '../../config/r2'
 import { AppError } from '../../utils/errors'
 import path from 'path'
 import crypto from 'crypto'
@@ -30,14 +31,12 @@ export async function documentRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuth)
 
   /**
-   * POST /api/v1/documents/upload
-   * Uploads a tradie's compliance document (licence, insurance, white card, etc.)
-   * to Supabase Storage and queues async OCR verification.
+   * POST /api/v1/documents/upload  (LEGACY / fallback)
+   * Upload qua API: file đi App -> API -> R2. Vẫn giữ để tương thích ngược.
+   * Luồng khuyến nghị mới là presign + :id/complete (upload thẳng lên R2).
    *
    * Content-Type: multipart/form-data
-   * Fields:
-   *   - file: binary document file
-   *   - documentType: one of VALID_DOC_TYPES
+   * Fields: file (binary), documentType (one of VALID_DOC_TYPES)
    */
   fastify.post('/upload', async (request: FastifyRequest, reply) => {
     const tradieId = request.tradie.id
@@ -86,11 +85,11 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
     let storageUrl = ''
 
-    // Upload to Supabase Storage using service-role credentials
+    // Upload to Cloudflare R2 (S3-compatible) object storage
     try {
-      storageUrl = await uploadToSupabaseStorage(storagePath, fileBuffer, data.mimetype)
+      storageUrl = await uploadToS3(storagePath, fileBuffer, data.mimetype)
     } catch (storageErr) {
-      fastify.log.error({ storageErr, storagePath }, 'Supabase Storage upload failed')
+      fastify.log.error({ storageErr, storagePath }, 'R2 Storage upload failed')
       throw new AppError('File storage failed. Please try again.', 502, 'STORAGE_ERROR')
     }
 
@@ -132,6 +131,125 @@ export async function documentRoutes(fastify: FastifyInstance) {
   })
 
   /**
+   * POST /api/v1/documents/presign
+   * Bước 1 của luồng pre-signed URL: API trả về URL để client PUT file THẲNG lên R2.
+   * Tạo sẵn bản ghi DB trạng thái PENDING.
+   *
+   * Body JSON: { documentType, mimeType, fileSize? }
+   * Trả về: { documentId, uploadUrl, storagePath, expiresIn }
+   */
+  fastify.post('/presign', async (request: FastifyRequest, reply) => {
+    const tradieId = request.tradie.id
+    const { documentType, mimeType, fileSize } = (request.body ?? {}) as {
+      documentType?: DocType
+      mimeType?: string
+      fileSize?: number
+    }
+
+    if (!documentType || !VALID_DOC_TYPES.includes(documentType)) {
+      throw new AppError(
+        `documentType must be one of: ${VALID_DOC_TYPES.join(', ')}`,
+        400,
+        'INVALID_DOCUMENT_TYPE',
+      )
+    }
+
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+    if (!mimeType || !allowedMimes.includes(mimeType)) {
+      throw new AppError('File must be JPEG, PNG, WEBP, or PDF.', 415, 'UNSUPPORTED_MEDIA_TYPE')
+    }
+
+    if (typeof fileSize === 'number' && fileSize > MAX_FILE_SIZE_BYTES) {
+      throw new AppError('File exceeds maximum allowed size of 20 MB.', 413, 'FILE_TOO_LARGE')
+    }
+
+    const ext = mimeToExt(mimeType)
+    const storagePath = `documents/${tradieId}/${documentType}/${crypto.randomUUID()}${ext}`
+
+    let uploadUrl: string
+    try {
+      uploadUrl = await getPresignedUploadUrl(storagePath, mimeType, 300)
+    } catch (err) {
+      fastify.log.error({ err, storagePath }, 'R2 presign failed')
+      throw new AppError('Could not create upload URL. Please try again.', 502, 'STORAGE_ERROR')
+    }
+
+    const [doc] = await db
+      .insert(tradeDocuments)
+      .values({
+        tradieId,
+        docType: documentType,
+        status: 'PENDING',
+        storageUrl: r2PublicUrl(storagePath),
+        storagePath,
+        mimeType,
+        fileSizeBytes: typeof fileSize === 'number' ? fileSize : 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning()
+
+    return reply.status(201).send({
+      success: true,
+      data: { documentId: doc.id, uploadUrl, storagePath, expiresIn: 300 },
+    })
+  })
+
+  /**
+   * POST /api/v1/documents/:id/complete
+   * Bước 3: client gọi sau khi PUT xong lên R2. API xác nhận file tồn tại,
+   * cập nhật kích thước và đẩy OCR vào queue.
+   */
+  fastify.post('/:id/complete', async (request: FastifyRequest<{ Params: { id: string } }>, reply) => {
+    const tradieId = request.tradie.id
+    const { id } = request.params
+
+    const [doc] = await db
+      .select()
+      .from(tradeDocuments)
+      .where(eq(tradeDocuments.id, id))
+      .limit(1)
+
+    if (!doc || doc.tradieId !== tradieId) {
+      throw new AppError('Document not found.', 404, 'NOT_FOUND')
+    }
+    if (!doc.storagePath) {
+      throw new AppError('Document has no storage path.', 409, 'NO_STORAGE_PATH')
+    }
+
+    // Xác nhận file thật sự đã lên R2.
+    const size = await headObjectSize(doc.storagePath)
+    if (size === null) {
+      throw new AppError('Upload not found on storage. Please upload the file first.', 409, 'UPLOAD_NOT_FOUND')
+    }
+    if (size > MAX_FILE_SIZE_BYTES) {
+      throw new AppError('File exceeds maximum allowed size of 20 MB.', 413, 'FILE_TOO_LARGE')
+    }
+
+    await db
+      .update(tradeDocuments)
+      .set({ fileSizeBytes: size, updatedAt: new Date() })
+      .where(eq(tradeDocuments.id, doc.id))
+
+    // Đẩy OCR (best-effort).
+    try {
+      const ocrQueue = new Queue('document-ocr', { connection: redisConnection })
+      await ocrQueue.add(
+        'verify',
+        { documentId: doc.id, tradieId, storageUrl: doc.storageUrl, documentType: doc.docType },
+        { attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+      )
+    } catch (queueErr) {
+      fastify.log.warn({ queueErr, docId: doc.id }, 'OCR queue not available — document will remain PENDING')
+    }
+
+    return reply.status(200).send({
+      success: true,
+      data: { documentId: doc.id, status: doc.status, fileUrl: doc.storageUrl },
+    })
+  })
+
+  /**
    * GET /api/v1/documents
    * List all documents for the authenticated tradie.
    */
@@ -161,20 +279,4 @@ function mimeToExt(mime: string): string {
     'application/pdf': '.pdf',
   }
   return map[mime] ?? ''
-}
-async function uploadToSupabaseStorage(key: string, body: Buffer, contentType: string): Promise<string> {
-  const bucket = env.SUPABASE_STORAGE_BUCKET
-  const bucketRef = supabaseAdmin.storage.from(bucket)
-
-  const { error: uploadError } = await bucketRef.upload(key, body, {
-    contentType,
-    upsert: false,
-  })
-
-  if (uploadError) {
-    throw uploadError
-  }
-
-  const { data } = bucketRef.getPublicUrl(key)
-  return data.publicUrl
 }

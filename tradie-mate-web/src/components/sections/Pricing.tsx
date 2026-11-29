@@ -1,6 +1,18 @@
 import { Icon } from "@/components/icons";
 
-const PLANS = [
+type Plan = {
+  name: string;
+  tagline: string;
+  price: string;
+  was?: string;
+  priceNote?: string;
+  popular: boolean;
+  features: string[];
+  cta: string;
+  ctaClass: string;
+};
+
+const PLANS: Plan[] = [
   {
     name: "Free",
     tagline: "Great for getting started.",
@@ -16,9 +28,11 @@ const PLANS = [
     ctaClass: "btn-o",
   },
   {
-    name: "Pro",
-    tagline: "Full power for growing businesses.",
-    price: "$29",
+    name: "Solo",
+    tagline: "For tradies working on their own.",
+    price: "$19",
+    was: "$29",
+    priceNote: "Founding price — kept for as long as you stay subscribed. $29 after launch.",
     popular: true,
     features: [
       "Unlimited jobs & invoices",
@@ -26,9 +40,9 @@ const PLANS = [
       "Live customer tracking",
       "Tap-to-pay on site",
       "Licence & document alerts",
-      "Priority support",
+      "7-day free trial, no card needed",
     ],
-    cta: "Get Started Pro",
+    cta: "Claim the founding price",
     ctaClass: "btn-p",
   },
 ];
@@ -59,12 +73,20 @@ export default function Pricing() {
               <div className="mb-6">
                 <h3 className="text-card text-ink">{plan.name}</h3>
                 <div className="flex items-end gap-2 mt-3">
+                  {plan.was && (
+                    <span className="text-[22px] font-medium tracking-tight leading-none text-stone line-through pb-1">
+                      {plan.was}
+                    </span>
+                  )}
                   <span className="text-[40px] font-semibold tracking-tight leading-none text-ink">
                     {plan.price}
                   </span>
                   <span className="text-caption text-stone pb-1">/month</span>
                 </div>
                 <p className="text-caption text-ink-muted mt-2">{plan.tagline}</p>
+                {plan.priceNote && (
+                  <p className="text-caption text-ink-muted mt-1">{plan.priceNote}</p>
+                )}
               </div>
               <ul className="space-y-3 mb-8 flex-1">
                 {plan.features.map((feature) => (

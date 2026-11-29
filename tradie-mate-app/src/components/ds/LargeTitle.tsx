@@ -19,7 +19,7 @@ export interface LargeTitleProps {
 export function LargeTitle({ title, eyebrow, subtitle, eyebrowRight, right }: LargeTitleProps) {
   const styles = useStyles()
   return (
-    <View>
+    <View style={styles.container}>
       {eyebrow || eyebrowRight ? (
         <View style={styles.row}>
           <AppText variant="label" tone="muted">
@@ -44,6 +44,8 @@ export function LargeTitle({ title, eyebrow, subtitle, eyebrowRight, right }: La
 }
 
 const useStyles = makeStyles((t) => ({
+  // design-rules.json components.largeTitle: "top padding 52"
+  container: { paddingTop: 52 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
   titleGap: { marginTop: 6 },
   title: { flexShrink: 1 },

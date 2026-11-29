@@ -1,0 +1,28 @@
+{
+  "name": "@tradiemate/business-sites",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./build": "./src/build.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.4.2",
+    "@tradiemate/site-schema": "*",
+    "@tradiemate/site-sections": "*",
+    "astro": "^5.18.2",
+    "dotenv": "^17.4.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
+}

@@ -12,10 +12,6 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
-import { AppConfig } from '../../constants/config'
-import { trackEvent } from '../../services/analytics'
-import axios from 'axios'
-import { TokenStorage } from '../../services/tokenStorage'
 
 interface TradeDocument {
   id: string
@@ -65,7 +61,6 @@ export function DocumentsScreen() {
   const [documents, setDocuments] = useState<TradeDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [_uploading, setUploading] = useState<string | null>(null)
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -97,45 +92,14 @@ export function DocumentsScreen() {
         {
           text: 'Choose File',
           onPress: async () => {
-            try {
-              setUploading(docType)
-              const DocumentPicker = require('react-native-document-picker').default
-              const pick = await DocumentPicker.pick({
-                type: [DocumentPicker.types.images, DocumentPicker.types.pdf],
-                copyTo: 'cachesDirectory',
-              })
-              const file = Array.isArray(pick) ? pick[0] : pick
-
-              const form = new FormData()
-              form.append('documentType', docType)
-              form.append('file', {
-                uri: file.fileCopyUri || file.uri,
-                type: file.type || 'application/octet-stream',
-                name: file.name || `document-${Date.now()}.jpg`,
-              } as any)
-
-              const token = TokenStorage.getAccessToken()
-              await axios.post(`${AppConfig.apiUrl}/documents/upload`, form, {
-                headers: {
-                  Authorization: token ? `Bearer ${token}` : '',
-                  'Content-Type': 'multipart/form-data',
-                },
-              })
-
-              trackEvent('document_uploaded', { docType })
-              await fetchDocuments()
-              Alert.alert('Uploaded', 'Document submitted for verification.')
-            } catch (err: any) {
-              if (err?.code === 'DOCUMENT_PICKER_CANCELED') return
-              Alert.alert('Upload failed', err?.message || 'Could not upload document')
-            } finally {
-              setUploading(null)
-            }
+            // Chọn file tạm tắt (document-picker gỡ để chạy test login).
+            // Khôi phục đầy đủ sau khi thay @react-native-documents/picker.
+            Alert.alert('Tạm tắt', 'Chọn tệp đang tạm tắt trong bản build test.')
           },
         },
       ],
     )
-  }, [fetchDocuments])
+  }, [])
 
   const getDocumentForType = (docType: string) =>
     documents.find((d) => d.docType === docType)
@@ -237,7 +201,7 @@ export function DocumentsScreen() {
         <MaterialCommunityIcons name="information-outline" size={18} color={Colors.info} />
         <Text style={styles.infoText}>
           Documents are reviewed within 1-2 business days. Verified credentials unlock
-          enterprise dispatch and marketplace bookings.
+          enterprise dispatch.
         </Text>
       </View>
     </ScrollView>

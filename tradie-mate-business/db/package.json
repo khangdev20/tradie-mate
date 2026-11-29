@@ -1,0 +1,39 @@
+{
+  "name": "@tradiemate/business-db",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/client.js",
+  "types": "./dist/client.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./schema": {
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    }
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "prebuild": "npm run build -w @tradiemate/domain && npm run build -w @tradiemate/contracts && npm run build -w @tradiemate/site-schema",
+    "build": "tsc -p tsconfig.build.json",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/seed/templates.ts"
+  },
+  "dependencies": {
+    "@tradiemate/contracts": "*",
+    "@tradiemate/site-schema": "*",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2",
+    "postgres": "^3.4.5",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.19.2"
+  }
+}

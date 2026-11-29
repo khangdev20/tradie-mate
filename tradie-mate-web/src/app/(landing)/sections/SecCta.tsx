@@ -1,0 +1,26 @@
+import Link from "next/link";
+import Image from "next/image";
+import s from "../landing.module.css";
+
+export function SecCta() {
+  return (
+<section id='cta' style={{ padding: '0 0 64px' }}>
+    <div className={s.wrap}>
+      <div style={{ backgroundColor: '#1F3D2B', backgroundImage: 'linear-gradient(#2A4A37 1px,transparent 1px),linear-gradient(90deg,#2A4A37 1px,transparent 1px)', backgroundSize: '44px 44px', borderRadius: '24px', padding: '64px 56px', color: '#fff', display: 'flex', flexWrap: 'wrap', gap: '48px 64px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ flex: '1 1 380px', maxWidth: '520px' }}>
+          <h2 className={s.h2} style={{ color: '#fff', fontSize: '48px', letterSpacing: '-1.6px', lineHeight: '1.08' }}>Less paperwork.<br />More tools down.</h2>
+          <p style={{ fontSize: '18px', color: '#CFE0D3', marginTop: '16px' }}>Free for your first 30 jobs a month. No card to start.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '32px' }}><Link href='/join' style={{ display: 'block' }}><Image src='/landing/logos/app-store.png' alt='Download on the App Store' width={161} height={48} style={{ height: '48px', width: '161px', display: 'block' }} /></Link><Link href='/join' style={{ display: 'block' }}><Image src='/landing/logos/google-play.png' alt='Get it on Google Play' width={161} height={48} style={{ height: '48px', width: '161px', display: 'block' }} /></Link></div>
+        </div>
+        <div style={{ flex: '0 1 340px', transform: 'rotate(2deg)' }}><svg viewBox='0 0 400 10' preserveAspectRatio='none' aria-hidden='true' style={{ display: 'block', width: '100%', height: '10px' }}><polygon points='0.0,0 21.1,10 42.1,0 63.2,10 84.2,0 105.2,10 126.3,0 147.3,10 168.4,0 189.5,10 210.5,0 231.6,10 252.6,0 273.7,10 294.7,0 315.8,10 336.8,0 357.9,10 378.9,0 399.9,10 400,10 0,10' fill='#fff' /></svg><div style={{ background: '#fff', padding: '22px 28px 8px', color: '#1A1A1A', textAlign: 'left', position: 'relative' }}>
+<div style={{ position: 'absolute', right: '16px', top: '-8px', transform: 'rotate(-8deg)', border: '2px solid #2E6B45', color: '#2E6B45', background: '#fff', borderRadius: '8px', padding: '5px 9px', fontSize: '11px', fontWeight: '600', letterSpacing: '1px', lineHeight: '1' }}>FOUNDING PRICE</div>
+<div style={{ fontSize: '12px', color: '#605E58', letterSpacing: '1px' }}>PLAN 02</div><div style={{ fontSize: '26px', fontWeight: '600', letterSpacing: '-0.6px', marginTop: '2px' }}>Solo</div><div style={{ fontSize: '13px', color: '#605E58' }}>For tradies working on their own</div>
+<div style={{ borderTop: '1px dashed #C9C6BD', marginTop: '16px', paddingTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: '13px', fontWeight: '600', letterSpacing: '0.6px' }}>PER MONTH</span><span><span style={{ fontSize: '16px', color: '#605E58', textDecoration: 'line-through', marginRight: '8px' }}>$29</span><span style={{ fontSize: '44px', fontWeight: '600', letterSpacing: '-1.4px', lineHeight: '1' }}>$19</span></span></div>
+<div style={{ fontSize: '12px', color: '#605E58', textAlign: 'right', marginTop: '4px' }}>You save $120 in year one</div>
+<Link className={s.btn + " " + s.btnP} href='/join' style={{ width: '100%', marginTop: '16px', minHeight: '48px' }}>Claim the founding price</Link>
+<div style={{ padding: '14px 0 10px', textAlign: 'center' }}><svg width='130' height='18' viewBox='0 0 140 22' fill='#1A1A1A' opacity='.85' aria-hidden='true'><rect x='0' y='0' width='2' height='22' /><rect x='5' y='0' width='1' height='22' /><rect x='8' y='0' width='3' height='22' /><rect x='14' y='0' width='1' height='22' /><rect x='17' y='0' width='2' height='22' /><rect x='22' y='0' width='1' height='22' /><rect x='26' y='0' width='3' height='22' /><rect x='32' y='0' width='1' height='22' /><rect x='36' y='0' width='2' height='22' /><rect x='41' y='0' width='1' height='22' /><rect x='45' y='0' width='3' height='22' /><rect x='51' y='0' width='1' height='22' /><rect x='55' y='0' width='2' height='22' /><rect x='60' y='0' width='1' height='22' /><rect x='64' y='0' width='3' height='22' /><rect x='70' y='0' width='1' height='22' /><rect x='74' y='0' width='2' height='22' /><rect x='79' y='0' width='3' height='22' /><rect x='85' y='0' width='1' height='22' /><rect x='89' y='0' width='2' height='22' /><rect x='94' y='0' width='1' height='22' /><rect x='98' y='0' width='3' height='22' /><rect x='104' y='0' width='1' height='22' /><rect x='108' y='0' width='2' height='22' /><rect x='113' y='0' width='1' height='22' /><rect x='117' y='0' width='3' height='22' /><rect x='123' y='0' width='1' height='22' /><rect x='127' y='0' width='2' height='22' /><rect x='133' y='0' width='1' height='22' /><rect x='137' y='0' width='3' height='22' /></svg></div></div><svg viewBox='0 0 400 10' preserveAspectRatio='none' aria-hidden='true' style={{ display: 'block', width: '100%', height: '10px' }}><polygon points='0.0,10 21.1,0 42.1,10 63.2,0 84.2,10 105.2,0 126.3,10 147.3,0 168.4,10 189.5,0 210.5,10 231.6,0 252.6,10 273.7,0 294.7,10 315.8,0 336.8,10 357.9,0 378.9,10 399.9,0 400,0 0,0' fill='#fff' /></svg></div>
+      </div>
+    </div>
+  </section>
+  );
+}

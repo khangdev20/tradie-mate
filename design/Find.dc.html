@@ -9,195 +9,169 @@
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+
 <style>
-body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum";line-height:1.6}
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum";line-height:1.5}
 a{color:inherit;text-decoration:none}
 h1,h2,h3,p{margin:0}
-.wrap{max-width:1120px;margin:0 auto;padding:0 32px;box-sizing:border-box}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:12px;font-size:16px;font-weight:500;box-sizing:border-box}
-.btn-p{background:#2E6B45;color:#fff}.btn-p:hover{background:#1F3D2B}
-.btn-s{background:#EEEDE8;color:#1A1A1A}.btn-s:hover{background:#E8E6E0}
+.wrap{max-width:1440px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:500;box-sizing:border-box}
+.btn-p{background:#2E6B45;color:#fff}
+.btn-s{background:#EEEDE8;color:#1A1A1A}
 .muted{color:#605E58}
-.nav a{color:#605E58;font-size:15px;min-height:44px;display:inline-flex;align-items:center}.nav a:hover{color:#1A1A1A}
+.nav a{color:#605E58;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
 .nav a[aria-current]{color:#1A1A1A;font-weight:500}
-.search{display:flex;flex-wrap:wrap;gap:12px;background:#F1EFE8;border-radius:24px;padding:16px;box-sizing:border-box}
-.field{flex:1 1 200px;min-width:0;min-height:56px;background:#fff;border-radius:12px;padding:8px 16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.field{flex:1 1 180px;min-width:0;min-height:56px;background:#fff;border-radius:12px;padding:8px 16px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
 .field .lab{font-size:13px;color:#605E58;line-height:1.3}
 .field .val{font-size:15px;font-weight:500;line-height:1.4}
-.chips{display:flex;flex-wrap:wrap;gap:12px}
-.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#F1EFE8;color:#1A1A1A;font-size:14px;font-weight:500;box-sizing:border-box}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#F1EFE8;color:#1A1A1A;font-size:14px;font-weight:500;box-sizing:border-box;white-space:nowrap}
 .chip-on{background:#1A1A1A;color:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}
-@media (min-width:1000px){.cards{grid-template-columns:repeat(3,1fr)}}
-.card{background:#F3F2EE;border-radius:24px;padding:28px;box-sizing:border-box;display:flex;flex-direction:column}
-.avatar{width:56px;height:56px;flex:0 0 auto;border-radius:999px;background:#1A1A1A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;letter-spacing:-0.3px}
-.status{display:flex;align-items:center;gap:8px;font-size:14px}
-.dot{width:7px;height:7px;border-radius:999px;flex:0 0 auto}
+.row{display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid #E8E6E0;box-sizing:border-box}
+.row-on{background:#F3F2EE;box-shadow:inset 3px 0 0 #2E6B45}
+.avatar{width:48px;height:48px;flex:0 0 auto;border-radius:999px;background:#1A1A1A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.dot{width:7px;height:7px;border-radius:999px;flex:0 0 auto;display:inline-block}
+.eta{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.pill{background:#fff;border:1px solid #C9C6BD;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;color:#1A1A1A}
+.pill-on{background:#1A1A1A;border-color:#1A1A1A;color:#fff}
+.stem{width:2px;height:8px;background:#1A1A1A}
 .flinks{display:flex;flex-wrap:wrap;gap:28px;font-size:15px}
 .flinks a{color:#605E58;min-height:24px;display:inline-flex;align-items:center}
-.flinks a:hover{color:#1A1A1A}
 </style>
 </helmet>
-<div style="width:100%;min-height:1700px">
+<div style="width:100%;min-height:1040px;display:flex;flex-direction:column">
 
   <header>
-    <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;min-height:80px;flex-wrap:wrap;gap:12px">
+    <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;min-height:72px;gap:12px">
       <div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">TradieMate</div>
-      <nav class="nav" aria-label="Primary" style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
-        <a href="Directory.dc.html" aria-current="page">Find a tradie</a>
+      <nav class="nav" aria-label="Primary" style="display:flex;align-items:center;gap:32px">
+        <a href="Find.dc.html" aria-current="page">Find a tradie</a>
         <a href="Landing.dc.html">For tradies</a>
       </nav>
     </div>
   </header>
 
-  <section style="padding:48px 0 64px">
-    <div class="wrap">
-
-      <h1 style="font-size:56px;font-weight:600;letter-spacing:-1.8px;line-height:1.05">Find a tradie</h1>
-      <p class="muted" style="font-size:18px;margin-top:12px;max-width:640px">Browse independent tradies near you and ask for a booking.</p>
-
-      <div class="search" style="margin-top:32px">
-        <div class="field">
-          <div class="lab">Trade</div>
-          <div class="val">Plumber</div>
-        </div>
-        <div class="field">
-          <div class="lab">Suburb</div>
-          <div class="val">Paddington QLD</div>
-        </div>
-        <div class="field">
-          <div class="lab">When</div>
-          <div class="val">This week</div>
-        </div>
-        <button type="button" class="btn btn-p" style="flex:0 0 auto;font-family:inherit;border:0;cursor:pointer;font-size:17px;color:#fff">Search</button>
-      </div>
-
-      <div class="chips" style="margin-top:16px">
-        <span class="chip">Available today</span>
-        <span class="chip">Emergency callouts</span>
-        <span class="chip chip-on">Documents checked</span>
-        <span class="chip">Under $120/hr</span>
-      </div>
-
-      <div style="border:1px solid #E8E6E0;border-radius:24px;padding:24px;box-sizing:border-box;margin-top:32px">
-        <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.3px">How this works</h2>
-        <p class="muted" style="font-size:15px;margin-top:8px;max-width:900px">TradieMate lists independent tradies. We don't employ, manage or guarantee them, and we can't step in if something goes wrong. You agree the work and price directly with the tradie and pay them directly. 'Documents checked' means the tradie uploaded a licence and insurance and we looked at them on the date shown. It is not a recommendation.</p>
-      </div>
-
-      <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:40px">
-        <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.3px">24 tradies near Paddington</h2>
-        <div class="muted" style="font-size:14px">Sorted by distance</div>
-      </div>
-
-      <div class="cards" style="margin-top:24px">
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">DN</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Dave Nguyen</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Plumber · Paddington · 3 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#2E6B45"></span><span>Documents checked 12 Nov</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies within 1 hr</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $95/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">MC</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Mia Chen</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Electrician · Milton · 4 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#2E6B45"></span><span>Documents checked 12 Nov</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies within 2 hr</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $110/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">TB</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Tom Baker</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Carpenter · Red Hill · 5 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#2E6B45"></span><span>Documents checked 12 Nov</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies same day</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $90/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">PR</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Priya Raman</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Plumber and gasfitter · Toowong · 6 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#2E6B45"></span><span>Documents checked 12 Nov</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies within 1 hr</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $105/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">JK</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Josh Kelly</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Electrician · Bulimba · 8 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#C9C6BD"></span><span>Documents not checked yet</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies within 2 hr</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $100/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div class="avatar">AF</div>
-            <div style="min-width:0">
-              <h3 style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Amelia Ford</h3>
-              <div class="muted" style="font-size:14px;margin-top:2px">Plumber · Coorparoo · 9 km</div>
-            </div>
-          </div>
-          <div class="status" style="margin-top:20px"><span class="dot" style="background:#2E6B45"></span><span>Documents checked 12 Nov</span></div>
-          <div class="muted" style="font-size:14px;margin-top:6px">Usually replies same day</div>
-          <div style="font-size:17px;font-weight:600;margin-top:16px">From $98/hr</div>
-          <div style="display:flex;gap:12px;margin-top:20px">
-            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px">View profile</a>
-            <a class="btn btn-p" href="Book.dc.html" style="flex:1;min-height:48px;padding:0 8px;font-size:15px;color:#fff">Book</a>
-          </div>
-        </div>
-
-      </div>
+  <div class="wrap" style="width:100%;padding-bottom:16px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:stretch">
+      <div class="field"><div class="lab">Trade</div><div class="val">Plumber</div></div>
+      <div class="field"><div class="lab">Address or suburb</div><div class="val">Paddington QLD</div></div>
+      <div class="field"><div class="lab">When</div><div class="val">This week</div></div>
+      <button type="button" class="btn btn-p" style="flex:0 0 auto;min-height:56px;padding:0 32px;font-family:inherit;border:0;cursor:pointer;font-size:16px;color:#fff">Search</button>
     </div>
-  </section>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px">
+      <span class="chip">Available today</span>
+      <span class="chip">Emergency callouts</span>
+      <span class="chip chip-on">Documents checked</span>
+      <span class="chip">Under $120/hr</span>
+      <span class="muted" style="font-size:14px;margin-left:auto;max-width:640px">TradieMate lists independent tradies. We don't employ, manage or guarantee them. You agree the work and price with the tradie and pay them directly.</span>
+    </div>
+  </div>
 
-  <footer style="border-top:1px solid #E8E6E0;padding:32px 0 40px">
+  <div class="wrap" style="width:100%;flex:1;padding-bottom:32px">
+    <div style="display:flex;height:760px;border:1px solid #E8E6E0;border-radius:24px;overflow:hidden;background:#FAFAF8">
+
+      <div style="flex:0 0 460px;display:flex;flex-direction:column;border-right:1px solid #E8E6E0;min-height:0">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #E8E6E0">
+          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.3px">24 tradies near Paddington</h1>
+          <div class="muted" style="font-size:13px">Nearest first</div>
+        </div>
+        <div style="flex:1;overflow-y:auto;min-height:0">
+
+          <div class="row row-on">
+            <div class="avatar">DN</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Dave Nguyen</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$95/hr</div></div>
+              <div class="muted" style="font-size:14px">Plumber · Paddington</div>
+              <div class="eta" style="margin-top:6px;color:#2E6B45">3 km · about 8 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#2E6B45"></span>Documents checked 12 Nov · replies within 1 hr</div>
+              <div style="display:flex;gap:10px;margin-top:12px">
+                <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1">View profile</a>
+                <a class="btn btn-p" href="Book.dc.html" style="flex:1;color:#fff">Book</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar">MC</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Mia Chen</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$110/hr</div></div>
+              <div class="muted" style="font-size:14px">Electrician · Milton</div>
+              <div class="eta" style="margin-top:6px">4 km · about 11 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#2E6B45"></span>Documents checked 12 Nov · replies within 2 hr</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar">TB</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Tom Baker</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$90/hr</div></div>
+              <div class="muted" style="font-size:14px">Carpenter · Red Hill</div>
+              <div class="eta" style="margin-top:6px">5 km · about 14 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#2E6B45"></span>Documents checked 12 Nov · replies same day</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar">PR</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Priya Raman</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$105/hr</div></div>
+              <div class="muted" style="font-size:14px">Plumber and gasfitter · Toowong</div>
+              <div class="eta" style="margin-top:6px">6 km · about 15 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#2E6B45"></span>Documents checked 12 Nov · replies within 1 hr</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar">JK</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Josh Kelly</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$100/hr</div></div>
+              <div class="muted" style="font-size:14px">Electrician · Bulimba</div>
+              <div class="eta" style="margin-top:6px">8 km · about 19 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#C9C6BD"></span>Documents not checked yet · replies within 2 hr</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar">AF</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:17px;font-weight:600;letter-spacing:-0.3px">Amelia Ford</h3><div style="font-size:15px;font-weight:600;white-space:nowrap">$98/hr</div></div>
+              <div class="muted" style="font-size:14px">Plumber · Coorparoo</div>
+              <div class="eta" style="margin-top:6px">9 km · about 21 min away</div>
+              <div class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px"><span class="dot" style="background:#2E6B45"></span>Documents checked 12 Nov · replies same day</div>
+            </div>
+          </div>
+
+        </div>
+        <div class="muted" style="padding:12px 20px;border-top:1px solid #E8E6E0;font-size:12px">Drive times are estimates from each tradie's base, not live.</div>
+      </div>
+
+      <div style="flex:1;position:relative;background:#F1EFE8;overflow:hidden;min-width:0">
+        <div style="position:absolute;left:0;top:0;right:0;bottom:0"><svg viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" style="position:absolute;left:0;top:0;width:100%;height:100%" role="img" aria-label="Map of tradies near Paddington"><rect width="900" height="640" fill="#F1EFE8"/><path d="M-20 520 C150 470 260 560 420 500 S720 420 920 470 L920 660 L-20 660Z" fill="#DCE7EC"/><rect x="620" y="60" width="200" height="130" rx="16" fill="#DDE8D3"/><rect x="60" y="360" width="150" height="90" rx="16" fill="#DDE8D3"/><g stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"><path d="M0 300 L900 260"/><path d="M380 0 L440 640"/><path d="M0 130 L900 170"/><path d="M200 0 L240 640"/><path d="M640 0 L600 640"/></g><g stroke="#E4E1D8" stroke-width="4" fill="none"><path d="M0 220 L900 215"/><path d="M0 400 L900 380"/><path d="M520 0 L500 640"/><path d="M780 0 L760 640"/><path d="M90 0 L110 640"/></g><path d="M522 422 L500 380 L440 372 L436 269" stroke="#2E6B45" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div style="position:absolute;left:48%;top:42%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1A1A1A;border:3px solid #fff;box-sizing:border-box"></div><div class="pin" style="position:absolute;left:58%;top:66%;transform:translate(-50%,-100%)"><div class="pill pill-on">DN · 3 km · 8 min</div><div class="stem"></div></div><div class="pin" style="position:absolute;left:28%;top:30%;transform:translate(-50%,-100%)"><div class="pill">MC · 4 km · 11 min</div><div class="stem"></div></div><div class="pin" style="position:absolute;left:70%;top:18%;transform:translate(-50%,-100%)"><div class="pill">TB · 5 km · 14 min</div><div class="stem"></div></div><div class="pin" style="position:absolute;left:20%;top:52%;transform:translate(-50%,-100%)"><div class="pill">PR · 6 km · 15 min</div><div class="stem"></div></div><div class="pin" style="position:absolute;left:88%;top:34%;transform:translate(-50%,-100%)"><div class="pill">JK · 8 km · 19 min</div><div class="stem"></div></div><div class="pin" style="position:absolute;left:82%;top:80%;transform:translate(-50%,-100%)"><div class="pill">AF · 9 km · 21 min</div><div class="stem"></div></div></div>
+        <div style="position:relative;z-index:2;pointer-events:none;height:100%">
+        <div style="pointer-events:auto;position:absolute;left:24px;bottom:24px;width:380px;max-width:calc(100% - 48px);background:#fff;border:1px solid #C9C6BD;border-radius:16px;padding:16px;box-sizing:border-box">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="avatar" style="width:44px;height:44px;font-size:15px">DN</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:16px;font-weight:600">Dave Nguyen</div>
+              <div class="muted" style="font-size:13px">Plumber · From $95/hr</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:15px;font-weight:600;color:#2E6B45">8 min</div>
+              <div class="muted" style="font-size:13px">3 km away</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <a class="btn btn-s" href="ProfileWeb.dc.html" style="flex:1">View profile</a>
+            <a class="btn btn-p" href="Book.dc.html" style="flex:1;color:#fff">Book</a>
+          </div>
+        </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer style="border-top:1px solid #E8E6E0;padding:24px 0 32px">
     <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:24px;font-size:15px">
       <div style="max-width:640px">
         <div style="font-weight:600">TradieMate</div>
@@ -208,7 +182,7 @@ h1,h2,h3,p{margin:0}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};

@@ -5,15 +5,14 @@ import { customers } from './schema/customers'
 import { jobs } from './schema/jobs'
 import { invoices, invoiceItems, invoiceSequence } from './schema/invoices'
 import { eq, desc, inArray } from 'drizzle-orm'
-import { supabaseAdmin } from '../config/supabase'
+import { randomUUID } from 'crypto'
 
 async function getOrCreateTestUser() {
   const email = 'test@tradiemate.com'
   const phone = '+61412345678'
-  const password = 'Password123!'
 
   console.log('🔍 Checking if default test tradie exists in database...')
-  
+
   // 1. Check if the tradie already exists in database
   let [existingTradie] = await db
     .select()
@@ -26,41 +25,11 @@ async function getOrCreateTestUser() {
     return existingTradie
   }
 
-  // 2. If not in DB, check if the user exists in Supabase Auth
-  let authUserId: string | null = null
-  try {
-    console.log('🔍 Checking if user exists in Supabase Auth...')
-    const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers()
-    if (listError) throw listError
-
-    const existingAuthUser = users?.find(u => u.email === email || u.phone === phone)
-    if (existingAuthUser) {
-      console.log(`✓ Existing Supabase Auth user found: ${existingAuthUser.id}`)
-      authUserId = existingAuthUser.id
-    } else {
-      // 3. Create user in Supabase Auth if not exists
-      console.log('🌱 Creating new user in Supabase Auth...')
-      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        phone,
-        phone_confirm: true,
-        user_metadata: {
-          first_name: 'Dave',
-          last_name: 'Plumber',
-          trade_type: 'PLUMBER'
-        }
-      })
-
-      if (authError) throw authError
-      authUserId = authData.user.id
-      console.log(`✓ New Supabase Auth user created: ${authUserId}`)
-    }
-  } catch (error: any) {
-    console.warn('⚠️ Supabase Auth integration failed/skipped. Falling back to a mock auth user ID.', error.message)
-    authUserId = '00000000-0000-0000-0000-000000000000'
-  }
+  // 2. Generate a local auth user id (no external auth provider needed for seed).
+  //    Better Auth will own real user ids in production; the seed just needs a
+  //    stable uuid for the demo tradie.
+  const authUserId = randomUUID()
+  console.log(`🌱 Using generated auth user id for seed: ${authUserId}`)
 
   // 4. Create the tradie record in database
   console.log('🌱 Inserting default test tradie record in database...')

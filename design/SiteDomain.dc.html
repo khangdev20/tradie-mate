@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect your domain</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button,input,textarea{font-family:inherit}
+a{color:inherit;text-decoration:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;padding:0;background:none;color:inherit;cursor:pointer;text-align:left}
+h1,h2,h3,p{margin:0}
+.nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;color:#605E58;box-sizing:border-box}
+.nv:hover{background:#EAE8E1}
+.nv.on{background:#fff;color:#1A1A1A;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:12px;font-size:15px;font-weight:500;box-sizing:border-box;white-space:nowrap;text-align:center}
+.bp{background:#2E6B45;color:#fff}.bp:hover{background:#1F3D2B}
+.bs{background:#EEEDE8;color:#1A1A1A}.bs:hover{background:#E8E6E0}
+.bo{border:1px solid #C9C6BD;color:#1A1A1A}.bo:hover{background:#F3F2EE}
+.card{background:#F3F2EE;border-radius:16px;padding:24px;box-sizing:border-box}
+.cap{font-size:12px;font-weight:600;letter-spacing:1px;color:#2E6B45}
+.mut{color:#605E58}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.ld{flex:1;border-bottom:1px dotted #B9B6AC;margin:0 8px;height:1px;transform:translateY(-3px)}
+.lr{display:flex;align-items:baseline;font-size:15px;padding:6px 0}
+.in{width:100%;min-width:0;height:48px;border:0;border-radius:10px;background:#EEEDE8;padding:0 16px;font-size:15px;color:#1A1A1A;box-sizing:border-box;outline:none}
+.in:focus{background:#E8E6E0}
+.ta{width:100%;min-width:0;min-height:84px;border:0;border-radius:10px;background:#EEEDE8;padding:12px 16px;font-size:15px;line-height:22px;color:#1A1A1A;box-sizing:border-box;outline:none;resize:none}
+.ta:focus{background:#E8E6E0}
+.fl{font-size:13px;color:#605E58;margin-bottom:6px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:500}
+.rec{display:flex;align-items:center;gap:16px;min-height:60px;padding:10px 0;border-bottom:1px dashed #C9C6BD;font-size:14px}
+.rec code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:#fff;border-radius:8px;padding:6px 10px;word-break:break-all}
+.cp{min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;background:#EEEDE8;font-size:13px;font-weight:500;text-align:center}
+.cp:hover{background:#E8E6E0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:row;background:#FAFAF8;overflow:hidden"><aside style="width:248px;flex:none;height:900px;box-sizing:border-box;background:#F3F2EE;padding:24px 16px 16px;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 12px"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" style="flex:none;stroke:none"><rect width="34" height="34" rx="10" fill="#2E6B45"/><rect x="5" y="12" width="24" height="10" rx="3" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="12.5" y="14.5" width="9" height="5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="17" cy="17" r="1.7" fill="#fff"/><path d="M8.5 12v2.2M25.5 12v2.2M8.5 22v-2.2M25.5 22v-2.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><div><div style="font-size:16px;font-weight:600;letter-spacing:-0.2px;line-height:20px">TradieMate</div><div style="font-size:12px;color:#605E58;line-height:16px">Business</div></div></div>
+  <a href="SiteSettings.dc.html" style="display:flex;align-items:center;gap:10px;margin:16px 0 0;min-height:48px;padding:0 12px;border-radius:10px;background:#fff;box-sizing:border-box"><span style="width:28px;height:28px;border-radius:7px;background:#2F5D8A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none">DP</span><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:500;line-height:18px">Dave's Plumbing</span><span style="display:block;font-size:12px;color:#605E58;line-height:16px">3 people</span></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:#8A877E"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></a>
+  <nav aria-label="Business" style="display:flex;flex-direction:column;gap:1px;margin-top:16px;flex:1;min-height:0;overflow:hidden"><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:0px 12px 4px">RUN THE BUSINESS</div><a class="nv" href="SiteDashboard.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>Overview</a><a class="nv" href="SiteEnquiries.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>Enquiries<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">3</span></a><a class="nv" href="SiteQuotes.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M13.5 11.5h-2a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5M12 10.5v1M12 17.5v1"/></svg>Quotes<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">4</span></a><a class="nv" href="SiteSchedule.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">2</span></a><a class="nv" href="SiteCustomers.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-3.6 3.8-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/></svg>Customers</a><a class="nv" href="SitePayments.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Payments<span style="margin-left:auto;width:8px;height:8px;border-radius:50%;background:#B26F12"></span></a><a class="nv" href="SiteReviews.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Reviews</a><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:12px 12px 4px">WEBSITE</div><a class="nv" href="SiteTraffic.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>Traffic</a><a class="nv" href="SiteEditor.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg>Edit site</a><a class="nv on" href="SiteDomain.dc.html" aria-current="page" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Domain</a><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:12px 12px 4px">BUSINESS</div><a class="nv" href="SiteInsights.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Insights</a><a class="nv" href="SiteTeam.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.4 3.2-5 6.5-5s6 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.6 0 4.3 1.3 4.7 4"/></svg>Team</a><a class="nv" href="SiteReports.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a><a class="nv" href="SiteIntegrations.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/></svg>Integrations</a><a class="nv" href="SiteSettings.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</a><a class="nv" href="SitePlan.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg>Plan and billing</a></nav>
+  <a class="nv" href="Account.dc.html" style="min-height:40px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg>Back to the app</a>
+</aside><main style="flex:1;min-width:0;height:900px;box-sizing:border-box;overflow:hidden;padding:44px 56px"><div style="display:flex;gap:56px">
+  <div style="width:240px;flex:none">
+    <h1 style="font-size:32px;font-weight:600;letter-spacing:-0.8px;line-height:38px">Your domain</h1>
+    <p class="mut" style="font-size:15px;line-height:22px;margin-top:8px">Use your own web address, like davesplumbing.com.au.</p>
+    <div id="dm-steps" style="margin-top:32px"></div>
+  </div>
+  <div id="dm-main" style="flex:1;min-width:0;max-width:700px"></div>
+</div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+  if (!this._booted) {
+    this._booted = true;
+    this.stage = 'enter'; this.tries = 0; this.domain = 'davesplumbing.com.au'; this.copied = '';
+    const boot = () => { if (!document.getElementById('dm-main')) { setTimeout(boot, 30); return; } this.paint(); };
+    setTimeout(boot, 0);
+  }
+  return {};
+}
+idx() { return {enter:0, records:1, error:1, checking:2, live:3}[this.stage]; }
+paint() {
+  const sh = document.getElementById('dm-steps'), mh = document.getElementById('dm-main'); if (!sh || !mh) return;
+  const names = ['Enter your domain','Add two records','We check it','Live'];
+  const i = this.idx();
+  sh.innerHTML = names.map((n, j) => {
+    const done = j < i || this.stage === 'live', cur = j === i && this.stage !== 'live';
+    const mark = done ? '<span style="width:24px;height:24px;border-radius:50%;background:#2E6B45;color:#fff;display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" style="stroke-width:2.2"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>' :
+      '<span style="width:24px;height:24px;border-radius:50%;border:1.5px solid ' + (cur ? '#1A1A1A' : '#C9C6BD') + ';box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:' + (cur ? '#1A1A1A' : '#9B988E') + '">' + (j + 1) + '</span>';
+    return '<div style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;' + (cur ? 'font-weight:500' : done ? '' : 'color:#605E58') + '">' + mark + n + '</div>' + (j < 3 ? '<div style="width:1px;height:14px;background:#D6D3CA;margin-left:11.5px"></div>' : '');
+  }).join('');
+  let h = '';
+  const st = this.stage;
+  const back = '<a class="btn bs" href="SiteDashboard.dc.html">Back to overview</a>';
+  if (st === 'enter') {
+    h = '<div class="card" style="padding:32px"><div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">What is your web address?</div>' +
+      '<p class="mut" style="font-size:15px;line-height:22px;margin-top:8px">You need to own it already. Most tradies buy one from a domain provider such as VentraIP or GoDaddy.</p>' +
+      '<div class="fl" style="margin-top:20px">Domain</div><input class="in" id="dm-in" value="' + this.domain + '" style="height:56px;font-size:17px">' +
+      '<div style="display:flex;gap:12px;margin-top:24px"><button class="btn bp" data-go="records" style="min-height:56px;padding:0 32px;font-size:16px">Continue</button>' + back + '</div></div>' +
+      '<p class="mut" style="font-size:14px;line-height:20px;margin-top:16px">Not ready? Your site keeps working on daves-plumbing.tradiemate.site.</p>';
+  } else if (st === 'records' || st === 'error') {
+    const recs = [['A','@','203.0.113.10'],['TXT','_tradiemate','tm-verify=7f3a9c21d5b8']];
+    h = '<div class="card" style="padding:32px"><div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Add these two records where you bought ' + this.domain + '</div>' +
+      '<p class="mut" style="font-size:15px;line-height:22px;margin-top:8px">Open your domain provider, find DNS settings, and add them as shown. It takes about 2 minutes.</p>' +
+      '<div style="margin-top:16px;border-top:1px dashed #C9C6BD">' + recs.map((r, n) => '<div class="rec"><span class="cap" style="width:44px;flex:none;color:#605E58">' + r[0] + '</span><span style="width:96px;flex:none;color:#605E58">' + r[1] + '</span><code style="flex:1;min-width:0">' + r[2] + '</code><button class="cp" data-cp="' + n + '">' + (this.copied === String(n) ? 'Copied' : 'Copy') + '</button></div>').join('') + '</div>' +
+      (st === 'error' ? '<div style="margin-top:20px;border-radius:12px;background:#F8E9D2;padding:16px 18px;font-size:14px;line-height:21px;color:#5C3A06"><b style="font-weight:600">We can\'t see the TXT record yet.</b> DNS changes can take up to a few hours. Check the record name has no extra spaces, then try again.</div>' : '') +
+      '<div style="display:flex;gap:12px;margin-top:24px"><button class="btn bp" data-go="checking" style="min-height:56px;padding:0 32px;font-size:16px">Check records</button><button class="btn bs" data-go="enter">Change domain</button></div></div>';
+  } else if (st === 'checking') {
+    h = '<div class="card" style="padding:32px"><div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">Checking ' + this.domain + '</div>' +
+      '<div style="margin-top:16px;border-top:1px dashed #C9C6BD">' + ['Records found','Secure certificate (https) issued','Site switched on'].map((t, n) => '<div id="dm-c' + n + '" class="rec" style="font-size:15px"><span class="dot" style="background:#C9C6BD;width:10px;height:10px"></span><span style="flex:1">' + t + '</span><span class="mut" style="font-size:13px">Waiting</span></div>').join('') + '</div></div>';
+  } else {
+    h = '<div style="transform:rotate(-0.4deg);max-width:520px">' + this.zig(true) + '<div style="background:#fff;padding:26px 28px 24px"><div class="cap">DOMAIN LIVE</div><div style="font-size:26px;font-weight:600;letter-spacing:-0.6px;margin-top:10px">' + this.domain + '</div>' +
+      '<div style="margin-top:16px;border-top:1px dashed #C9C6BD;padding-top:12px">' + ['Records found','Certificate issued, https is on','Site is live here'].map(t => '<div style="display:flex;align-items:center;gap:12px;min-height:36px;font-size:15px"><span style="color:#2E6B45;display:flex">' + '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4.5 12.5l5 5L19.5 7"/></svg></span>' + t + '</div>').join('') + '</div>' +
+      '<p class="mut" style="font-size:14px;line-height:20px;margin-top:12px">The old TradieMate address now sends people to your domain.</p></div>' + this.zig(false) + '</div>' +
+      '<div style="display:flex;gap:12px;margin-top:28px"><a class="btn bp" href="SitePublished.dc.html" style="min-height:56px;padding:0 32px;font-size:16px">Open ' + this.domain + '</a>' + back + '</div>';
+  }
+  mh.innerHTML = h;
+  mh.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => this.go(b.getAttribute('data-go'))));
+  mh.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { this.copied = b.getAttribute('data-cp'); this.paint(); }));
+  const inp = mh.querySelector('#dm-in'); if (inp) inp.addEventListener('input', () => { this.domain = inp.value.trim() || 'davesplumbing.com.au'; });
+  if (st === 'checking') this.runCheck();
+}
+go(s) {
+  if (s === 'checking') { this.tries++; }
+  this.stage = s; this.paint();
+}
+runCheck() {
+  const set = (n, state) => {
+    const el = document.getElementById('dm-c' + n); if (!el) return;
+    const d = el.children[0], t = el.children[2];
+    if (state === 'doing') { d.style.background = '#B26F12'; t.textContent = 'Checking...'; }
+    if (state === 'ok') { d.style.background = '#2E6B45'; t.textContent = 'Done'; }
+    if (state === 'bad') { d.style.background = '#A32B2A'; t.textContent = 'Not found'; }
+  };
+  const failFirst = this.tries === 1;
+  set(0, 'doing');
+  setTimeout(() => {
+    if (failFirst) { set(0, 'bad'); setTimeout(() => { this.stage = 'error'; this.paint(); }, 700); return; }
+    set(0, 'ok'); set(1, 'doing');
+    setTimeout(() => { set(1, 'ok'); set(2, 'doing'); setTimeout(() => { set(2, 'ok'); setTimeout(() => { this.stage = 'live'; this.paint(); }, 600); }, 800); }, 900);
+  }, 900);
+}
+zig(top) {
+  const pts = []; const n = 19;
+  for (let i = 0; i <= n; i++) { const x = (400 * i / n).toFixed(1); const y = top ? (i % 2 === 0 ? 0 : 10) : (i % 2 === 0 ? 10 : 0); pts.push(x + ',' + y); }
+  const edge = top ? '400,10 0,10' : '400,0 0,0';
+  return '<svg viewBox="0 0 400 10" preserveAspectRatio="none" style="display:block;width:100%;height:10px;stroke:none"><polygon points="' + pts.join(' ') + ' ' + edge + '" fill="#fff"/></svg>';
+}
+}
+</script>
+</body>
+</html>

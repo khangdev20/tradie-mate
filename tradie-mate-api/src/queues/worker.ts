@@ -5,7 +5,6 @@
  *   - xero-sync: Syncing invoices to Xero
  *   - vapi-transcript: Processing Vapi.ai call transcripts
  *   - licence-verify: Automated licence verification via state registries
- *   - escrow-release: Releasing escrow after job completion approval
  *   - licence-schedule: Nightly document expiry reminders + licence re-checks
  *   - webhook-replay: Retrying Twilio/Vapi webhooks saved to the inbox
  *
@@ -19,15 +18,13 @@ import { tradeDocuments } from '../db/schema/documents'
 import { invoices } from '../db/schema/invoices'
 import { xeroConnections } from '../db/schema/xero'
 import { licenceAutomationRuns } from '../db/schema/licenceAutomation'
-import { escrowPayments, marketplaceBookings } from '../db/schema/marketplace'
-import { jobs } from '../db/schema/jobs'
-import { stripe } from '../config/stripe'
 import { eq, and, or, isNull, lt } from 'drizzle-orm'
 import { extractDocumentFields, evaluateOcrForDocumentType } from '../services/textract.service'
 import { checkLicenceRegistry } from '../services/licence-registry.service'
 import { CallToJobService, VapiCallPayload } from '../services/call-to-job.service'
 import { DocumentExpiryService, LicenceVerifyJob } from '../services/document-expiry.service'
 import { replayPendingWebhooks } from '../services/webhook-replay.service'
+import { OutboxService } from '../services/outbox.service'
 
 // ─── Document OCR Worker ───────────────────────────────────────────────────
 
@@ -210,69 +207,12 @@ const licenceVerifyWorker = new Worker(
   { connection: redisConnection, concurrency: 3 }
 )
 
-// ─── Escrow Release Worker (Phase 4.4) ────────────────────────────────────
-
-const escrowReleaseWorker = new Worker(
-  'escrow-release',
-  async (job: Job) => {
-    const { jobId, tradieId } = job.data
-
-    console.log(`[Escrow] Releasing escrow for job ${jobId}`)
-
-    try {
-      // Find escrow payment via booking
-      const [booking] = await db
-        .select()
-        .from(marketplaceBookings)
-        .where(eq(marketplaceBookings.jobId, jobId))
-        .limit(1)
-
-      if (!booking) {
-        console.warn(`[Escrow] No marketplace booking found for job ${jobId}`)
-        return
-      }
-
-      const [escrow] = await db
-        .select()
-        .from(escrowPayments)
-        .where(and(eq(escrowPayments.bookingId, booking.id), eq(escrowPayments.status, 'HELD')))
-        .limit(1)
-
-      if (!escrow) {
-        console.warn(`[Escrow] No held escrow found for booking ${booking.id}`)
-        return
-      }
-
-      // Capture the PaymentIntent (release funds)
-      if (escrow.stripePaymentIntentId) {
-        await stripe.paymentIntents.capture(escrow.stripePaymentIntentId)
-      }
-
-      // Update escrow and booking status
-      await db
-        .update(escrowPayments)
-        .set({ status: 'RELEASED', releasedAt: new Date() })
-        .where(eq(escrowPayments.id, escrow.id))
-
-      await db
-        .update(marketplaceBookings)
-        .set({ status: 'COMPLETED', updatedAt: new Date() })
-        .where(eq(marketplaceBookings.id, booking.id))
-
-      console.log(`[Escrow] Released ${escrow.amountCents} cents for job ${jobId}`)
-    } catch (err) {
-      console.error(`[Escrow] Release failed for job ${jobId}:`, err)
-      throw err
-    }
-  },
-  { connection: redisConnection, concurrency: 2 }
-)
-
 // ─── Scheduled Jobs ───────────────────────────────────────────────────────
 
 const licenceVerifyQueue = new Queue('licence-verify', { connection: redisConnection })
 const licenceScheduleQueue = new Queue('licence-schedule', { connection: redisConnection })
 const webhookReplayQueue = new Queue('webhook-replay', { connection: redisConnection })
+const outboxDispatchQueue = new Queue('outbox-dispatch', { connection: redisConnection })
 
 const licenceScheduleWorker = new Worker(
   'licence-schedule',
@@ -300,6 +240,11 @@ async function registerSchedules() {
     'webhook-replay-every-5-min',
     { every: 5 * 60 * 1000 },
     { name: 'replay' },
+  )
+  await outboxDispatchQueue.upsertJobScheduler(
+    'outbox-dispatch-every-10-sec',
+    { every: 10 * 1000 },
+    { name: 'dispatch' },
   )
 }
 
@@ -376,10 +321,21 @@ const webhookReplayWorker = new Worker(
   { connection: redisConnection, concurrency: 1 },
 )
 
+// ─── Outbox Dispatch Worker (core -> business, ADR-0007) ────────────────────
+
+const outboxDispatchWorker = new Worker(
+  'outbox-dispatch',
+  async () => {
+    const summary = await OutboxService.dispatchPending(20)
+    if (summary.sent || summary.failed) console.log('[OutboxDispatch]', summary)
+  },
+  { connection: redisConnection, concurrency: 1 },
+)
+
 // ─── Start All Workers ────────────────────────────────────────────────────
 
 console.log('🚀 TradieMate BullMQ Worker started')
-console.log('  Workers: document-ocr, xero-sync, vapi-transcript, licence-verify, licence-schedule, escrow-release, webhook-replay')
+console.log('  Workers: document-ocr, xero-sync, vapi-transcript, licence-verify, licence-schedule, webhook-replay, outbox-dispatch')
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
@@ -390,8 +346,8 @@ process.on('SIGTERM', async () => {
     vapiTranscriptWorker.close(),
     licenceVerifyWorker.close(),
     licenceScheduleWorker.close(),
-    escrowReleaseWorker.close(),
     webhookReplayWorker.close(),
+    outboxDispatchWorker.close(),
   ])
   process.exit(0)
 })

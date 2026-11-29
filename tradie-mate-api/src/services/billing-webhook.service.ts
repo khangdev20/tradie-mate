@@ -1,8 +1,12 @@
 import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
-import { db } from '../config/db'
+import { db, type DB } from '../config/db'
 import { tradieSubscriptions, subscriptionPlans } from '../db/schema/subscriptions'
 import { redis } from '../utils/redis'
+import { OutboxService } from './outbox.service'
+
+type Tx = Parameters<Parameters<DB['transaction']>[0]>[0]
+type Executor = DB | Tx
 
 type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'INCOMPLETE'
 
@@ -20,7 +24,8 @@ export async function markBillingEventProcessed(eventId: string): Promise<void> 
 
 export async function upsertTradieSubscription(
   subscription: Stripe.Subscription,
-  fallback?: { tradieId?: string | null; planCode?: string | null }
+  fallback?: { tradieId?: string | null; planCode?: string | null },
+  exec: Executor = db
 ) {
   const subscriptionAny = subscription as Stripe.Subscription & {
     current_period_start?: number
@@ -34,15 +39,15 @@ export async function upsertTradieSubscription(
   const priceId = subscription.items.data[0]?.price.id
   const metadata = subscription.metadata ?? {}
 
-  const planCode = metadata.planCode ?? metadata.plan_code ?? fallback?.planCode ?? (await getPlanCodeForPrice(priceId))
+  const planCode = metadata.planCode ?? metadata.plan_code ?? fallback?.planCode ?? (await getPlanCodeForPrice(priceId, exec))
   const tradieId =
-    metadata.tradieId ?? metadata.tradie_id ?? fallback?.tradieId ?? (await getTradieIdForCustomer(stripeCustomerId))
+    metadata.tradieId ?? metadata.tradie_id ?? fallback?.tradieId ?? (await getTradieIdForCustomer(stripeCustomerId, exec))
 
   if (!planCode || !tradieId) {
     console.warn(
       `[billing] Could not resolve tradie/plan for customer=${stripeCustomerId} sub=${stripeSubscriptionId}`
     )
-    return false
+    return { changed: false as const, tradieId: null }
   }
 
   const values = {
@@ -62,36 +67,75 @@ export async function upsertTradieSubscription(
     updatedAt: new Date(),
   }
 
-  const [existingBySub] = await db
+  const [existingBySub] = await exec
     .select()
     .from(tradieSubscriptions)
     .where(eq(tradieSubscriptions.stripeSubscriptionId, stripeSubscriptionId))
     .limit(1)
 
   if (existingBySub) {
-    await db.update(tradieSubscriptions).set(values).where(eq(tradieSubscriptions.id, existingBySub.id))
-    return true
+    await exec.update(tradieSubscriptions).set(values).where(eq(tradieSubscriptions.id, existingBySub.id))
+    return { changed: true as const, tradieId }
   }
 
-  const [existingByTradie] = await db
+  const [existingByTradie] = await exec
     .select()
     .from(tradieSubscriptions)
     .where(eq(tradieSubscriptions.tradieId, tradieId))
     .limit(1)
 
   if (existingByTradie) {
-    await db.update(tradieSubscriptions).set(values).where(eq(tradieSubscriptions.id, existingByTradie.id))
-    return true
+    await exec.update(tradieSubscriptions).set(values).where(eq(tradieSubscriptions.id, existingByTradie.id))
+    return { changed: true as const, tradieId }
   }
 
-  await db.insert(tradieSubscriptions).values(values)
-  return true
+  await exec.insert(tradieSubscriptions).values(values)
+  return { changed: true as const, tradieId }
 }
 
-async function getPlanCodeForPrice(priceId?: string) {
+/**
+ * Upsert subscription VÀ phát `entitlements.changed` trong cùng một transaction
+ * (ADR-0007): thay đổi dữ liệu và event là atomic. Dùng ở mọi webhook Stripe
+ * thay cho upsertTradieSubscription trực tiếp.
+ */
+export async function upsertTradieSubscriptionAndEmit(
+  subscription: Stripe.Subscription,
+  fallback?: { tradieId?: string | null; planCode?: string | null }
+) {
+  return db.transaction(async (tx) => {
+    const result = await upsertTradieSubscription(subscription, fallback, tx)
+    if (result && typeof result === 'object' && result.tradieId) {
+      await OutboxService.emitEntitlementsChangedForTradie(tx, result.tradieId)
+    }
+    return result
+  })
+}
+
+/**
+ * Đổi status của subscription theo stripeSubscriptionId VÀ phát entitlements.changed,
+ * trong cùng transaction (ADR-0007). Dùng cho các event deleted / invoice paid|failed.
+ */
+export async function updateSubscriptionStatusByStripeIdAndEmit(
+  stripeSubscriptionId: string,
+  values: { status: SubscriptionStatus; cancelAtPeriodEnd?: boolean }
+) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(tradieSubscriptions)
+      .set({ ...values, updatedAt: new Date() })
+      .where(eq(tradieSubscriptions.stripeSubscriptionId, stripeSubscriptionId))
+      .returning({ tradieId: tradieSubscriptions.tradieId })
+    if (row?.tradieId) {
+      await OutboxService.emitEntitlementsChangedForTradie(tx, row.tradieId)
+    }
+    return row ?? null
+  })
+}
+
+async function getPlanCodeForPrice(priceId: string | undefined, exec: Executor = db) {
   if (!priceId) return null
 
-  const [plan] = await db
+  const [plan] = await exec
     .select()
     .from(subscriptionPlans)
     .where(eq(subscriptionPlans.stripePriceId, priceId))
@@ -100,8 +144,8 @@ async function getPlanCodeForPrice(priceId?: string) {
   return plan?.code ?? null
 }
 
-async function getTradieIdForCustomer(stripeCustomerId: string) {
-  const [subscription] = await db
+async function getTradieIdForCustomer(stripeCustomerId: string, exec: Executor = db) {
+  const [subscription] = await exec
     .select()
     .from(tradieSubscriptions)
     .where(eq(tradieSubscriptions.stripeCustomerId, stripeCustomerId))

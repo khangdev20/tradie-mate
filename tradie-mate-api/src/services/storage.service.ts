@@ -1,27 +1,7 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { env } from '../config/env'
 import { AppError } from '../utils/errors'
-
-const REGION = process.env.AWS_REGION || 'ap-southeast-2'
-const BUCKET = process.env.AWS_S3_BUCKET || 'tradiemate-docs'
-
-let s3Client: S3Client | null = null
-
-function getS3Client(): S3Client | null {
-  if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
-    return null
-  }
-  if (!s3Client) {
-    s3Client = new S3Client({
-      region: REGION,
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-      },
-    })
-  }
-  return s3Client
-}
+import { getR2Client, R2_BUCKET, r2PublicUrl } from '../config/r2'
 
 function parseBase64Image(dataUrl: string): { buffer: Buffer; contentType: string } {
   const match = dataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/)
@@ -39,7 +19,7 @@ function parseBase64Image(dataUrl: string): { buffer: Buffer; contentType: strin
 
 export class StorageService {
   static isConfigured(): boolean {
-    return getS3Client() !== null
+    return getR2Client() !== null
   }
 
   static async uploadSignature(tradieId: string, invoiceId: string, signatureData: string): Promise<string> {
@@ -49,25 +29,24 @@ export class StorageService {
 
     const { buffer, contentType } = parseBase64Image(signatureData)
     const key = `signatures/${tradieId}/${invoiceId}.png`
-    const client = getS3Client()
+    const client = getR2Client()
 
     if (!client) {
       if (env.NODE_ENV === 'production') {
         throw new AppError('Signature storage is not configured.', 503, 'STORAGE_UNAVAILABLE')
       }
-      return `https://${BUCKET}.s3.${REGION}.amazonaws.com/${key}`
+      return r2PublicUrl(key)
     }
 
     await client.send(
       new PutObjectCommand({
-        Bucket: BUCKET,
+        Bucket: R2_BUCKET,
         Key: key,
         Body: buffer,
         ContentType: contentType,
-        ServerSideEncryption: 'AES256',
-      })
+      }),
     )
 
-    return `https://${BUCKET}.s3.${REGION}.amazonaws.com/${key}`
+    return r2PublicUrl(key)
   }
 }

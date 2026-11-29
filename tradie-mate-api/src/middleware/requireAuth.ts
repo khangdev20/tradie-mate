@@ -1,10 +1,22 @@
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { supabaseAuth } from '../config/supabase'
+import { auth } from '../config/auth'
+import { fromNodeHeaders } from 'better-auth/node'
 import { db } from '../config/db'
 import { tradies } from '../db/schema/tradies'
-
 import { env } from '../config/env'
+
+async function resolveUser(request: FastifyRequest): Promise<{ id: string; email: string | null } | null> {
+  const token = request.headers.authorization?.replace('Bearer ', '')
+
+  if (env.NODE_ENV === 'development' && token?.startsWith('mock-token')) {
+    return { id: '00000000-0000-0000-0000-000000000000', email: 'test@tradiemate.com' }
+  }
+
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
+  if (!session?.user) return null
+  return { id: session.user.id, email: session.user.email ?? null }
+}
 
 export const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
   const token = request.headers.authorization?.replace('Bearer ', '')
@@ -12,40 +24,9 @@ export const requireAuth = async (request: FastifyRequest, reply: FastifyReply) 
     return reply.status(401).send({ error: 'Authentication required' })
   }
 
-  let user: any = null
-  let error: any = null
-
-  if (env.NODE_ENV === 'development' && token.startsWith('mock-token')) {
-    user = {
-      id: '00000000-0000-0000-0000-000000000000',
-      aud: 'authenticated',
-      email: 'test@tradiemate.com',
-      phone: '+61412345678',
-      app_metadata: {},
-      user_metadata: { first_name: 'Dave', last_name: 'Plumber', trade_type: 'PLUMBER' },
-      exp: Math.floor(Date.now() / 1000) + 3600 * 24 * 365,
-    }
-  } else {
-    try {
-      const { data, error: err } = await supabaseAuth.auth.getUser(token)
-      user = data?.user
-      error = err
-    } catch (e: any) {
-      error = e
-    }
-  }
-  
-  if (error || !user) {
-    if (error?.message?.includes('expired')) {
-      return reply.status(401).send({ error: 'Token expired', code: 'TOKEN_EXPIRED' })
-    }
+  const user = await resolveUser(request)
+  if (!user) {
     return reply.status(401).send({ error: 'Invalid token' })
-  }
-
-  // Check token expiry manually as backup
-  const now = Math.floor(Date.now() / 1000)
-  if (user.aud === 'authenticated' && user.app_metadata && (user as any).exp < now) {
-     return reply.status(401).send({ error: 'Token expired', code: 'TOKEN_EXPIRED' })
   }
 
   const [tradie] = await db
@@ -62,7 +43,7 @@ export const requireAuth = async (request: FastifyRequest, reply: FastifyReply) 
     return reply.status(403).send({ error: 'Account is inactive', code: 'ACCOUNT_INACTIVE' })
   }
 
-  request.user = user
+  request.user = user as any
   request.tradie = tradie
 }
 

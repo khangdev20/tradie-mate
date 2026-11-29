@@ -18,9 +18,9 @@ svg{fill:currentColor}
 .sum{display:flex;justify-content:space-between;font-size:15px;color:#605E58;padding:4px 0}
 </style>
 </helmet>
-<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:12px 24px 28px">
-  <a href="JobDetail.dc.html" aria-label="Back" style="width:44px;height:44px;margin-left:-12px;border:0;background:transparent;color:#1A1A1A;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
-  <div style="margin-top:8px">
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:12px 24px calc(34px + env(safe-area-inset-bottom))">
+  <div style="flex:none;display:flex;align-items:center;justify-content:space-between;height:100px;padding:44px 12px 0;box-sizing:border-box;margin:-12px -24px 0;border-bottom:1px solid #E8E6E0;background:#FAFAF8"><a href="JobDetail.dc.html" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1A1A1A;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a><div style="font-size:17px;font-weight:600;letter-spacing:-0.2px">New quote</div><div style="width:44px"></div></div>
+  <div style="margin-top:16px">
     <div style="font-size:14px;color:#605E58">Quote for</div>
     <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
       <div aria-hidden="true" style="width:52px;height:52px;border-radius:26px;background:#1A1A1A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600">SK</div>
@@ -47,8 +47,10 @@ svg{fill:currentColor}
       <span style="font-size:40px;font-weight:600;letter-spacing:-1.2px">$286.00</span>
     </div>
     <div style="font-size:13px;color:#605E58;margin-top:4px;line-height:18px">Valid for 14 days. Customer approves online, no account needed.</div>
-    <a href="Jobs.dc.html" style="box-sizing:border-box;margin-top:20px;width:100%;min-height:56px;border:0;border-radius:12px;background:#2E6B45;color:#fff;font-size:17px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none">Send quote</a>
-    <button style="margin-top:10px;width:100%;min-height:56px;border:0;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer">Save draft</button>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button style="flex:1;min-height:56px;border:0;border-radius:12px;background:#EEEDE8;color:#1A1A1A;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer">Save draft</button>
+      <a href="Jobs.dc.html" style="box-sizing:border-box;flex:1.4;min-height:56px;border:0;border-radius:12px;background:#2E6B45;color:#fff;font-size:17px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none">Send quote</a>
+    </div>
   </div>
 </div>
 </x-dc>

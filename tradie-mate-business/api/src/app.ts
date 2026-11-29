@@ -1,0 +1,68 @@
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
+import type { SessionVerifier } from '@tradiemate/auth'
+import type { DB } from '@tradiemate/business-db'
+import type { CoreApiClient } from '@tradiemate/contracts'
+import type Redis from 'ioredis'
+import { ApiError } from './errors'
+import type { ApplyEventQueue } from './queues'
+import { sessionPlugin } from './plugins/session'
+import { planPlugin, type QueueApplyEvent } from './plugins/plan'
+import { eventsRoutes } from './routes/events'
+import { healthRoutes } from './routes/health'
+import { templatesRoutes } from './routes/templates'
+import { sitesRoutes, type QueueBuildSite } from './routes/sites'
+
+export type BusinessApiError = {
+  error: string
+  code: string
+  details?: unknown
+}
+
+export type BuildAppOptions = {
+  db: DB
+  core: CoreApiClient
+  verifier: SessionVerifier
+  redis?: Redis
+  queueApplyEvent?: QueueApplyEvent
+  queueBuildSite?: QueueBuildSite
+  /** Queue + secret để bật POST /events/core (webhook core). */
+  applyEventQueue?: ApplyEventQueue
+  webhookSecret?: string
+  logger?: boolean
+}
+
+export function buildApp(opts: BuildAppOptions): FastifyInstance {
+  const app = Fastify({ logger: opts.logger ?? true })
+
+  // Error shape chung: { error, code, details? } giống core.
+  app.setErrorHandler((err: FastifyError, _request, reply) => {
+    if (err instanceof ApiError) {
+      return reply.code(err.statusCode).send(err.toBody())
+    }
+    if (err.validation) {
+      return reply.code(422).send({ error: err.message, code: 'VALIDATION', details: err.validation })
+    }
+    app.log.error(err)
+    return reply.code(500).send({ error: 'Internal error', code: 'INTERNAL' })
+  })
+
+  if (opts.redis) {
+    app.register(healthRoutes, { db: opts.db, redis: opts.redis })
+  } else {
+    // Không có redis (ví dụ test): health chỉ kiểm Postgres.
+    app.get('/health', async () => ({ status: 'ok' }))
+  }
+
+  // /events/core trong scope riêng: content parser raw-body ở đây không ảnh hưởng
+  // các route JSON khác (encapsulation của Fastify register).
+  if (opts.applyEventQueue && opts.webhookSecret) {
+    app.register(eventsRoutes, { applyEvent: opts.applyEventQueue, webhookSecret: opts.webhookSecret })
+  }
+
+  app.register(sessionPlugin, { verifier: opts.verifier })
+  app.register(planPlugin, { db: opts.db, core: opts.core, queueApplyEvent: opts.queueApplyEvent })
+  app.register(templatesRoutes, { db: opts.db })
+  app.register(sitesRoutes, { db: opts.db, queueBuildSite: opts.queueBuildSite })
+
+  return app
+}

@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@tradiemate/auth": [
+        "../packages/auth/src/index.ts"
+      ],
+      "@tradiemate/business-db": [
+        "./db/src/client.ts"
+      ],
+      "@tradiemate/business-db/schema": [
+        "./db/src/schema/index.ts"
+      ],
+      "@tradiemate/business-sites/build": [
+        "./sites/src/build.ts"
+      ],
+      "@tradiemate/contracts": [
+        "../packages/contracts/src/index.ts"
+      ],
+      "@tradiemate/domain": [
+        "../packages/domain/src/index.ts"
+      ],
+      "@tradiemate/site-schema": [
+        "../packages/site-schema/src/index.ts"
+      ],
+      "@tradiemate/site-sections": [
+        "../packages/site-sections/src/index.tsx"
+      ],
+      "@tradiemate/ui": [
+        "../packages/ui/src/index.ts"
+      ]
+    }
+  }
+}

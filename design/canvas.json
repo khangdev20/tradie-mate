@@ -1,311 +1,982 @@
 {
-  "v": 3,
-  "createdOnFiles": {
-    "v": 1,
-    "at": "2026-11-23T02:50:00Z"
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Account.dc.html": {
+   "h": 844,
+   "title": "App · Account",
+   "w": 390,
+   "x": 4230,
+   "y": 4416
   },
-  "title": "TradieMate — App & Website Screens",
-  "launch": {
-    "view": "canvas"
+  "AccountDark.dc.html": {
+   "h": 844,
+   "title": "App · Account (dark)",
+   "w": 390,
+   "x": 4230,
+   "y": 5420
   },
-  "pages": [],
-  "boards": {
-    "Main.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Dashboard"
-    },
-    "JobDetail.dc.html": {
-      "x": 470,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Job Detail"
-    },
-    "Invoice.dc.html": {
-      "x": 940,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Invoice Builder"
-    },
-    "Notifications.dc.html": {
-      "x": 1410,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Notifications"
-    },
-    "Documents.dc.html": {
-      "x": 1880,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Licences & Documents"
-    },
-    "Earnings.dc.html": {
-      "x": 2350,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Earnings",
-      "is_interactive": true
-    },
-    "Landing.dc.html": {
-      "x": 0,
-      "y": 1200,
-      "w": 1440,
-      "h": 3900,
-      "title": "Website: Landing page",
-      "expand": "fill"
-    },
-    "Track.dc.html": {
-      "x": 1520,
-      "y": 1200,
-      "w": 390,
-      "h": 844,
-      "title": "Website: Customer tracking"
-    },
-    "Profile.dc.html": {
-      "x": 1990,
-      "y": 1200,
-      "w": 390,
-      "h": 980,
-      "title": "Website: Public profile"
-    },
-    "Signature.dc.html": {
-      "x": 2820,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Customer Signature"
-    },
-    "Invite.dc.html": {
-      "x": 3290,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Invite customers",
-      "is_interactive": true
-    },
-    "Welcome.dc.html": {
-      "x": 2460,
-      "y": 1200,
-      "w": 390,
-      "h": 844,
-      "title": "Website: Customer welcome"
-    },
-    "SignIn.dc.html": {
-      "x": 3760,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Sign in"
-    },
-    "Verify.dc.html": {
-      "x": 4230,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Verify code",
-      "is_interactive": true
-    },
-    "Guide.dc.html": {
-      "x": 2930,
-      "y": 1200,
-      "w": 390,
-      "h": 844,
-      "title": "Website: Customer guide (3 steps)",
-      "is_interactive": true
-    },
-    "Home.dc.html": {
-      "x": 3400,
-      "y": 1200,
-      "w": 390,
-      "h": 844,
-      "title": "Website: Customer home"
-    },
-    "TapToPay.dc.html": {
-      "x": 4700,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Collect payment: tap to pay",
-      "is_interactive": true
-    },
-    "Account.dc.html": {
-      "x": 5170,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Account"
-    },
-    "Settings.dc.html": {
-      "x": 5640,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Settings",
-      "is_interactive": true
-    },
-    "Jobs.dc.html": {
-      "x": 6110,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Jobs",
-      "is_interactive": true
-    },
-    "Invoices.dc.html": {
-      "x": 6580,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Invoices",
-      "is_interactive": true
-    },
-    "NewJob.dc.html": {
-      "x": 7050,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "New job",
-      "is_interactive": true
-    },
-    "Customers.dc.html": {
-      "x": 7520,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Customers",
-      "is_interactive": true
-    },
-    "PayOptions.dc.html": {
-      "x": 7990,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Other ways to pay",
-      "is_interactive": true
-    },
-    "CustomerPay.dc.html": {
-      "x": 3870,
-      "y": 1200,
-      "w": 390,
-      "h": 844,
-      "title": "Website: Customer pays invoice",
-      "is_interactive": true
-    },
-    "Join.dc.html": {
-      "x": 0,
-      "y": 4100,
-      "w": 1440,
-      "h": 900,
-      "title": "Website: Tradie sign-up",
-      "is_interactive": true
-    },
-    "MainDark.dc.html": {
-      "x": 0,
-      "y": -1200,
-      "w": 390,
-      "h": 844,
-      "title": "Dashboard (dark)"
-    },
-    "JobDetailDark.dc.html": {
-      "x": 470,
-      "y": -1200,
-      "w": 390,
-      "h": 844,
-      "title": "Job Detail (dark)"
-    },
-    "InvoiceDark.dc.html": {
-      "x": 940,
-      "y": -1200,
-      "w": 390,
-      "h": 844,
-      "title": "Invoice Builder (dark)"
-    },
-    "NotificationsDark.dc.html": {
-      "x": 1410,
-      "y": -1200,
-      "w": 390,
-      "h": 844,
-      "title": "Notifications (dark)"
-    },
-    "SettingsDark.dc.html": {
-      "x": 1880,
-      "y": -1200,
-      "w": 390,
-      "h": 844,
-      "title": "Settings (dark)",
-      "is_interactive": true
-    }
+  "AddExpense.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Add expense",
+   "w": 390,
+   "x": 1410,
+   "y": 4416
   },
-  "order": [
-    "Main.dc.html",
-    "JobDetail.dc.html",
-    "Invoice.dc.html",
-    "Notifications.dc.html",
-    "Documents.dc.html",
-    "Earnings.dc.html",
-    "Signature.dc.html",
-    "Landing.dc.html",
-    "Track.dc.html",
-    "Profile.dc.html",
-    "Invite.dc.html",
-    "Welcome.dc.html",
-    "SignIn.dc.html",
-    "Verify.dc.html",
-    "Guide.dc.html",
-    "Home.dc.html",
-    "TapToPay.dc.html",
-    "Account.dc.html",
-    "Settings.dc.html",
-    "Jobs.dc.html",
-    "Invoices.dc.html",
-    "NewJob.dc.html",
-    "Customers.dc.html",
-    "PayOptions.dc.html",
-    "CustomerPay.dc.html",
-    "Join.dc.html",
-    "MainDark.dc.html",
-    "JobDetailDark.dc.html",
-    "InvoiceDark.dc.html",
-    "NotificationsDark.dc.html",
-    "SettingsDark.dc.html"
-  ],
-  "notes": {
-    "title-app": {
-      "x": 0,
-      "y": -260,
-      "text": "Mobile app",
-      "kind": "title1",
-      "maxW": 2740
-    },
-    "title-web": {
-      "x": 0,
-      "y": 950,
-      "text": "Website",
-      "kind": "title1",
-      "maxW": 3300
-    },
-    "title-dark": {
-      "x": 0,
-      "y": -1460,
-      "text": "Dark mode",
-      "kind": "title1",
-      "maxW": 2300
-    }
+  "Backlog.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Money owed",
+   "w": 390,
+   "x": 470,
+   "y": 4416
   },
-  "designSystems": [
-    {
-      "title": "TradieMate",
-      "namespace": "tradiemate",
-      "artifact": "https://claude.ai/artifact/BzPBVPwwvb8SwTdEbHoKNz",
-      "version": "1795401411-1e19",
-      "copiedAt": "2026-11-23T02:50:00Z"
-    }
-  ]
+  "Book.dc.html": {
+   "h": 1100,
+   "is_interactive": true,
+   "title": "Web · Request a booking (mobile)",
+   "w": 390,
+   "x": 470,
+   "y": 6624
+  },
+  "CashPaid.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Paid in cash",
+   "w": 390,
+   "x": 5640,
+   "y": 2208
+  },
+  "CustomerPay.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Web · Customer pays invoice (mobile)",
+   "w": 390,
+   "x": 2820,
+   "y": 6624
+  },
+  "Customers.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Customers",
+   "w": 390,
+   "x": 2820,
+   "y": 4416
+  },
+  "CustomersDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Customers (dark)",
+   "w": 390,
+   "x": 2820,
+   "y": 5420
+  },
+  "Deadlines.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Deadlines",
+   "w": 390,
+   "x": 2350,
+   "y": 4416
+  },
+  "Documents.dc.html": {
+   "h": 844,
+   "title": "App · Licences and documents",
+   "w": 390,
+   "x": 3760,
+   "y": 4416
+  },
+  "DocumentsDark.dc.html": {
+   "h": 844,
+   "title": "App · Licences and documents (dark)",
+   "w": 390,
+   "x": 3760,
+   "y": 5420
+  },
+  "Earnings.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Earnings",
+   "w": 390,
+   "x": 0,
+   "y": 4416
+  },
+  "EarningsDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Earnings (dark)",
+   "w": 390,
+   "x": 0,
+   "y": 5420
+  },
+  "Expenses.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Expenses",
+   "w": 390,
+   "x": 940,
+   "y": 4416
+  },
+  "Find.dc.html": {
+   "expand": "fill",
+   "h": 1040,
+   "title": "Web · Find a tradie",
+   "w": 1440,
+   "x": 3040,
+   "y": 8084
+  },
+  "Guide.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "Web · Customer guide (mobile)",
+   "w": 390,
+   "x": 1410,
+   "y": 6624
+  },
+  "Home.dc.html": {
+   "h": 844,
+   "title": "Web · Customer home (mobile)",
+   "w": 390,
+   "x": 1880,
+   "y": 6624
+  },
+  "Invite.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Invite customers",
+   "w": 390,
+   "x": 3290,
+   "y": 4416
+  },
+  "InviteDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Invite customers (dark)",
+   "w": 390,
+   "x": 3290,
+   "y": 5420
+  },
+  "Invoice.dc.html": {
+   "h": 844,
+   "title": "App · Invoice builder",
+   "w": 390,
+   "x": 3290,
+   "y": 2208
+  },
+  "InvoiceDark.dc.html": {
+   "h": 844,
+   "title": "App · Invoice builder (dark)",
+   "w": 390,
+   "x": 3290,
+   "y": 3212
+  },
+  "Invoices.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Invoices",
+   "w": 390,
+   "x": 3760,
+   "y": 2208
+  },
+  "InvoicesDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Invoices (dark)",
+   "w": 390,
+   "x": 3760,
+   "y": 3212
+  },
+  "JobDetail.dc.html": {
+   "h": 844,
+   "title": "App · Job detail",
+   "w": 390,
+   "x": 2350,
+   "y": 2208
+  },
+  "JobDetailDark.dc.html": {
+   "h": 844,
+   "title": "App · Job detail (dark)",
+   "w": 390,
+   "x": 2350,
+   "y": 3212
+  },
+  "Jobs.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Jobs",
+   "w": 390,
+   "x": 1410,
+   "y": 2208
+  },
+  "JobsDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Jobs (dark)",
+   "w": 390,
+   "x": 1410,
+   "y": 3212
+  },
+  "Join.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Web · Tradie sign-up",
+   "w": 1440,
+   "x": 1520,
+   "y": 8084
+  },
+  "Knockoff.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Knock-off",
+   "w": 390,
+   "x": 6580,
+   "y": 2208
+  },
+  "Landing.dc.html": {
+   "expand": "fill",
+   "h": 11200,
+   "title": "Web · Landing page",
+   "w": 1440,
+   "x": 0,
+   "y": 8084
+  },
+  "Main.dc.html": {
+   "h": 844,
+   "title": "App · Dashboard",
+   "w": 390,
+   "x": 0,
+   "y": 2208
+  },
+  "MainDark.dc.html": {
+   "h": 844,
+   "title": "App · Dashboard (dark)",
+   "w": 390,
+   "x": 0,
+   "y": 3212
+  },
+  "NewJob.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · New job",
+   "w": 390,
+   "x": 1880,
+   "y": 2208
+  },
+  "NewJobDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · New job (dark)",
+   "w": 390,
+   "x": 1880,
+   "y": 3212
+  },
+  "Notifications.dc.html": {
+   "h": 844,
+   "title": "App · Notifications",
+   "w": 390,
+   "x": 940,
+   "y": 2208
+  },
+  "NotificationsDark.dc.html": {
+   "h": 844,
+   "title": "App · Notifications (dark)",
+   "w": 390,
+   "x": 940,
+   "y": 3212
+  },
+  "Offer.dc.html": {
+   "expand": "fill",
+   "h": 2700,
+   "title": "Web · Launch offer",
+   "w": 1440,
+   "x": 6080,
+   "y": 8084
+  },
+  "Offline.dc.html": {
+   "h": 844,
+   "title": "App · Dashboard offline",
+   "w": 390,
+   "x": 470,
+   "y": 2208
+  },
+  "OfflineDark.dc.html": {
+   "h": 844,
+   "title": "App · Dashboard offline (dark)",
+   "w": 390,
+   "x": 470,
+   "y": 3212
+  },
+  "PayOptions.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Other ways to pay",
+   "w": 390,
+   "x": 5170,
+   "y": 2208
+  },
+  "PayOptionsDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Other ways to pay (dark)",
+   "w": 390,
+   "x": 5170,
+   "y": 3212
+  },
+  "PayoutSetup.dc.html": {
+   "h": 844,
+   "title": "App · Get paid (Stripe setup)",
+   "w": 390,
+   "x": 2820,
+   "y": 0
+  },
+  "PayoutSetupDark.dc.html": {
+   "h": 844,
+   "title": "App · Get paid (Stripe setup) (dark)",
+   "w": 390,
+   "x": 2820,
+   "y": 1004
+  },
+  "Profile.dc.html": {
+   "h": 1040,
+   "title": "Web · Public profile (mobile)",
+   "w": 390,
+   "x": 0,
+   "y": 6624
+  },
+  "ProfileWeb.dc.html": {
+   "expand": "fill",
+   "h": 1500,
+   "title": "Web · Tradie profile",
+   "w": 1440,
+   "x": 4560,
+   "y": 8084
+  },
+  "Quote.dc.html": {
+   "h": 844,
+   "title": "App · Quote",
+   "w": 390,
+   "x": 2820,
+   "y": 2208
+  },
+  "QuoteDark.dc.html": {
+   "h": 844,
+   "title": "App · Quote (dark)",
+   "w": 390,
+   "x": 2820,
+   "y": 3212
+  },
+  "Readiness.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Ready for jobs",
+   "w": 390,
+   "x": 3290,
+   "y": 0
+  },
+  "Settings.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Settings",
+   "w": 390,
+   "x": 4700,
+   "y": 4416
+  },
+  "SettingsDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Settings (dark)",
+   "w": 390,
+   "x": 4700,
+   "y": 5420
+  },
+  "SignIn.dc.html": {
+   "h": 844,
+   "title": "App · Sign in",
+   "w": 390,
+   "x": 0,
+   "y": 0,
+   "is_interactive": true
+  },
+  "SignInDark.dc.html": {
+   "h": 844,
+   "title": "App · Sign in (dark)",
+   "w": 390,
+   "x": 0,
+   "y": 1004,
+   "is_interactive": true
+  },
+  "Signature.dc.html": {
+   "h": 844,
+   "title": "App · Customer signature",
+   "w": 390,
+   "x": 4230,
+   "y": 2208
+  },
+  "SignatureDark.dc.html": {
+   "h": 844,
+   "title": "App · Customer signature (dark)",
+   "w": 390,
+   "x": 4230,
+   "y": 3212
+  },
+  "SiteCustomers.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Customers",
+   "w": 1440,
+   "x": 6080,
+   "y": 22404
+  },
+  "SiteDashboard.dc.html": {
+   "h": 900,
+   "title": "Control panel · Overview",
+   "w": 1440,
+   "x": 0,
+   "y": 22404
+  },
+  "SiteDomain.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Site builder · Connect a domain",
+   "w": 1440,
+   "x": 3510,
+   "y": 19644
+  },
+  "SiteEditor.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Site builder · Editor",
+   "w": 1440,
+   "x": 1990,
+   "y": 19644
+  },
+  "SiteEnquiries.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Enquiries",
+   "w": 1440,
+   "x": 1520,
+   "y": 22404
+  },
+  "SiteIntegrations.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Integrations",
+   "w": 1440,
+   "x": 16720,
+   "y": 22404
+  },
+  "SiteIntro.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Your website (add-on)",
+   "w": 390,
+   "x": 0,
+   "y": 19644
+  },
+  "SitePayments.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Payments",
+   "w": 1440,
+   "x": 7600,
+   "y": 22404
+  },
+  "SitePlan.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Plan and billing",
+   "w": 1440,
+   "x": 19760,
+   "y": 22404
+  },
+  "SitePublished.dc.html": {
+   "h": 2400,
+   "title": "Site builder · Tradie's published site",
+   "w": 1440,
+   "x": 5030,
+   "y": 19644
+  },
+  "SiteReports.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Reports",
+   "w": 1440,
+   "x": 15200,
+   "y": 22404
+  },
+  "SiteReviews.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Reviews",
+   "w": 1440,
+   "x": 9120,
+   "y": 22404
+  },
+  "SiteSchedule.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Schedule",
+   "w": 1440,
+   "x": 4560,
+   "y": 22404
+  },
+  "SiteSettings.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Settings",
+   "w": 1440,
+   "x": 18240,
+   "y": 22404
+  },
+  "SiteSms.dc.html": {
+   "h": 844,
+   "title": "Site builder · Customer texts with own-domain links (mobile)",
+   "w": 390,
+   "x": 6550,
+   "y": 19644
+  },
+  "SiteTeam.dc.html": {
+   "h": 900,
+   "title": "Control panel · Team",
+   "w": 1440,
+   "x": 13680,
+   "y": 22404
+  },
+  "SiteTemplates.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Site builder · Choose a style",
+   "w": 1440,
+   "x": 470,
+   "y": 19644
+  },
+  "SiteTrack.dc.html": {
+   "h": 844,
+   "title": "Site builder · Tracking page on own domain (mobile)",
+   "w": 390,
+   "x": 7020,
+   "y": 19644
+  },
+  "SiteTraffic.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "Control panel · Traffic",
+   "w": 1440,
+   "x": 10640,
+   "y": 22404
+  },
+  "SnapDocket.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Snap a docket",
+   "w": 390,
+   "x": 6110,
+   "y": 2208
+  },
+  "TapToPay.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Tap to pay",
+   "w": 390,
+   "x": 4700,
+   "y": 2208
+  },
+  "TapToPayDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Tap to pay (dark)",
+   "w": 390,
+   "x": 4700,
+   "y": 3212
+  },
+  "TaxReport.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Tax report",
+   "w": 390,
+   "x": 1880,
+   "y": 4416
+  },
+  "Track.dc.html": {
+   "h": 844,
+   "title": "Web · Customer tracking (mobile)",
+   "w": 390,
+   "x": 2350,
+   "y": 6624
+  },
+  "Verify.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Verify code",
+   "w": 390,
+   "x": 2350,
+   "y": 0
+  },
+  "VerifyDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "App · Verify code (dark)",
+   "w": 390,
+   "x": 2350,
+   "y": 1004
+  },
+  "Welcome.dc.html": {
+   "h": 844,
+   "title": "Web · Customer welcome (mobile)",
+   "w": 390,
+   "x": 940,
+   "y": 6624
+  },
+  "SignInEmail.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "App · Sign in with email",
+   "is_interactive": true
+  },
+  "SignUp.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "App · Create account",
+   "is_interactive": true
+  },
+  "ForgotPassword.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "App · Forgot password",
+   "is_interactive": true
+  },
+  "NewPassword.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "App · New password",
+   "is_interactive": true
+  },
+  "SignInEmailDark.dc.html": {
+   "x": 470,
+   "y": 1004,
+   "w": 390,
+   "h": 844,
+   "title": "App · Sign in with email (dark)",
+   "is_interactive": true
+  },
+  "SignUpDark.dc.html": {
+   "x": 940,
+   "y": 1004,
+   "w": 390,
+   "h": 844,
+   "title": "App · Create account (dark)",
+   "is_interactive": true
+  },
+  "ForgotPasswordDark.dc.html": {
+   "x": 1410,
+   "y": 1004,
+   "w": 390,
+   "h": 844,
+   "title": "App · Forgot password (dark)",
+   "is_interactive": true
+  },
+  "NewPasswordDark.dc.html": {
+   "x": 1880,
+   "y": 1004,
+   "w": 390,
+   "h": 844,
+   "title": "App · New password (dark)",
+   "is_interactive": true
+  },
+  "SiteQuotes.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Control panel · Quotes",
+   "x": 3040,
+   "y": 22404
+  },
+  "SiteInsights.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Control panel · Insights · Money",
+   "x": 12160,
+   "y": 22404
+  },
+  "SiteInsightsLeads.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Control panel · Insights · Where work comes from",
+   "x": 12160,
+   "y": 23504
+  },
+  "SiteInsightsCrew.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Control panel · Insights · Crew",
+   "x": 13680,
+   "y": 23504
+  },
+  "SiteInsightsRepeat.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Control panel · Insights · Repeat work",
+   "x": 15200,
+   "y": 23504
+  },
+  "SiteDigest.dc.html": {
+   "w": 640,
+   "h": 860,
+   "title": "Control panel · Monday summary email",
+   "x": 16720,
+   "y": 23504
+  },
+  "SiteTemplateStore.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Site builder · Template store",
+   "x": 7490,
+   "y": 19644
+  },
+  "SiteTemplatePreview.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Site builder · Template preview with your content",
+   "x": 9010,
+   "y": 19644
+  },
+  "SiteTemplateBuy.dc.html": {
+   "w": 1440,
+   "h": 900,
+   "title": "Site builder · Buy a template to publish",
+   "x": 10530,
+   "y": 19644
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-23T02:50:00Z",
+  "v": 1
+ },
+ "designSystems": [
+  {
+   "artifact": "https://claude.ai/artifact/BzPBVPwwvb8SwTdEbHoKNz",
+   "copiedAt": "2026-11-23T02:50:00Z",
+   "namespace": "tradiemate",
+   "title": "TradieMate",
+   "version": "1795401411-1e19"
+  }
+ ],
+ "launch": {
+  "view": "canvas"
+ },
+ "noteOrder": [
+  "title-0",
+  "title-0-dark",
+  "title-1",
+  "title-1-dark",
+  "title-2",
+  "title-2-dark",
+  "title-3",
+  "title-4",
+  "title-5",
+  "title-6",
+  "title-7"
+ ],
+ "notes": {
+  "title-0": {
+   "kind": "title1",
+   "maxW": 3680,
+   "text": "App: sign in and setup",
+   "w": 406,
+   "x": 0,
+   "y": -120
+  },
+  "title-0-dark": {
+   "kind": "title1",
+   "maxW": 3680,
+   "text": "Dark mode",
+   "w": 240,
+   "x": 0,
+   "y": 884
+  },
+  "title-1": {
+   "kind": "title1",
+   "maxW": 6970,
+   "text": "App: jobs and getting paid",
+   "w": 462,
+   "x": 0,
+   "y": 2088
+  },
+  "title-1-dark": {
+   "kind": "title1",
+   "maxW": 6970,
+   "text": "Dark mode",
+   "w": 240,
+   "x": 0,
+   "y": 3092
+  },
+  "title-2": {
+   "kind": "title1",
+   "maxW": 5090,
+   "text": "App: money, customers and admin",
+   "w": 532,
+   "x": 0,
+   "y": 4296
+  },
+  "title-2-dark": {
+   "kind": "title1",
+   "maxW": 5090,
+   "text": "Dark mode",
+   "w": 240,
+   "x": 0,
+   "y": 5300
+  },
+  "title-3": {
+   "kind": "title1",
+   "maxW": 3210,
+   "text": "Web: pages the customer opens on mobile",
+   "w": 686,
+   "x": 0,
+   "y": 6504
+  },
+  "title-4": {
+   "kind": "title1",
+   "maxW": 7520,
+   "text": "Web: desktop",
+   "w": 320,
+   "x": 0,
+   "y": 7964
+  },
+  "title-5": {
+   "kind": "title1",
+   "maxW": 11970,
+   "text": "Site builder (separate service, customer-facing pages included)",
+   "w": 462,
+   "x": 0,
+   "y": 19524
+  },
+  "title-6": {
+   "kind": "title1",
+   "maxW": 21200,
+   "text": "Control panel (separate service)",
+   "w": 462,
+   "x": 0,
+   "y": 22284
+  },
+  "title-7": {
+   "kind": "title1",
+   "maxW": 6080,
+   "text": "Control panel: more Insights tabs and the Monday summary email",
+   "w": 900,
+   "x": 12160,
+   "y": 23384
+  }
+ },
+ "order": [
+  "SignIn.dc.html",
+  "SignInEmail.dc.html",
+  "SignUp.dc.html",
+  "ForgotPassword.dc.html",
+  "NewPassword.dc.html",
+  "Verify.dc.html",
+  "PayoutSetup.dc.html",
+  "Readiness.dc.html",
+  "SignInDark.dc.html",
+  "SignInEmailDark.dc.html",
+  "SignUpDark.dc.html",
+  "ForgotPasswordDark.dc.html",
+  "NewPasswordDark.dc.html",
+  "VerifyDark.dc.html",
+  "PayoutSetupDark.dc.html",
+  "Main.dc.html",
+  "Offline.dc.html",
+  "Notifications.dc.html",
+  "Jobs.dc.html",
+  "NewJob.dc.html",
+  "JobDetail.dc.html",
+  "Quote.dc.html",
+  "Invoice.dc.html",
+  "Invoices.dc.html",
+  "Signature.dc.html",
+  "TapToPay.dc.html",
+  "PayOptions.dc.html",
+  "CashPaid.dc.html",
+  "SnapDocket.dc.html",
+  "Knockoff.dc.html",
+  "MainDark.dc.html",
+  "OfflineDark.dc.html",
+  "NotificationsDark.dc.html",
+  "JobsDark.dc.html",
+  "NewJobDark.dc.html",
+  "JobDetailDark.dc.html",
+  "QuoteDark.dc.html",
+  "InvoiceDark.dc.html",
+  "InvoicesDark.dc.html",
+  "SignatureDark.dc.html",
+  "TapToPayDark.dc.html",
+  "PayOptionsDark.dc.html",
+  "Earnings.dc.html",
+  "Backlog.dc.html",
+  "Expenses.dc.html",
+  "AddExpense.dc.html",
+  "TaxReport.dc.html",
+  "Deadlines.dc.html",
+  "Customers.dc.html",
+  "Invite.dc.html",
+  "Documents.dc.html",
+  "Account.dc.html",
+  "Settings.dc.html",
+  "EarningsDark.dc.html",
+  "CustomersDark.dc.html",
+  "InviteDark.dc.html",
+  "DocumentsDark.dc.html",
+  "AccountDark.dc.html",
+  "SettingsDark.dc.html",
+  "Profile.dc.html",
+  "Book.dc.html",
+  "Welcome.dc.html",
+  "Guide.dc.html",
+  "Home.dc.html",
+  "Track.dc.html",
+  "CustomerPay.dc.html",
+  "Landing.dc.html",
+  "Join.dc.html",
+  "Find.dc.html",
+  "ProfileWeb.dc.html",
+  "Offer.dc.html",
+  "SiteIntro.dc.html",
+  "SiteTemplates.dc.html",
+  "SiteEditor.dc.html",
+  "SiteDomain.dc.html",
+  "SitePlan.dc.html",
+  "SitePublished.dc.html",
+  "SiteSms.dc.html",
+  "SiteTrack.dc.html",
+  "SiteDashboard.dc.html",
+  "SiteEnquiries.dc.html",
+  "SiteCustomers.dc.html",
+  "SiteSchedule.dc.html",
+  "SitePayments.dc.html",
+  "SiteReviews.dc.html",
+  "SiteTraffic.dc.html",
+  "SiteTeam.dc.html",
+  "SiteReports.dc.html",
+  "SiteIntegrations.dc.html",
+  "SiteSettings.dc.html",
+  "SiteQuotes.dc.html",
+  "SiteInsights.dc.html",
+  "SiteInsightsLeads.dc.html",
+  "SiteInsightsCrew.dc.html",
+  "SiteInsightsRepeat.dc.html",
+  "SiteDigest.dc.html",
+  "SiteTemplateStore.dc.html",
+  "SiteTemplatePreview.dc.html",
+  "SiteTemplateBuy.dc.html"
+ ],
+ "pages": [],
+ "title": "TradieMate — App & Website Screens"
 }

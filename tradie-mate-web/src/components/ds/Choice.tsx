@@ -65,7 +65,7 @@ export function ChipGroup<T extends string>({ label, hideLabel, options, value, 
               onClick={() => onChange(o.value)}
               className={cn(
                 "inline-flex min-h-11 items-center gap-2 rounded-full px-[18px] text-tm-small font-medium transition-colors",
-                on ? "bg-tm-ink text-white" : cn("bg-tm-fill-button text-tm-ink hover:bg-tm-hairline", onSoft),
+                on ? "bg-tm-ink text-white" : cn("bg-tm-fill-soft text-tm-ink hover:bg-tm-hairline", onSoft),
                 focusRing,
               )}
             >
@@ -145,7 +145,7 @@ export function RadioList<T extends string>({ label, options, value, onChange, c
                 {o.label}
                 {o.description ? <span className="block text-[14px] font-normal text-tm-muted">{o.description}</span> : null}
               </span>
-              <span aria-hidden className={cn("inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.75px]", on ? "border-tm-cta" : "border-tm-hairline-strong")}>
+              <span aria-hidden className={cn("inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.75px]", on ? "border-tm-cta" : "border-tm-hairline")}>
                 <span className={cn("size-[11px] rounded-full", on ? "bg-tm-cta" : "bg-transparent")} />
               </span>
             </button>

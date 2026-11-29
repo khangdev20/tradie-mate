@@ -59,7 +59,7 @@ export function DocumentUploadScreen() {
           'TradieMate needs camera access to scan your documents. You can also choose a photo or PDF from your device.',
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Choose File', onPress: () => pickFromDevice(docType) }
+            { text: 'Choose File', onPress: pickFromDevice }
           ]
         )
         return
@@ -72,7 +72,7 @@ export function DocumentUploadScreen() {
         'No back camera detected on this device. Choose a photo or PDF from your device instead.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Choose File', onPress: () => pickFromDevice(docType) }
+          { text: 'Choose File', onPress: pickFromDevice }
         ]
       )
       return
@@ -81,29 +81,10 @@ export function DocumentUploadScreen() {
     setCameraModalVisible(true)
   }
 
-  const pickFromDevice = async (docType: string) => {
-    try {
-      const DocumentPicker = require('react-native-document-picker').default
-      const pick = await DocumentPicker.pick({
-        type: [DocumentPicker.types.images, DocumentPicker.types.pdf],
-        copyTo: 'cachesDirectory',
-      })
-      const file = Array.isArray(pick) ? pick[0] : pick
-
-      setOcrAnalyzing(true)
-      await uploadOnboardingDocument(docType, {
-        uri: file.fileCopyUri || file.uri,
-        name: file.name || `${docType.toLowerCase()}`,
-        type: file.type || 'application/octet-stream',
-      })
-      Alert.alert('Upload Complete', `Your ${docType.replace('_', ' ')} was submitted for verification.`)
-    } catch (err: any) {
-      if (err?.code === 'DOCUMENT_PICKER_CANCELED') return
-      Alert.alert('Upload Failed', err?.message || 'Could not upload the document. Please try again.')
-    } finally {
-      setOcrAnalyzing(false)
-      setActiveUploadDoc(null)
-    }
+  const pickFromDevice = async () => {
+    // Chọn file tạm tắt (document-picker gỡ để chạy test login).
+    // Khôi phục đầy đủ sau khi thay @react-native-documents/picker.
+    Alert.alert('Tạm tắt', 'Chọn tệp đang tạm tắt trong bản build test.')
   }
 
   const handleTakePhoto = async () => {
@@ -282,7 +263,7 @@ export function DocumentUploadScreen() {
 
             <TouchableOpacity style={styles.chooseFileBtn} onPress={() => {
               setCameraModalVisible(false)
-              pickFromDevice(activeUploadDoc!)
+              pickFromDevice()
             }}>
               <Text style={styles.chooseFileText}>Choose File</Text>
             </TouchableOpacity>

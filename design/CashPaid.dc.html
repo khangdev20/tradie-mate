@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paid in cash</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+.lr{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;border-bottom:1px solid #E8E6E0;font-size:16px}
+.lr:last-child{border-bottom:0}
+.k{font-size:15px;color:#605E58}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FAFAF8;overflow:hidden;padding:12px 24px calc(34px + env(safe-area-inset-bottom))">
+  <div style="flex:none;display:flex;align-items:center;justify-content:space-between;height:100px;padding:44px 12px 0;box-sizing:border-box;margin:-12px -24px 0;border-bottom:1px solid #E8E6E0;background:#FAFAF8"><a href="PayOptions.dc.html" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1A1A1A;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a><div style="font-size:17px;font-weight:600;letter-spacing:-0.2px">Collect payment</div><div style="width:44px"></div></div>
+
+  <div style="margin-top:16px">
+    <div style="font-size:14px;color:#605E58">Sarah Kowalski · Blocked drain, Kitchen</div>
+    <div style="font-size:48px;font-weight:600;letter-spacing:-1.6px;line-height:54px;margin-top:4px">$286.00</div>
+  </div>
+
+  <div style="margin-top:24px;border-radius:20px;background:#F3F2EE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 24px">
+    <div style="width:88px;height:88px;border-radius:44px;background:#2E6B45;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" style="fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M11 25l9 9 17-19"/></svg></div>
+    <div style="text-align:center">
+      <div style="font-size:24px;font-weight:600;letter-spacing:-0.4px;line-height:30px">Paid in cash</div>
+      <div style="font-size:15px;color:#605E58;line-height:22px;margin-top:6px">Receipt sent to Sarah by text.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px;border-top:1px solid #E8E6E0">
+    <div class="lr"><span class="k">Cash received</span><span style="font-weight:500">$286.00</span></div>
+    <div class="lr"><span class="k">GST included</span><span style="font-weight:500">$26.00</span></div>
+    <div class="lr"><span class="k">Card fee</span><span style="font-weight:500;color:#2E6B45">$0.00</span></div>
+    <div class="lr"><span class="k">Counted in</span><span style="font-weight:500;text-align:right">Earnings and tax report</span></div>
+  </div>
+
+  <div style="margin-top:auto">
+    <div style="font-size:13px;color:#686660;text-align:center;line-height:18px;margin-bottom:12px">Paid invoices can't be edited. Fix a mistake with a credit note.</div>
+    <a href="Main.dc.html" style="min-height:56px;border-radius:12px;text-decoration:none;font-size:17px;font-weight:500;display:flex;align-items:center;justify-content:center;background:#2E6B45;color:#fff">Done</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

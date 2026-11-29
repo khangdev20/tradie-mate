@@ -1,0 +1,33 @@
+---
+import { renderToStaticMarkup } from 'react-dom/server'
+import { renderSite } from '@tradiemate/site-sections'
+import { parseSiteDocument } from '@tradiemate/site-schema'
+import { loadBuildInput } from '../build-input'
+
+// Build tĩnh: worker ghi document + coreData ra file (SITE_BUILD_INPUT) trước khi
+// gọi astro build; trang đọc file đó. Không có dữ liệu động lúc view (ADR-0006).
+const input = loadBuildInput()
+const site = parseSiteDocument(input.document)
+const brand = site.themeOverrides?.brandColor ?? '#2E6B45'
+
+// Render React tree thành HTML tĩnh (không client JS).
+const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreData }))
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.slug}</title>
+    <style define:vars={{ brand }}>
+      :root { --brand: var(--brand); }
+      body { margin: 0; font-family: 'Inter', system-ui, sans-serif; color: #1a1a1a; }
+      .tm-hero { padding: 64px 20px; text-align: center; }
+      .tm-hero__title { font-size: 32px; margin: 0 0 12px; }
+      .tm-hero__subline { color: #605e58; margin: 0 0 20px; }
+      .tm-hero__call { display: inline-block; padding: 12px 20px; border-radius: 12px; background: var(--brand); color: #fff; text-decoration: none; }
+    </style>
+  </head>
+  <body set:html={bodyHtml}></body>
+</html>

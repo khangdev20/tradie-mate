@@ -41,7 +41,6 @@ export type TypeVariant = keyof typeof type
 export const radius = {
   segment: 10,
   control: 12,
-  segmentTrack: 14,
   card: 16,
   bubble: 18,
   panel: 20,

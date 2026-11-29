@@ -4,12 +4,15 @@
   "workspaces": [
     "packages/*",
     "tradie-mate-api",
-    "tradie-mate-web"
+    "tradie-mate-web",
+    "tradie-mate-business/*"
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev -w tradie-mate-api\" \"npm run dev -w tradie-mate-web -- --port 3001\"",
     "dev:api": "npm run dev -w tradie-mate-api",
     "dev:web": "npm run dev -w tradie-mate-web",
+    "dev:business": "concurrently -k -n business-api,business-panel,business-worker -c green,cyan,magenta \"npm run dev -w @tradiemate/business-api\" \"npm run dev -w @tradiemate/business-panel\" \"npm run dev -w @tradiemate/business-worker\"",
+    "dev:all": "concurrently -k -n api,web,business-api,business-panel,business-worker -c green,cyan,magenta,blue,yellow \"npm run dev -w tradie-mate-api\" \"npm run dev -w tradie-mate-web -- --port 3001\" \"npm run dev -w @tradiemate/business-api\" \"npm run dev -w @tradiemate/business-panel\" \"npm run dev -w @tradiemate/business-worker\"",
     "test:api": "npm run test -w tradie-mate-api",
     "build:web": "npm run build -w tradie-mate-web",
     "build:api": "npm run build -w tradie-mate-api"

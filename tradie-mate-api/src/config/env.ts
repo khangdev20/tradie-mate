@@ -4,9 +4,6 @@ import 'dotenv/config'
 if (process.env.NODE_ENV === 'test') {
   process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/tradiemate_test'
   process.env.DIRECT_DATABASE_URL ??= 'postgres://test:test@localhost:5432/tradiemate_test'
-  process.env.SUPABASE_URL ??= 'https://test.supabase.co'
-  process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'test-service-role-key'
-  process.env.SUPABASE_ANON_KEY ??= 'test-anon-key'
   process.env.JWT_SECRET ??= 'test-jwt-secret-at-least-32-characters'
   process.env.FIREBASE_PROJECT_ID ??= 'tradiemate-test'
   process.env.FIREBASE_CLIENT_EMAIL ??= 'firebase-admin@tradiemate-test.iam.gserviceaccount.com'
@@ -20,21 +17,24 @@ if (process.env.NODE_ENV === 'test') {
   process.env.XERO_CLIENT_ID ??= 'test-xero-client-id'
   process.env.XERO_CLIENT_SECRET ??= 'test-xero-client-secret'
   process.env.ATO_ABN_API_GUID ??= 'test-ato-guid'
+  process.env.OUTBOX_WEBHOOK_SECRET ??= 'test-outbox-secret-at-least-32-characters'
+  process.env.INTERNAL_SERVICE_TOKEN ??= 'test-internal-service-token-32-characters'
+  process.env.BUSINESS_WEBHOOK_URL ??= 'http://localhost:4000/webhooks/core'
 }
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.string().default('3000'),
 
-  // Database (Drizzle + Supabase)
+  // Database (Drizzle + Managed Postgres)
   DATABASE_URL: z.string().url(),        // Pooled for queries
   DIRECT_DATABASE_URL: z.string().url(), // Direct for migrations
 
-  // Supabase
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  SUPABASE_ANON_KEY: z.string().min(1),
-  SUPABASE_STORAGE_BUCKET: z.string().default('tradiemate-docs'),
+  // Better Auth social providers (OAuth — client id/secret riêng, không qua Supabase)
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  APPLE_CLIENT_ID: z.string().optional(),
+  APPLE_CLIENT_SECRET: z.string().optional(),
 
   // JWT
   JWT_SECRET: z.string().min(32),
@@ -70,14 +70,27 @@ const envSchema = z.object({
   // ATO ABN lookup
   ATO_ABN_API_GUID: z.string(),
 
-  // AWS (S3 + Textract) — bucket optional so local/dev can skip real uploads
+  // AWS Textract (OCR) — kept on AWS; R2 has no OCR service
   AWS_REGION: z.string().default('ap-southeast-2'),
-  AWS_S3_BUCKET: z.string().optional(),
   AWS_ACCESS_KEY_ID: z.string().optional(),
   AWS_SECRET_ACCESS_KEY: z.string().optional(),
 
+  // Cloudflare R2 (object storage — S3-compatible, replaces AWS S3)
+  // Endpoint looks like: https://<accountid>.r2.cloudflarestorage.com
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ENDPOINT: z.string().url().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().default('tradiemate-docs'),
+  // Public base URL for served objects (custom domain or r2.dev subdomain)
+  R2_PUBLIC_URL: z.string().url().optional(),
+
   // Web + integrations
   WEB_APP_URL: z.string().url().optional(),
+  // Business panel (ADR-0009 bước 7): trusted origin cho Better Auth + cookie cross-subdomain.
+  BUSINESS_PANEL_URL: z.string().url().optional(),
+  // Domain gốc để cookie dùng chung giữa app và panel (vd ".tradiemate.com"). Rỗng = tắt.
+  AUTH_COOKIE_DOMAIN: z.string().optional(),
   XERO_REDIRECT_URI: z.string().url().optional(),
   VAPI_WEBHOOK_SECRET: z.string().optional(),
   VAPI_DEFAULT_ASSISTANT_ID: z.string().optional(),
@@ -88,6 +101,13 @@ const envSchema = z.object({
   NSW_LICENCE_API_URL: z.string().url().optional(),
   QLD_LICENCE_API_URL: z.string().url().optional(),
   VIC_LICENCE_API_URL: z.string().url().optional(),
+
+  // Business website service sync (ADR-0007: outbox -> business webhook + internal API)
+  // Bắt buộc ở production; optional ở dev/test để chưa cần dựng business service.
+  OUTBOX_WEBHOOK_SECRET: z.string().min(32).optional(),   // HMAC ký webhook gửi business
+  BUSINESS_WEBHOOK_URL: z.string().url().optional(),       // endpoint nhận ở business worker
+  INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer cho /internal/*
+  INTERNAL_IP_ALLOWLIST: z.string().optional(),            // CIDR/IP ngăn cách bằng dấu phẩy; trống = tắt
 })
 
 // Use safeParse to provide better error messages if validation fails

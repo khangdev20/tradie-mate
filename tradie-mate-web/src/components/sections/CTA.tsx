@@ -8,8 +8,8 @@ export default function CTA() {
           Ready to take control of your work day?
         </h2>
         <p className="text-[17px] leading-relaxed text-white/80 mb-10">
-          Join thousands of Aussie tradies saving 10+ hours a week on
-          paperwork. Free to start — no credit card required.
+          Jobs, invoices and getting paid, all in one app built for Aussie
+          tradies. Free to start — no credit card required.
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-4">
           <a
@@ -38,7 +38,7 @@ export default function CTA() {
           </a>
         </div>
         <p className="text-caption text-white/60 mt-8">
-          14-day free trial on Pro · Cancel anytime ·{" "}
+          7-day free trial on Solo · Cancel anytime ·{" "}
           <a
             href="mailto:hello@tradiemate.com.au"
             className="underline underline-offset-2 hover:text-white transition-colors"

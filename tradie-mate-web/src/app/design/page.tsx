@@ -61,7 +61,6 @@ export const metadata: Metadata = {
 };
 
 const NAV = [
-  { label: "Find a tradie", href: "/marketplace" },
   { label: "How it works", href: "#how" },
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
@@ -72,7 +71,7 @@ export default function DesignCatalogPage() {
 
   return (
     <div className="tm-grid min-h-screen bg-tm-canvas text-tm-ink">
-      <SiteHeader links={NAV} cta={{ label: "Get early access", href: "#cta" }} currentHref="/marketplace" />
+      <SiteHeader links={NAV} cta={{ label: "Get early access", href: "#cta" }} />
 
       <main id="main">
         <Section tone="soft" grid spacing="lg" labelledBy="hero-title">
@@ -289,16 +288,16 @@ export default function DesignCatalogPage() {
                 <PriceLine label="Customer pays" value="$286.00" />
                 <PriceLine label="Stripe fee (1.65% + 30c)" value="-$5.02" />
                 <PriceLine label="TradieMate fee" value="$0.00" />
-                <PriceLine label="Solo, month 1" was="$29.00" value="$14.50" />
+                <PriceLine label="Solo plan" was="$29.00" value="$19.00" />
               </Card>
               <KeyValueList>
-                <KeyValue label="Month 1" value="$14.50" />
-                <KeyValue label="Month 4 onwards" value="$29.00" />
-                <KeyValue label="You save" value="$43.50" strong />
+                <KeyValue label="Founding price" value="$19.00" />
+                <KeyValue label="Standard price" value="$29.00" />
+                <KeyValue label="You save each month" value="$10.00" strong />
               </KeyValueList>
               <ScheduleBars
-                label="First six months: $14.50 for months 1 to 3, then $29 a month"
-                months={[1, 2, 3, 4, 5, 6].map((m) => ({ label: `Month ${m}`, amount: m <= 3 ? 14.5 : 29, display: m <= 3 ? "$14.50" : "$29", discounted: m <= 3 }))}
+                label="Founding price: $19 a month for as long as you stay subscribed, then $29 for new customers"
+                months={[1, 2, 3, 4, 5, 6].map((m) => ({ label: `Month ${m}`, amount: 19, display: "$19", discounted: true }))}
               />
             </div>
           </div>
@@ -385,7 +384,6 @@ export default function DesignCatalogPage() {
 
       <SiteFooter
         links={[
-          { label: "Find a tradie", href: "/marketplace" },
           { label: "Privacy", href: "#" },
           { label: "Terms", href: "#" },
           { label: "Contact", href: "#" },

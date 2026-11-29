@@ -1,8 +1,8 @@
 /** Must match tradie-mate-web/src/legal/constants.ts LEGAL_VERSIONS */
 export const CURRENT_LEGAL_VERSIONS = {
-  terms: '2026-06-02',
-  privacy: '2026-06-02',
-  disclaimer: '2026-06-02',
+  terms: '2026-11-29',
+  privacy: '2026-11-29',
+  disclaimer: '2026-11-29',
 } as const
 
 export type LegalConsentInput = {

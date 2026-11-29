@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { supabase, SupabaseSession } from '../services/supabase'
 import { TokenStorage } from '../services/tokenStorage'
 import api from '../services/apiService'
 import { signInWithGoogle, signOutGoogle } from '../services/auth/googleAuth'
@@ -19,9 +18,18 @@ interface EmailRegisterData extends RegisterData {
   password: string
 }
 
+// Phiên đăng nhập do backend cấp (Better Auth, truy cập qua API). Chỉ giữ các
+// trường app dùng.
+export interface AuthSession {
+  access_token: string
+  refresh_token: string
+  expires_at: number
+  user?: { id: string; email?: string | null; phone?: string | null }
+}
+
 interface AuthState {
   // State
-  session: SupabaseSession | null
+  session: AuthSession | null
   tradieId: string | null
   firstName: string | null
   isLoading: boolean
@@ -88,14 +96,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null })
     try {
       const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
-      
+
       // Dev mode test phone mock bypass
       if (__DEV__ && normalised === '+61412345678') {
         return
       }
 
-      const { error } = await supabase.auth.signInWithOtp({ phone: normalised })
-      if (error) throw error
+      // Backend (Better Auth + Twilio) gửi OTP.
+      await api.post('/auth/otp/send', { phone: normalised })
     } catch (err: any) {
       set({ error: err.message })
       throw err
@@ -109,42 +117,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
       
-      let session: any = null
-      let result: any = null
+      // Backend verify OTP (Better Auth) và trả token + thông tin tradie.
+      const result = unwrapApiData(await api.post('/auth/otp/verify', {
+        phone: normalised, otp,
+      }) as any)
 
-      if (__DEV__ && normalised === '+61412345678' && otp === '123456') {
-        result = unwrapApiData(await api.post('/auth/otp/verify', {
-          phone: normalised, otp,
-        }) as any)
-
-        session = {
-          access_token: result.access_token,
-          refresh_token: result.refresh_token,
-          expires_at: Math.floor(Date.now() / 1000) + result.expires_in,
-          user: {
-            id: '00000000-0000-0000-0000-000000000000',
-            email: 'test@tradiemate.com',
-            phone: normalised,
-          }
-        }
-      } else {
-        const { data, error } = await supabase.auth.verifyOtp({
-          phone: normalised,
-          token: otp,
-          type:  'sms',
-        })
-        if (error) throw error
-        session = data.session!
-
-        result = unwrapApiData(await api.post('/auth/otp/verify', {
-          phone: normalised, otp,
-        }) as any)
+      const session: AuthSession = {
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+        expires_at: Math.floor(Date.now() / 1000) + (result.expires_in ?? 3600),
+        user: { id: result.tradie_id ?? '', phone: normalised },
       }
 
       TokenStorage.saveSession({
         access_token:  session.access_token,
         refresh_token: session.refresh_token,
-        expires_at:    session.expires_at!,
+        expires_at:    session.expires_at,
         tradie_id:     result.tradie_id ?? '',
         first_name:    result.first_name ?? '',
       })
@@ -330,19 +318,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   uploadOnboardingDocument: async (docType, file) => {
     set({ isLoading: true, error: null })
     try {
-      const formData = new FormData()
-      formData.append('documentType', docType)
-      formData.append('file', {
-        uri: file.uri,
-        name: file.name || `${docType.toLowerCase()}.jpg`,
-        type: file.type || 'image/jpeg',
-      } as any)
+      const mimeType = file.type || 'image/jpeg'
 
-      await api.post('/documents/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      // Bước 1: xin pre-signed URL từ API (tạo bản ghi PENDING).
+      const presign = unwrapApiData(await api.post('/documents/presign', {
+        documentType: docType,
+        mimeType,
+        fileSize: file.size,
+      }) as any)
+
+      // Bước 2: PUT file THẲNG lên R2 (không qua API, không gắn Authorization).
+      const blob = await (await fetch(file.uri)).blob()
+      const putRes = await fetch(presign.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': mimeType },
+        body: blob,
       })
+      if (!putRes.ok) {
+        throw new Error(`Upload to storage failed (${putRes.status})`)
+      }
+
+      // Bước 3: báo API xác nhận upload xong -> kích hoạt OCR.
+      await api.post(`/documents/${presign.documentId}/complete`, {})
 
       await get().fetchOnboardingStatus()
     } catch (err: any) {
@@ -393,28 +390,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return
     }
 
-    const { data, error } = await supabase.auth.refreshSession({
-      refresh_token: refreshToken,
-    })
-    if (error || !data.session) {
-      await get().logout()
-      throw new Error(error?.message || 'Refresh failed')
-    }
+    try {
+      const result = unwrapApiData(await api.post('/auth/refresh', {
+        refresh_token: refreshToken,
+      }) as any)
 
-    TokenStorage.saveSession({
-      access_token:  data.session.access_token,
-      refresh_token: data.session.refresh_token,
-      expires_at:    data.session.expires_at!,
-      tradie_id:     TokenStorage.getTradieId() ?? '',
-    })
-    set({ session: data.session })
+      const accessToken = result.access_token ?? TokenStorage.getAccessToken()!
+      const expiresAt = Math.floor(Date.now() / 1000) + (result.expires_in ?? 3600)
+
+      TokenStorage.saveSession({
+        access_token:  accessToken,
+        refresh_token: refreshToken,
+        expires_at:    expiresAt,
+        tradie_id:     TokenStorage.getTradieId() ?? '',
+      })
+      set({ session: { access_token: accessToken, refresh_token: refreshToken, expires_at: expiresAt } })
+    } catch (err: any) {
+      await get().logout()
+      throw new Error(err?.message || 'Refresh failed')
+    }
   },
 
   logout: async () => {
     try {
       const refreshToken = TokenStorage.getRefreshToken()
       if (!(__DEV__ && refreshToken?.startsWith('mock-refresh-token'))) {
-        await supabase.auth.signOut()
+        await api.post('/auth/logout', {}).catch(() => {})
       }
       if (get().activeProvider === 'google') await signOutGoogle()
     } catch {}

@@ -88,6 +88,14 @@ export const ICONS = {
   lock: [{ x: 5, y: 10.5, width: 14, height: 10, rx: 2.5 }, { d: 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5' }],
   more: [{ d: 'M6 12h.01M12 12h.01M18 12h.01' }],
   backspace: [{ d: 'M9 5h11v14H9l-6-7z' }, { d: 'M12.5 9.5l5 5M17.5 9.5l-5 5' }],
+  // dashboard (Site*) nav icons
+  users: [{ cx: 9, cy: 8, r: 3.5 }, { d: 'M2.5 20c.5-3.4 3.2-5 6.5-5s6 1.6 6.5 5' }, { cx: 17.5, cy: 9, r: 2.5 }, { d: 'M17 14.5c2.6 0 4.3 1.3 4.7 4' }],
+  globe: [{ cx: 12, cy: 12, r: 9 }, { d: 'M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' }],
+  puzzle: [{ d: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z' }, { d: 'M12 18v3' }],
+  externalLink: [{ d: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }],
+  window: [{ x: 3, y: 4, width: 18, height: 16, rx: 2.5 }, { d: 'M3 9h18M9 9v11' }],
+  analytics: [{ d: 'M4 20V4M4 20h16' }, { d: 'M8 16l4-5 3 3 5-7' }],
+  chevronUpDown: [{ d: 'M8 10l4-4 4 4M8 14l4 4 4-4' }],
   logOut: [{ d: 'M15 4h4v16h-4' }, { d: 'M10 8l-4 4 4 4' }, { d: 'M6 12h10' }],
 } satisfies Record<string, Shape[]>
 

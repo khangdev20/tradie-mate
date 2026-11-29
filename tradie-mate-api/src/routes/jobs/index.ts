@@ -4,15 +4,12 @@ import { db } from '../../config/db'
 import { jobs } from '../../db/schema/jobs'
 import { customers } from '../../db/schema/customers'
 import { trackingSessions } from '../../db/schema/location'
-import { marketplaceBookings } from '../../db/schema/marketplace'
-import { redisConnection } from '../../config/redis'
 import { eq, and, asc, count } from 'drizzle-orm'
 import { JobService, JobStatus, CreateJobInput } from '../../services/job.service'
 import { EntitlementService } from '../../services/entitlement.service'
 import { AppError } from '../../utils/errors'
 import { firestore } from '../../config/firebase'
 import { env } from '../../config/env'
-import { Queue } from 'bullmq'
 import twilio from 'twilio'
 import crypto from 'crypto'
 
@@ -310,7 +307,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
     }
   })
 
-  // 9. Approve job completion (marketplace escrow release trigger)
+  // 9. Approve job completion
   fastify.post<{ Params: { id: string } }>('/:id/approve-completion', async (request) => {
     const { id: jobId } = request.params
     const tradieId = request.tradie.id
@@ -321,47 +318,9 @@ export async function jobRoutes(fastify: FastifyInstance) {
       throw new AppError('Job must be COMPLETED before approval.', 400, 'INVALID_JOB_STATE')
     }
 
-    try {
-      const escrowQueue = new Queue('escrow-release', { connection: redisConnection })
-      await escrowQueue.add('release', { jobId, tradieId }, { attempts: 3 })
-    } catch (queueErr) {
-      fastify.log.warn({ queueErr, jobId }, 'Escrow queue not available — proceeding inline')
-    }
-
     return {
       success: true,
-      data: { message: 'Job completion approved. Escrow release initiated.' },
-    }
-  })
-
-  // 10. Dispute job (marketplace escrow dispute)
-  fastify.post<{
-    Params: { id: string }
-    Body: { reason: string }
-  }>('/:id/dispute', async (request) => {
-    const { id: jobId } = request.params
-    const { reason } = request.body
-    const tradieId = request.tradie.id
-
-    if (!reason || reason.trim().length < 10) {
-      throw new AppError('Dispute reason must be at least 10 characters.', 400, 'INVALID_REASON')
-    }
-
-    await JobService.getJobWithOwnerCheck(jobId, tradieId)
-
-    await db
-      .update(marketplaceBookings)
-      .set({
-        status: 'DISPUTED',
-        disputeReason: reason.trim(),
-        disputedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(marketplaceBookings.jobId, jobId))
-
-    return {
-      success: true,
-      data: { message: 'Dispute submitted. Our team will review within 24 hours.' },
+      data: { message: 'Job completion approved.' },
     }
   })
   // 5. Update job notes

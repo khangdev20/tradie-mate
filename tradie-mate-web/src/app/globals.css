@@ -683,6 +683,9 @@ summary:active {
   --tm-grid-line: #EFEDE6;
   --tm-grid-line-soft: #E3E0D6;
   --tm-leader: #B9B6AC;
+  /* dashboard (Site*) extras — see docs/decisions/2026-11-29-web-dashboard-component-library.md */
+  --tm-sidebar-hover: #EAE8E1;
+  --tm-workspace: #2F5D8A;
 }
 
 @theme inline {
@@ -714,6 +717,8 @@ summary:active {
   --color-tm-on-forest-muted: var(--tm-on-forest-muted);
   --color-tm-on-forest-icon: var(--tm-on-forest-icon);
   --color-tm-leader: var(--tm-leader);
+  --color-tm-sidebar-hover: var(--tm-sidebar-hover);
+  --color-tm-workspace: var(--tm-workspace);
 
   --radius-tm-control: 12px;
   --radius-tm-card: 16px;

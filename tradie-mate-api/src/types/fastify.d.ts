@@ -1,9 +1,14 @@
-import { User } from '@supabase/supabase-js'
 import { tradies } from '../db/schema/tradies'
+
+// Người dùng đã xác thực (Better Auth). Chỉ giữ các trường API thực sự dùng.
+export interface AuthedUser {
+  id: string
+  email: string | null
+}
 
 declare module 'fastify' {
   interface FastifyRequest {
-    user: User
+    user: AuthedUser
     tradie: typeof tradies.$inferSelect
   }
   interface FastifyContextConfig {

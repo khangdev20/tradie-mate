@@ -51,7 +51,7 @@ export function Section({ children, tone = "plain", grid, id, labelledBy, spacin
         "relative",
         TONE[tone],
         grid && "tm-grid",
-        spacing === "lg" && "py-16 sm:py-20",
+        spacing === "lg" && "py-[72px] sm:py-20",
         spacing === "md" && "py-10 sm:py-14",
         className,
       )}

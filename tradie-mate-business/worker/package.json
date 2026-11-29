@@ -1,0 +1,28 @@
+{
+  "name": "@tradiemate/business-worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@tradiemate/business-db": "*",
+    "@tradiemate/business-sites": "*",
+    "@tradiemate/contracts": "*",
+    "@tradiemate/site-schema": "*",
+    "bullmq": "^5.0.0",
+    "dotenv": "^17.4.2",
+    "ioredis": "^5.4.1",
+    "mime": "^4.0.4",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "tsx": "^4.19.0",
+    "vitest": "^3.0.0"
+  }
+}

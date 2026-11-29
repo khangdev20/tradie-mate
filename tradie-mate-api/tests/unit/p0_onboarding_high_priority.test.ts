@@ -55,12 +55,16 @@ describe('P0 onboarding high-priority regressions', () => {
       },
     }))
 
-    vi.doMock('../../src/config/supabase', () => ({
-      supabaseAdmin: {
-        auth: {
-          verifyOtp: vi.fn().mockResolvedValue({ data: null, error: { message: 'bad otp', status: 401 } }),
-          signInWithOtp: vi.fn().mockResolvedValue({ error: null }),
-        },
+    vi.doMock('../../src/config/auth', () => ({
+      auth: {
+        // Số thật: Better Auth verify thất bại (OTP sai) => 401.
+        handler: vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ message: 'bad otp' }), {
+            status: 401,
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+        api: { getSession: vi.fn().mockResolvedValue(null) },
       },
     }))
 
@@ -111,9 +115,20 @@ describe('P0 onboarding high-priority regressions', () => {
 
     vi.doMock('../../src/config/env', () => ({
       env: {
-        AWS_S3_BUCKET: '',
         AWS_REGION: 'ap-southeast-2',
       },
+    }))
+
+    // R2 chưa cấu hình trong test => handler bỏ qua upload (không gọi storage thật).
+    vi.doMock('../../src/config/r2', () => ({
+      getR2Client: () => null,
+      R2_BUCKET: 'tradiemate-docs',
+      r2PublicUrl: (key: string) => `https://r2.local/${key}`,
+      r2KeyFromUrl: (url: string) => url,
+    }))
+
+    vi.doMock('../../src/services/s3.service', () => ({
+      uploadToS3: vi.fn().mockResolvedValue('https://r2.local/doc'),
     }))
 
     vi.doMock('../../src/services/onboarding.service', () => ({
