@@ -10,9 +10,9 @@ import { uploadDir } from '../r2'
 export type BuildSiteResult = { r2Prefix: string; files: number }
 
 /**
- * build-site (ADR-0009 / spec): load version, Astro build vào thư mục tạm,
- * upload R2 dưới sites/<site_id>/v<number>/, trỏ site vào prefix đó.
- * build_status: building → live (hoặc failed + lỗi). Một build/site một lúc.
+ * build-site (ADR-0009 / spec): load the version and build with Astro in a temporary directory,
+ * then upload to R2 under sites/<site_id>/v<number>/ and point the site at that prefix.
+ * build_status goes from building to succeeded, or to failed with an error. Run one build per site at a time.
  */
 export async function buildSite(db: DB, s3: S3Client, job: BuildSiteJob): Promise<BuildSiteResult> {
   const { orgId, siteId, versionId, versionNumber } = job
@@ -37,7 +37,7 @@ export async function buildSite(db: DB, s3: S3Client, job: BuildSiteJob): Promis
 
     await db
       .update(siteVersions)
-      .set({ buildStatus: 'live', r2Prefix: prefix })
+      .set({ buildStatus: 'succeeded', r2Prefix: prefix })
       .where(and(eq(siteVersions.orgId, orgId), eq(siteVersions.id, versionId)))
     await db
       .update(sites)

@@ -3,8 +3,8 @@ import { db } from '../client'
 import { templates } from '../schema'
 
 /**
- * Ba template free seed từ ngày đầu (ADR-0009 / spec "Templates from day one").
- * Ở init mỗi preset chỉ dùng section hero; section khác thêm vào preset khi được build sau.
+ * Seed three free templates from day one (ADR-0009 / spec "Templates from day one").
+ * Initially each preset uses only the hero section. Add other sections as they are built.
  */
 
 type SeedTemplate = {
@@ -57,6 +57,8 @@ export async function seedTemplates(): Promise<void> {
         name: t.name,
         trades: t.trades,
         tier: 'free',
+        priceCents: 0,
+        presetVersion: 1,
         preset: t.preset,
         previewImages: t.previewImages,
         status: 'live',
@@ -67,6 +69,8 @@ export async function seedTemplates(): Promise<void> {
           name: t.name,
           trades: t.trades,
           tier: 'free',
+          priceCents: 0,
+          presetVersion: 1,
           preset: t.preset,
           previewImages: t.previewImages,
           status: 'live',
@@ -75,7 +79,7 @@ export async function seedTemplates(): Promise<void> {
   }
 }
 
-// Chạy trực tiếp: `npm run db:seed` (tsx src/seed/templates.ts)
+// Run directly with `npm run db:seed` (tsx src/seed/templates.ts)
 if (require.main === module) {
   seedTemplates()
     .then(() => {

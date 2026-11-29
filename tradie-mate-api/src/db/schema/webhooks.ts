@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, timestamp, varchar, index, jsonb, boolean,
+  pgTable, uuid, text, timestamp, varchar, index, integer, uniqueIndex, jsonb, boolean,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
@@ -14,8 +14,10 @@ export const rawWebhooks = pgTable('raw_webhooks', {
   lastError: text('last_error'),
   processedAt: timestamp('processed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  attemptsCount: integer('attempts_count').default(0),
 }, (table) => [
   index('raw_webhooks_status_idx').on(table.status, table.createdAt),
+  uniqueIndex('raw_webhooks_provider_event_id_key').on(table.provider, table.eventId),
   index('raw_webhooks_provider_event_idx').on(table.provider, table.eventId),
 ])
 

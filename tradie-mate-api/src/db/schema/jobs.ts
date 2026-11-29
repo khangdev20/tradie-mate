@@ -1,11 +1,14 @@
 import {
   pgTable, uuid, text, integer, decimal,
-  timestamp, varchar, json, index,
+  timestamp, varchar, json, index, unique, foreignKey, check,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { tradies } from './tradies'
 import { customers } from './customers'
 import { jobStatusEnum, urgencyLevelEnum, jobSourceEnum } from './enums'
+import { profiles } from './profiles'
+import { jobTypes } from './job-types'
+import { organisations } from './teams'
 
 export const jobs = pgTable('jobs', {
   id:           uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -53,7 +56,31 @@ export const jobs = pgTable('jobs', {
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
+  assignedProfileId: uuid('assigned_profile_id'),
+  jobTypeId: uuid('job_type_id'),
+  quotedMinutes: integer('quoted_minutes'),
+  callbackOfJobId: uuid('callback_of_job_id'),
 }, (table) => [
+  unique('jobs_org_id_id_key').on(table.orgId, table.id),
+  index('jobs_org_id_scheduled_at_idx').on(table.orgId, table.scheduledAt),
+  foreignKey({ name: 'jobs_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
+  foreignKey({
+    name: 'jobs_assigned_profile_fk',
+    columns: [table.orgId, table.assignedProfileId],
+    foreignColumns: [profiles.orgId, profiles.id],
+  }),
+  foreignKey({
+    name: 'jobs_job_type_fk',
+    columns: [table.orgId, table.jobTypeId],
+    foreignColumns: [jobTypes.orgId, jobTypes.id],
+  }),
+  foreignKey({
+    name: 'jobs_callback_fk',
+    columns: [table.orgId, table.callbackOfJobId],
+    foreignColumns: [table.orgId, table.id],
+  }),
+  check('jobs_quoted_minutes_check', sql`${table.quotedMinutes} >= 0`),
   index('jobs_tradie_status_idx').on(table.tradieId, table.status),
   index('jobs_tradie_scheduled_idx').on(table.tradieId, table.scheduledAt),
   index('jobs_customer_idx').on(table.customerId),

@@ -2,16 +2,16 @@ import { pgTable, uuid, varchar, integer, jsonb, text, timestamp, pgEnum, index,
 import { sql } from 'drizzle-orm'
 
 /**
- * Outbox cho đồng bộ một chiều core -> business (ADR-0007, triển khai cơ chế
- * đã chốt ở ADR-0006).
+ * Outbox for one-way sync from core to business (ADR-0007 implements the mechanism
+ * agreed in ADR-0006).
  *
- * Mỗi event được ghi TRONG CÙNG transaction với thay đổi dữ liệu (ví dụ cập nhật
- * subscription). Worker `outbox-dispatch` gửi sang business dưới dạng webhook ký
- * HMAC và retry với backoff tới khi nhận 2xx. "Đến trễ được, mất thì không".
+ * Write each event in the same transaction as the data change (e.g. a subscription
+ * update). The `outbox-dispatch` worker sends the business service an
+ * HMAC-signed webhook and retries with backoff until it gets a 2xx. Late delivery is acceptable. Event loss is unacceptable.
  *
- * `org_id` = `tradie_groups.id` (ADR-0007 chốt: bước đệm, chưa có bảng org thật).
- * `version` monotonic theo org (giữ ở bảng org_versions), để business upsert
- * idempotent và bỏ qua event đến sai thứ tự.
+ * `org_id` = `organisations.id` (ADR-0007, ADR-0010).
+ * `version` increases per org and is stored in org_versions so business can upsert
+ * idempotently and ignore out-of-order events.
  */
 
 export const outboxStatusEnum = pgEnum('outbox_status', ['pending', 'sent', 'failed'])
@@ -19,9 +19,9 @@ export const outboxStatusEnum = pgEnum('outbox_status', ['pending', 'sent', 'fai
 export const outbox = pgTable('outbox', {
   id:            uuid('id').primaryKey().default(sql`gen_random_uuid()`),
   orgId:         uuid('org_id').notNull(),
-  type:          varchar('type', { length: 80 }).notNull(), // khớp EVENT_TYPES trong @tradiemate/contracts
+  type:          varchar('type', { length: 80 }).notNull(), // matches EVENT_TYPES in @tradiemate/contracts
   version:       integer('version').notNull(),
-  payload:       jsonb('payload').notNull(),                // CoreEvent đã validate zod
+  payload:       jsonb('payload').notNull(),                // CoreEvent validated by Zod
   status:        outboxStatusEnum('status').default('pending').notNull(),
   attempts:      integer('attempts').default(0).notNull(),
   lastError:     text('last_error'),
@@ -33,7 +33,7 @@ export const outbox = pgTable('outbox', {
   unique('outbox_org_version_type_idx').on(t.orgId, t.version, t.type),
 ])
 
-/** Version monotonic theo org; tăng trong cùng transaction với mỗi event. */
+/** Monotonic version per org, incremented in the same transaction as each event. */
 export const orgVersions = pgTable('org_versions', {
   orgId:     uuid('org_id').primaryKey(),
   version:   integer('version').default(0).notNull(),

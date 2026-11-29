@@ -1,12 +1,13 @@
 import {
   pgTable, uuid, text, integer, decimal,
-  timestamp, varchar, unique, index,
+  timestamp, varchar, unique, foreignKey, index, boolean, pgEnum,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { tradies } from './tradies'
 import { customers } from './customers'
 import { jobs } from './jobs'
 import { invoiceStatusEnum, paymentMethodEnum } from './enums'
+import { organisations } from './teams'
 
 export const invoices = pgTable('invoices', {
   id:             uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -56,13 +57,21 @@ export const invoices = pgTable('invoices', {
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
+  gstRegisteredAtIssue: boolean('gst_registered_at_issue'),
+  lockedAt: timestamp('locked_at', { withTimezone: true }),
 }, (table) => [
+  unique('invoices_org_id_id_key').on(table.orgId, table.id),
+  index('invoices_org_id_created_at_idx').on(table.orgId, table.createdAt),
+  foreignKey({ name: 'invoices_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
   unique('invoices_tradie_seq_unique').on(table.tradieId, table.sequenceNumber),
   index('invoices_tradie_status_idx').on(table.tradieId, table.status),
   index('invoices_tradie_created_idx').on(table.tradieId, table.createdAt),
   index('invoices_stripe_idx').on(table.stripePaymentIntentId),
   index('invoices_status_due_idx').on(table.status, table.dueAt),
 ])
+
+export const invoiceItemKind = pgEnum('invoice_item_kind', ['labour', 'material', 'call_out'])
 
 export const invoiceItems = pgTable('invoice_items', {
   id:             uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -77,6 +86,10 @@ export const invoiceItems = pgTable('invoice_items', {
   partsLibraryId: uuid('parts_library_id'),
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  gstCents: integer('gst_cents'),
+  gstFree: boolean('gst_free').default(false),
+  costCents: integer('cost_cents'),
+  kind: invoiceItemKind('kind'),
 }, (table) => [
   index('invoice_items_invoice_idx').on(table.invoiceId),
 ])

@@ -1,11 +1,12 @@
 import {
   pgTable, uuid, text, boolean,
-  timestamp, json, index, unique,
+  timestamp, json, index, unique, foreignKey,
   varchar,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { tradies } from './tradies'
 import { notificationTypeEnum } from './enums'
+import { organisations } from './teams'
 
 export const fcmTokens = pgTable('fcm_tokens', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -40,7 +41,11 @@ export const notifications = pgTable('notifications', {
   actions: json('actions'),       // [{ label: "Accept", action: "accept_job" }]
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
+  orgId: uuid('org_id'),
 }, (table) => [
+  unique('notifications_org_id_id_key').on(table.orgId, table.id),
+  index('notifications_org_id_created_at_idx').on(table.orgId, table.createdAt),
+  foreignKey({ name: 'notifications_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
   index('notifications_tradie_read_idx').on(table.tradieId, table.isRead),
   index('notifications_tradie_created_idx').on(table.tradieId, table.createdAt),
 ])
