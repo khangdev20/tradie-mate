@@ -5,6 +5,9 @@
 - **Status:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
 - **Scope of impact:** `tradie-mate-app`, `tradie-mate-api`
 - **Related spec:** `docs/TradieMate — Feature Guide and Product Specification.md` (Group G: Invite — "Invites a customer or another tradie… Sent by SMS or share sheet. Customer consent is recorded.")
+- **Related decisions:** [ADR-0015](2026-11-30-scope-freeze-and-anti-over-engineering-boundaries.md) B8, [ADR-0017](2026-12-01-launch-delivery-sequence.md) phase 3 (Customers)
+
+> **Deferred to launch Phase 3 (Customers).** Per ADR-0017, review and implement this invite/SMS + customer-consent work with the Customers feature under B8 — not as a standalone pre-launch item. Re-open consent storage (`customer_invites` vs columns on `customers`) in that review.
 
 ---
 
@@ -13,7 +16,7 @@
 Spec Group G requires an **Invite** screen: invite a customer (or another tradie) into the app or the payment page, sent by **SMS or share sheet**, and **record the customer's consent**. It pairs naturally with the Customers screen just built (the Invite button on each "Not invited" row).
 
 Current state:
-- **Mockup:** `design/Invite.dc.html` — title "Invite customers", the explanatory line "they get a text with a link, no need to install the app", a multi-select list of customers (checkbox, avatar, "suburb · N jobs"), a **message preview** ("Hi {firstName}, it's Dave. You can see your quotes and invoices, and book me again, here: tradiemate.com.au/j/dave"), and a send button for the selected numbers.
+- **Mockup:** `docs/design/Invite.dc.html` — title "Invite customers", the explanatory line "they get a text with a link, no need to install the app", a multi-select list of customers (checkbox, avatar, "suburb · N jobs"), a **message preview** ("Hi {firstName}, it's Dave. You can see your quotes and invoices, and book me again, here: tradiemate.com.au/j/dave"), and a send button for the selected numbers.
 - **SMS:** `tradie-mate-api/src/services/sms.service.ts` already has `sendSms(to, body)` via Twilio.
 - **Customers API:** `/customers` was just added; the `source` column is being used temporarily for invite status.
 - **Consent:** there is NO table/column recording consent for **customers** yet. Consent currently exists only for the **tradie** (`tradies.ts` legal consent). The spec requires "customer consent is recorded" → we need somewhere to store it.
