@@ -19,7 +19,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   xl: "min-h-14 px-8 rounded-[16px] text-tm-body",
   lg: "min-h-14 px-6 rounded-tm-control text-tm-body",
-  sm: "min-h-11 px-4 rounded-tm-control text-tm-small",
+  /** Dashboard / nav actions — denser than marketing lg/xl (artboard ~40–44px) */
+  sm: "min-h-10 px-3.5 rounded-[10px] text-[13px]",
 };
 
 interface SharedProps {

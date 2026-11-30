@@ -4,6 +4,7 @@
 // Reuses the --tm-* tokens and several ds/ primitives (Button, StatusDot, Avatar, Icon).
 
 export * from "./Sidebar";
+export * from "./DashboardShellHeader";
 export * from "./WorkspaceSwitcher";
 export * from "./Page";
 export * from "./Controls";

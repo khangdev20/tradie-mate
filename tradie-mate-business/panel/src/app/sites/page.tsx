@@ -1,8 +1,8 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { createSite, listSites, publishSite, Unauthorized, type SiteRow } from '../../lib/api'
+import { createSite, listSites, PanelApiError, publishSite, type SiteRow } from '../../lib/api'
+import { usePanelSession } from '../panel-session'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   draft: { text: 'Draft', cls: 'panel-badge-draft' },
@@ -17,23 +17,21 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function SitesPage() {
   const qc = useQueryClient()
-  const sites = useQuery({ queryKey: ['sites'], queryFn: listSites })
-
-  // On 401, redirect to core's sign-in. The panel stores no token.
-  useEffect(() => {
-    if (sites.error instanceof Unauthorized) {
-      window.location.href = '/sign-in'
-    }
-  }, [sites.error])
+  const { orgId, profileId } = usePanelSession()
+  const queryKey = ['sites', orgId]
+  const sites = useQuery({
+    queryKey, queryFn: listSites,
+    retry: (attempt, error) => attempt < 1 && !(error instanceof PanelApiError && error.status < 500),
+  })
 
   const create = useMutation({
-    mutationFn: () => createSite({ slug: `site-${Date.now()}`, templateId: 'clean' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sites'] }),
+    mutationFn: () => createSite({ slug: `site-${Date.now()}`, templateId: 'clean' }, profileId),
+    onSuccess: () => qc.invalidateQueries({ queryKey }),
   })
 
   const publish = useMutation({
-    mutationFn: (id: string) => publishSite(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sites'] }),
+    mutationFn: (id: string) => publishSite(id, profileId),
+    onSuccess: () => qc.invalidateQueries({ queryKey }),
   })
 
   return (
@@ -50,15 +48,15 @@ export default function SitesPage() {
           type="button"
           className="panel-btn"
           onClick={() => create.mutate()}
-          disabled={create.isPending || (sites.data?.sites.length ?? 0) > 0}
+          disabled={create.isPending || !sites.data || sites.data.sites.length > 0}
         >
           {create.isPending ? 'Creating…' : 'Create site'}
         </button>
       </div>
 
-      {sites.error && !(sites.error instanceof Unauthorized) && (
+      {(sites.error || create.error || publish.error) && (
         <div className="panel-msg panel-msg-error" role="alert">
-          {(sites.error as Error).message}
+          {(sites.error || create.error || publish.error)?.message}
         </div>
       )}
 

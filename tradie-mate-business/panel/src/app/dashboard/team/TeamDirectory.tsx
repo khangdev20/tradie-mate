@@ -15,6 +15,7 @@ import {
 } from "@tradiemate/ui";
 import { team } from "../_data/team";
 import { permissions } from "../_data/permissions";
+import { usePanelSession } from "../../panel-session";
 
 const options = [{ value: "people", label: "People" }, { value: "roles", label: "Roles and access" }] as const;
 const inviteRoles = ["Manager", "Tradie"] as const;
@@ -26,6 +27,7 @@ const tones: Record<string, StatusTone> = { ok: "positive", warn: "warning", bad
 const columns: Column[] = [{ header: "Person" }, { header: "Role" }, { header: "Licences and documents" }, { header: "Jobs this week", numeric: true }, { header: "Last seen" }];
 
 export function TeamDirectory() {
+  const { role } = usePanelSession();
   const [section, setSection] = useState<(typeof options)[number]["value"]>("people");
   const [inviteRole, setInviteRole] = useState<(typeof inviteRoles)[number]>("Tradie");
   const roleHelpId = useId();
@@ -43,10 +45,10 @@ export function TeamDirectory() {
             <p className="text-tm-small text-tm-muted">Someone with an expired or missing licence is blocked from new jobs. Their old jobs stay. Sign-in uses email and password, with a code if you turn on two-step.</p>
           </>
         ) : (
-          <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className={role === "owner" ? "grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_300px]" : undefined}>
             <DashboardTable label="Permissions by role" columns={["What they can do", "Owner", "Manager", "Tradie"].map((header) => ({ header }))}
               rows={permissions.map(([permission, roles]) => [permission, ...roles.map((allowed, index) => <StatusText key={index} tone={allowed ? "positive" : "neutral"}>{allowed ? "Allowed" : "No access"}</StatusText>)])} />
-            <DashCard as="section">
+            {role === "owner" && <DashCard as="section">
               <h2 className="text-[12px] font-semibold tracking-[1px] text-tm-cta">INVITE SOMEONE</h2>
               <div className="mt-3.5">
                 <DashInput label="Email or mobile" placeholder="name@example.com" className="bg-tm-surface!" />
@@ -56,7 +58,7 @@ export function TeamDirectory() {
                 options={inviteRoles.map((label) => ({ label, value: label }))} value={inviteRole} onChange={setInviteRole} />
               <p id={roleHelpId} className="mt-3 text-[13px] text-tm-muted">{roleDescriptions[inviteRole]}</p>
               <SampleAction fullWidth size="sm" className="mt-4 min-h-12! motion-reduce:transition-none">Send invite</SampleAction>
-            </DashCard>
+            </DashCard>}
           </div>
         )}
       </div>

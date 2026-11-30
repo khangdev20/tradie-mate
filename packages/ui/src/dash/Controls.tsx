@@ -49,7 +49,7 @@ export function Segmented<T extends string>({ label, "aria-describedby": describ
             onKeyDown={(e) => onKey(e, i)}
             onClick={onChange ? () => onChange(o.value) : undefined}
             className={cn(
-              "min-h-11 flex-1 whitespace-nowrap rounded-[8px] px-3.5 text-[14px] transition-colors",
+              "min-h-10 flex-1 whitespace-nowrap rounded-[8px] px-3 text-[13px] transition-colors",
               on ? "bg-tm-surface font-medium text-tm-ink" : "text-tm-muted",
               focusRing,
             )}
@@ -78,7 +78,7 @@ export function FilterChipCount({ children, count, selected, onSelect }: FilterC
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium whitespace-nowrap transition-colors",
+        "inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
         selected ? "bg-tm-ink text-white" : "bg-tm-fill-button text-tm-ink hover:bg-tm-hairline",
         focusRing,
       )}
