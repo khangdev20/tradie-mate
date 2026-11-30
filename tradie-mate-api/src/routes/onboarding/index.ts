@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify'
-import { requireAuthUser } from '../../middleware/requireAuthUser'
+import { requireAuthUser } from '../../middleware/auth.middleware'
 import {
   completeProfileHandler,
   getOnboardingStatusHandler,
@@ -15,7 +15,7 @@ export async function onboardingRoutes(fastify: FastifyInstance) {
   // Public ABN validation helper (also allows authenticated)
   fastify.post('/abn/validate', { schema: validateAbnSchema }, validateAbnHandler)
 
-  // Requires valid JWT (tradie row optional)
+  // Requires a valid session (tradie row optional).
   fastify.post('/profile', {
     schema: completeProfileSchema,
     preHandler: [requireAuthUser],

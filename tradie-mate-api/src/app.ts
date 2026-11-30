@@ -1,14 +1,14 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
-import jwt from '@fastify/jwt'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import rateLimit from '@fastify/rate-limit'
 import multipart from '@fastify/multipart'
 import rawBody from 'fastify-raw-body'
-import { fromNodeHeaders } from 'better-auth/node'
+import { betterAuthRequest, forwardAuthCookies } from './utils/auth-request'
+import { sessionHeaders } from './middleware/auth.middleware'
 import { env } from './config/env'
-import { auth } from './config/auth'
+import { auth, authWebOrigins } from './config/auth'
 import { setupErrorHandler } from './utils/errors'
 import responseWrapperPlugin from './plugins/response'
 import { authRoutes } from './routes/auth'
@@ -45,20 +45,22 @@ export async function buildApp() {
     },
     disableRequestLogging: true,
     requestIdHeader: 'x-request-id',
+    trustProxy: env.AUTH_TRUSTED_PROXIES?.split(',').map((proxy) => proxy.trim()).filter(Boolean) ?? false,
   })
 
   // Plugins
   await fastify.register(cors, {
-    origin: '*', // Adjust for production React Native + web
+    delegator: (request, callback) => {
+      const browserAuth = request.url.startsWith('/api/auth/')
+      callback(null, browserAuth
+        ? { origin: authWebOrigins, credentials: true, methods: ['GET', 'POST', 'OPTIONS'], exposedHeaders: ['Retry-After'] }
+        : { origin: '*' })
+    },
   })
 
   fastify.addHook('onSend', async (_request, reply, payload) => {
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
     return payload
-  })
-
-  await fastify.register(jwt, {
-    secret: env.JWT_SECRET,
   })
 
   await fastify.register(rateLimit, {
@@ -96,27 +98,40 @@ export async function buildApp() {
   setupErrorHandler(fastify)
 
   // Better Auth — catch-all for /api/auth/* (email/password, social, phone OTP)
-  fastify.route({
-    method: ['GET', 'POST'],
-    url: '/api/auth/*',
-    async handler(request, reply) {
-      try {
-        const url = new URL(request.url, `http://${request.headers.host}`)
-        const headers = fromNodeHeaders(request.headers)
-        const req = new Request(url.toString(), {
-          method: request.method,
-          headers,
-          ...(request.body ? { body: JSON.stringify(request.body) } : {}),
-        })
-        const response = await auth.handler(req)
-        reply.status(response.status)
-        response.headers.forEach((value, key) => reply.header(key, value))
-        return reply.send(response.body ? await response.text() : null)
-      } catch (error) {
-        fastify.log.error({ error }, 'Better Auth handler error')
-        return reply.status(500).send({ error: 'Internal authentication error', code: 'AUTH_FAILURE' })
-      }
-    },
+  await fastify.register(async (browserAuth) => {
+    // Apple can post a form-encoded OAuth callback. Keep the parser scoped to Better Auth.
+    browserAuth.addContentTypeParser('application/x-www-form-urlencoded', {
+      parseAs: 'string', bodyLimit: 16 * 1024,
+    }, (_request, body, done) => done(null, body))
+    browserAuth.route({
+      method: ['GET', 'POST'],
+      url: '/api/auth/*',
+      async handler(request, reply) {
+        try {
+          const response = await auth.handler(betterAuthRequest(request, request.url, request.body, sessionHeaders(request)))
+          const browser = !!(request.headers.origin || request.headers.cookie || request.headers['sec-fetch-mode'])
+          reply.status(response.status)
+          response.headers.forEach((value, key) => {
+            if (key === 'set-cookie') return
+            if (browser && ['set-auth-token', 'access-control-expose-headers', 'content-length'].includes(key)) return
+            reply.header(key, value)
+          })
+          forwardAuthCookies(reply, response.headers)
+          reply.header('Cache-Control', 'no-store')
+          if (browser && response.headers.get('content-type')?.includes('application/json')) {
+            // Strip bearer credentials from nested responses, including lists of sessions.
+            const data = JSON.parse(await response.text(), (key, value) =>
+              ['token', 'accessToken', 'refreshToken', 'idToken'].includes(key) ? undefined : value,
+            )
+            return reply.send(data)
+          }
+          return reply.send(response.body ? await response.text() : null)
+        } catch {
+          request.log.error('Better Auth handler error')
+          return reply.status(500).send({ error: 'Internal authentication error', code: 'AUTH_FAILURE' })
+        }
+      },
+    })
   })
 
   // Health check

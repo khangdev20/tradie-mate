@@ -1,13 +1,12 @@
 import React from 'react'
-import { StatusBar, Linking } from 'react-native'
+import { StatusBar, Linking, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { I18nextProvider } from 'react-i18next'
+import { I18nextProvider, useTranslation } from 'react-i18next'
 import * as Sentry from '@sentry/react-native'
 import { i18n } from '../i18n'
 import { RootNavigator } from './navigation/RootNavigator'
-import { setupSessionRefresh } from '../services/sessionRefresh'
 import { initializeStripe } from '../services/stripe'
 import {
   registerDeviceForPushNotifications,
@@ -16,10 +15,14 @@ import {
 } from '../services/notifications'
 import { useAuthStore } from '../store/auth.store'
 import { useAutoSync } from '../hooks/useAutoSync'
+import { useOfflineQueueStore } from '../hooks/useOfflineQueue'
 import { trackEvent } from '../services/analytics'
 import api from '../services/apiService'
+import { TokenStorage } from '../services/tokenStorage'
 import { AppConfig } from '../constants/config'
-import { ThemeProvider } from '../theme'
+import { makeStyles, ThemeProvider } from '../theme'
+import { AuthMessage } from '../screens/auth/AuthMessage'
+import { Button } from '../components/ds/Button'
 // WatermelonDB is disabled for login testing due to RN 0.85 incompatibility. Re-enable after upgrading.
 // import '../offline/database'
 
@@ -40,11 +43,17 @@ if (AppConfig.sentryDsn) {
 function AppContent() {
   useAutoSync()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const activeProfileId = useAuthStore((state) => state.profileContext?.activeProfile.id)
+  const previousProfile = React.useRef(activeProfileId)
 
   React.useEffect(() => {
-    const cleanup = setupSessionRefresh()
-    return () => cleanup()
-  }, [])
+    if (previousProfile.current === activeProfileId) return
+    previousProfile.current = activeProfileId
+    queryClient.cancelQueries().then(() => {
+      if (activeProfileId) return queryClient.invalidateQueries()
+      else queryClient.removeQueries()
+    })
+  }, [activeProfileId])
 
   React.useEffect(() => {
     initializeStripe().catch((error) => {
@@ -70,8 +79,12 @@ function AppContent() {
 
     trackEvent('app_opened')
 
-    api.post('/payments/reconcile', {}).catch(() => {
-      // Non-fatal — reconciliation runs on best effort
+    const token = TokenStorage.getAccessToken()
+    const state = useAuthStore.getState()
+    state.refreshProfileContext().then(() => {
+      if (token && TokenStorage.getAccessToken() === token && useAuthStore.getState().profileContextCurrent) {
+        return api.post('/payments/reconcile', {}).catch(() => {})
+      }
     })
   }, [isAuthenticated])
 
@@ -87,10 +100,47 @@ function AppContent() {
   return (
     <>
       <StatusBar barStyle="dark-content" />
+      <ProfileStatus />
       <RootNavigator />
     </>
   )
 }
+
+function ProfileStatus() {
+  const { t } = useTranslation('common')
+  const styles = useProfileStyles()
+  const { tradieId, profileContext, profileContextCurrent, profileNotice, clearProfileNotice, refreshProfileContext } = useAuthStore()
+  const hasQueuedWork = useOfflineQueueStore((state) => !!tradieId && state.queue.some((item) => item.tradieId === tradieId))
+  const [retrying, setRetrying] = React.useState(false)
+  if (!profileNotice) return null
+
+  const org = profileContext?.activeProfile.orgName
+  const message = profileContextCurrent && org
+    ? t(profileNotice === 'writePaused' ? 'auth.profileWritePaused' : 'auth.profileChanged', { org })
+    : t('auth.profileRefreshNeeded')
+  const action = profileNotice === 'writePaused' && hasQueuedWork ? 'auth.profileResumeSync' : 'auth.profileNoticeDone'
+  return (
+    <View style={styles.notice}>
+      <AuthMessage message={message} tone={profileNotice === 'writePaused' ? 'danger' : 'muted'} />
+      <Button
+        label={profileContextCurrent ? t(action) : t('auth.retry')}
+        loading={retrying}
+        onPress={async () => {
+          if (profileContextCurrent) clearProfileNotice()
+          else {
+            setRetrying(true)
+            await refreshProfileContext()
+            setRetrying(false)
+          }
+        }}
+      />
+    </View>
+  )
+}
+
+const useProfileStyles = makeStyles((t) => ({
+  notice: { padding: t.space.m, gap: t.space.s, backgroundColor: t.colors.bg },
+}))
 
 function App() {
   return (

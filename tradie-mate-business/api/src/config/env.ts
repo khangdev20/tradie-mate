@@ -16,7 +16,6 @@ const envSchema = z.object({
   BUSINESS_DATABASE_URL: z.string().url().regex(/^postgres(?:ql)?:\/\//),
   BUSINESS_REDIS_URL: redisUrl,
   CORE_API_URL: httpUrl,
-  CORE_AUTH_URL: httpUrl,
   OUTBOX_WEBHOOK_SECRET: z.string().min(32),
   INTERNAL_SERVICE_TOKEN: z.string().min(32),
   R2_ACCOUNT_ID: z.string().trim().min(1),

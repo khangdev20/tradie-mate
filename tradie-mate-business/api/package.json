@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/cors": "^10.0.0",
     "@tradiemate/auth": "*",
     "@tradiemate/business-db": "*",
     "@tradiemate/contracts": "*",

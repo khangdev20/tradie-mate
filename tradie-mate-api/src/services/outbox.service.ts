@@ -3,7 +3,7 @@ import { eq, and, lte, sql } from 'drizzle-orm'
 import { db, type DB } from '../config/db'
 import { env } from '../config/env'
 import { outbox, orgVersions } from '../db/schema/outbox'
-import { tradieGroups } from '../db/schema/teams'
+import { legacyTeamOrganisation, tradieGroups } from '../db/schema/teams'
 import { EntitlementService } from './entitlement.service'
 import { coreEvent, signPayload, type CoreEvent, type EventType } from '@tradiemate/contracts'
 
@@ -26,7 +26,7 @@ export class OutboxService {
     const [group] = await exec
       .select({ id: tradieGroups.id })
       .from(tradieGroups)
-      .where(eq(tradieGroups.ownerId, tradieId))
+      .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation))
       .limit(1)
     return group?.id ?? null
   }

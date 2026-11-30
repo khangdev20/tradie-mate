@@ -152,19 +152,21 @@ jest.mock('react-native-signature-canvas', () => 'SignatureCanvas')
 
 jest.mock('react-native-url-polyfill/auto', () => ({}))
 
-jest.mock('@supabase/supabase-js', () => ({
-  createClient: jest.fn(() => ({
-    auth: {
-      onAuthStateChange: jest.fn(() => ({
-        data: { subscription: { unsubscribe: jest.fn() } },
-      })),
-      signInWithOtp: jest.fn(() => Promise.resolve({ error: null })),
-      verifyOtp: jest.fn(() => Promise.resolve({ data: { session: null }, error: null })),
-      refreshSession: jest.fn(() => Promise.resolve({ data: { session: null }, error: null })),
-      signOut: jest.fn(() => Promise.resolve()),
-    },
-  })),
-}))
+jest.mock('react-native-keychain', () => {
+  const credentials = new Map()
+  return {
+    ACCESSIBLE: { WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WhenUnlockedThisDeviceOnly' },
+    getGenericPassword: jest.fn(async ({ service }) => credentials.get(service) ?? false),
+    setGenericPassword: jest.fn(async (username, password, { service }) => {
+      credentials.set(service, { service, username, password })
+      return { service }
+    }),
+    resetGenericPassword: jest.fn(async ({ service }) => {
+      credentials.delete(service)
+      return true
+    }),
+  }
+})
 
 jest.mock('react-native-mmkv', () => ({
   MMKV: jest.fn().mockImplementation(() => {
@@ -172,6 +174,7 @@ jest.mock('react-native-mmkv', () => ({
     return {
       set: jest.fn((key, value) => values.set(key, value)),
       getString: jest.fn((key) => values.get(key)),
+      getBoolean: jest.fn((key) => values.get(key)),
       delete: jest.fn((key) => values.delete(key)),
       clearAll: jest.fn(() => values.clear()),
     }

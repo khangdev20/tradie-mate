@@ -64,6 +64,20 @@
       "when": 1795968000000,
       "tag": "0008_schema_alignment_expand",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795976012387,
+      "tag": "0009_c1_identity_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796012208724,
+      "tag": "0010_active_session_profile",
+      "breakpoints": true
     }
   ]
 }

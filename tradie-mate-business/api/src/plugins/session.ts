@@ -2,9 +2,10 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import type { BusinessSession, SessionRole, SessionVerifier } from '@tradiemate/auth'
 import { requireRole as roleAllowed } from '@tradiemate/auth'
-import { forbiddenRole, unauthorized } from '../errors'
+import { ApiError, coreUnreachable, forbiddenRole, unauthorized } from '../errors'
 
-export type SessionPluginOptions = { verifier: SessionVerifier }
+export type SessionPluginOptions = { verifier: SessionVerifier; panelOrigin?: string }
+const safeMethods = ['GET', 'HEAD', 'OPTIONS']
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -19,13 +20,29 @@ declare module 'fastify' {
 const plugin: FastifyPluginAsync<SessionPluginOptions> = async (app, opts) => {
   app.decorateRequest('session', undefined)
 
-  app.decorate('requireSession', async (request: FastifyRequest): Promise<BusinessSession> => {
+  app.decorate('requireSession', async (request: FastifyRequest, fresh = false): Promise<BusinessSession> => {
     if (request.session) return request.session
     const cookie = request.headers.cookie
     const auth = request.headers.authorization
-    const bearer = auth?.startsWith('Bearer ') ? auth.slice('Bearer '.length) : undefined
-    const session = await opts.verifier.verify({ cookie, bearer })
-    if (!session) throw unauthorized()
+    const bearer = auth?.match(/^Bearer ([^\s,]+)$/i)?.[1]
+    if (auth !== undefined && !bearer) throw unauthorized()
+    const credential = bearer ?? cookie
+    if (!credential) throw unauthorized()
+    const write = !safeMethods.includes(request.method)
+    if (write && !bearer && (!opts.panelOrigin || request.headers.origin !== opts.panelOrigin)) {
+      throw new ApiError('FORBIDDEN_ORIGIN', 'This origin may not change Business data')
+    }
+    const result = await opts.verifier.verify({ kind: bearer ? 'bearer' : 'cookie', credential }, { fresh: fresh || write })
+    if (result.outcome === 'unavailable') throw coreUnreachable('Could not check your session with Core. Try again.')
+    if (result.outcome === 'forbidden') throw forbiddenRole('Your current profile cannot access this panel.')
+    if (result.outcome !== 'verified') throw unauthorized()
+    const { session, profileChanged } = result
+    if (write && (profileChanged || request.headers['x-expected-profile-id'] !== session.profileId)) {
+      throw new ApiError('PROFILE_CHANGED', 'Your active profile changed. Review your site and try again.')
+    }
+    if (!roleAllowed(session, ['owner', 'manager'])) {
+      throw forbiddenRole('Ask your business owner for manager access.')
+    }
     request.session = session
     return session
   })
@@ -42,7 +59,7 @@ const plugin: FastifyPluginAsync<SessionPluginOptions> = async (app, opts) => {
 
 declare module 'fastify' {
   interface FastifyInstance {
-    requireSession(request: FastifyRequest): Promise<BusinessSession>
+    requireSession(request: FastifyRequest, fresh?: boolean): Promise<BusinessSession>
     requireRole(request: FastifyRequest, allowed: SessionRole[]): Promise<BusinessSession>
   }
 }
