@@ -6,8 +6,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { cn, focusRing } from "../ds/cn";
 import { Icon, type IconName } from "../ds/Icon";
-import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
-import { dashboardNav, dashboardWorkspace } from "./nav";
+import { dashboardNav } from "./nav";
 
 interface DashboardLinks {
   editorHref: string;
@@ -24,12 +23,11 @@ export function DashboardLinksProvider({ editorHref, backHref, children }: Dashb
   );
 }
 
-export function DashboardSidebar({ currentHref }: { currentHref: string }) {
+export function DashboardSidebar({ currentHref }: { currentHref?: string } = {}) {
   const links = useContext(DashboardLinksContext);
   return (
     <Sidebar
       groups={dashboardNav(links?.editorHref)}
-      workspace={dashboardWorkspace}
       currentHref={currentHref}
       backHref={links?.backHref}
     />
@@ -56,7 +54,6 @@ export interface SidebarGroup {
 
 interface SidebarProps {
   groups: SidebarGroup[];
-  workspace: { name: string; initials: string; meta: string; href: string };
   /** "Back to the app" target */
   backHref?: string;
   /** Override active detection */
@@ -76,12 +73,14 @@ function NavItem({ item, active, related }: { item: SidebarItem; active: boolean
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-tm-small transition-colors",
-          active ? "bg-tm-surface font-medium text-tm-ink" : "text-tm-muted hover:bg-tm-sidebar-hover",
+          "relative flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-tm-small transition-colors",
+          active
+            ? "bg-tm-surface font-medium text-tm-ink shadow-[inset_3px_0_0_0_var(--tm-cta)]"
+            : "text-tm-muted hover:bg-tm-sidebar-hover",
           focusRing,
         )}
       >
-        <Icon name={item.icon} size={20} aria-hidden />
+        <Icon name={item.icon} size={20} aria-hidden className={active ? "text-tm-cta" : undefined} />
         <span className="flex-1">{item.label}</span>
         {item.badge != null ? (
           <span className="rounded-full bg-tm-cta px-2 py-0.5 text-[12px] font-semibold text-white">
@@ -100,12 +99,12 @@ function NavItem({ item, active, related }: { item: SidebarItem; active: boolean
   );
 }
 
-export function Sidebar({ groups, workspace, backHref = "/", currentHref }: SidebarProps) {
+export function Sidebar({ groups, backHref = "/", currentHref }: SidebarProps) {
   const pathname = usePathname();
   const active = currentHref ?? pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
   return (
-    <aside className="shrink-0 bg-tm-fill px-4 pt-4 pb-2 md:sticky md:top-0 md:flex md:h-dvh md:w-[248px] md:flex-col md:pt-5">
+    <aside className="shrink-0 border-b border-tm-hairline-strong bg-tm-fill px-4 pt-4 pb-2 md:flex md:h-full md:w-[248px] md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:border-tm-hairline-strong md:pt-5">
       <div className="flex items-center justify-between gap-2">
         <SidebarBrand />
         <button
@@ -119,7 +118,6 @@ export function Sidebar({ groups, workspace, backHref = "/", currentHref }: Side
         </button>
       </div>
       <div id="dashboard-sidebar-navigation" className={cn("min-h-0 flex-1 flex-col md:flex", mobileOpen ? "flex" : "hidden")}>
-        <WorkspaceSwitcher {...workspace} />
         <nav aria-label="Business" className="mt-2 min-h-0 flex-1 overflow-y-auto p-0.5">
           {groups.map((group) => (
             <div key={group.label}>
@@ -158,15 +156,29 @@ function SidebarBrand() {
   );
 }
 
-/** Wrapper that places the sidebar beside scrolling main content. */
-export function DashLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
+/**
+ * App shell (Option B): full-height sidebar beside a column of
+ * shell header + independently scrolling main content.
+ */
+export function DashLayout({
+  header,
+  sidebar,
+  children,
+}: {
+  header?: ReactNode;
+  sidebar: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-h-screen flex-col bg-tm-canvas font-[family-name:var(--font-inter)] text-tm-ink md:flex-row">
+    <div className="flex h-full min-h-0 flex-col bg-tm-canvas font-[family-name:var(--font-inter)] text-tm-ink md:flex-row">
       <a href="#main" className={cn("sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:rounded-tm-control focus:bg-tm-surface focus:px-4 focus:py-3", focusRing)}>Skip to content</a>
       {sidebar}
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-8 outline-none sm:px-8 sm:py-11 xl:px-14">
-        {children}
-      </main>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-tm-canvas">
+        {header}
+        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-4 py-8 outline-none sm:px-8 sm:py-11 xl:px-14">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

@@ -287,6 +287,8 @@
 					"-ObjC",
 					"-lc++",
 				);
+				CODE_SIGN_ENTITLEMENTS = TradieMate/TradieMate.entitlements;
+				GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.unconfigured;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tradiemate;
 				PRODUCT_NAME = TradieMate;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -316,6 +318,8 @@
 					"-ObjC",
 					"-lc++",
 				);
+				CODE_SIGN_ENTITLEMENTS = TradieMate/TradieMate.entitlements;
+				GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.unconfigured;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tradiemate;
 				PRODUCT_NAME = TradieMate;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

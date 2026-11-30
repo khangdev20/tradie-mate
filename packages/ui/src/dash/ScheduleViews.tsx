@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StatusText, type StatusTone } from "../ds/Status";
 import { TableScroll } from "./DashboardContent";
+export { ScheduleJobCard, type ScheduleJobCardProps, type ScheduleJobCardStatus } from "./ScheduleJobCard";
 
 export type ScheduleStatus = "Confirmed" | "Waiting for the customer" | "Cannot take jobs" | "On site";
 
@@ -11,6 +12,7 @@ export const scheduleTone: Record<ScheduleStatus, StatusTone> = {
   "On site": "positive",
 };
 
+/** @deprecated Prefer ScheduleJobCard for assignee + customer fields. */
 export function ScheduleBlock({ title, time, status }: { title: string; time?: string; status: ScheduleStatus }) {
   return (
     <div className="rounded-lg border border-tm-hairline bg-tm-fill px-2.5 py-2 text-[13px] leading-snug">

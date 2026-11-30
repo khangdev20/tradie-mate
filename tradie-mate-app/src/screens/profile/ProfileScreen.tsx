@@ -37,13 +37,40 @@ interface BillingPlan {
 export function ProfileScreen({ navigation }: any) {
   const { t } = useTranslation('common')
   const { subscription, getEntitlement } = useEntitlements()
-  const { logout } = useAuthStore()
-  const { queue } = useOfflineQueue()
+  const { logout, tradieId } = useAuthStore()
+  const { queue, syncQueue, clearAccountQueue } = useOfflineQueue()
   const { isConnected } = useNetworkState()
 
   const [plans, setPlans] = useState<BillingPlan[]>([])
   const [plansLoading, setPlansLoading] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
+
+  const handleLogout = () => {
+    if (!tradieId || !queue.some((item) => item.tradieId === tradieId)) {
+      logout()
+      return
+    }
+
+    Alert.alert(t('auth.pendingTitle'), t('auth.pendingSignOut'), [
+      { text: t('auth.cancel'), style: 'cancel' },
+      {
+        text: t('auth.signOutDiscard'),
+        style: 'destructive',
+        onPress: () => {
+          clearAccountQueue(tradieId)
+          logout()
+        },
+      },
+      {
+        text: t('auth.syncFirst'),
+        onPress: async () => {
+          const result = await syncQueue()
+          if (result.success && useAuthStore.getState().tradieId === tradieId) await logout()
+          else Alert.alert(t('auth.pendingTitle'), t('auth.syncFailed'))
+        },
+      },
+    ])
+  }
 
   const loadPlans = async () => {
     try {
@@ -152,7 +179,7 @@ export function ProfileScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Account & Plan</Text>
-        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutText}>Sign Out</Text>
         </TouchableOpacity>
       </View>

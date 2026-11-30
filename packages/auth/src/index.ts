@@ -8,19 +8,21 @@
 
 export type SessionRole = 'owner' | 'manager' | 'tradie'
 
-/** Session carries only org_id and role (ADR: "Sessions carry only org_id and role"). */
 export type BusinessSession = {
-  userId: string
+  accountId: string
+  profileId: string
   orgId: string
   role: SessionRole
+  expiresAt: string
 }
 
+export type SessionCredential = { kind: 'cookie' | 'bearer'; credential: string }
+export type SessionResult =
+  | { outcome: 'verified'; session: BusinessSession; profileChanged: boolean }
+  | { outcome: 'invalid' | 'forbidden' | 'unavailable' }
+
 export interface SessionVerifier {
-  /**
-   * Call the core session API to exchange a cookie or bearer token for a verified session.
-   * Return null if invalid.
-   */
-  verify(request: { cookie?: string; bearer?: string }): Promise<BusinessSession | null>
+  verify(credential: SessionCredential, options: { fresh: boolean }): Promise<SessionResult>
 }
 
 export function requireRole(session: BusinessSession, allowed: SessionRole[]): boolean {

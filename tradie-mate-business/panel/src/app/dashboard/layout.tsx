@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
-import { DashboardLinksProvider } from "@tradiemate/ui";
-import { editorHref, webHomeHref } from "./_links";
+import { DashboardShell } from "./DashboardShell";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -18,10 +17,8 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`${inter.variable} antialiased`}>
-      <DashboardLinksProvider editorHref={editorHref} backHref={webHomeHref}>
-        {children}
-      </DashboardLinksProvider>
+    <div className={`${inter.variable} h-full min-h-0 antialiased`}>
+      <DashboardShell>{children}</DashboardShell>
     </div>
   );
 }

@@ -28,11 +28,10 @@ describe('P0 onboarding high-priority regressions', () => {
     })
   })
 
-  it('only allows OTP mock fallback in development with exact phone+otp', async () => {
+  it('accepts 000000 only for the test phone with development mocks enabled', async () => {
+    const authEnv = { NODE_ENV: 'development', AUTH_DEV_MOCK: '1' }
     vi.doMock('../../src/config/env', () => ({
-      env: {
-        NODE_ENV: 'development',
-      },
+      env: authEnv,
     }))
 
     vi.doMock('../../src/utils/redis', () => ({
@@ -56,6 +55,8 @@ describe('P0 onboarding high-priority regressions', () => {
     }))
 
     vi.doMock('../../src/config/auth', () => ({
+      AUTH_DEV_MOCK_USER_ID: '00000000-0000-0000-0000-000000000000',
+      AUTH_SESSION_SECONDS: 2592000,
       auth: {
         // Real number path: Better Auth verify fails (invalid OTP) => 401.
         handler: vi.fn().mockResolvedValue(
@@ -80,7 +81,7 @@ describe('P0 onboarding high-priority regressions', () => {
 
     const okReply = makeReply()
     const ok = await verifyOtpHandler(
-      { body: { phone: '+61412345678', otp: '123456' } } as any,
+      { body: { phone: '+61412345678', otp: '000000' } } as any,
       okReply as any,
     )
     expect(ok).toMatchObject({
@@ -89,15 +90,18 @@ describe('P0 onboarding high-priority regressions', () => {
       is_new_user: true,
     })
 
-    const badReply = makeReply()
-    await verifyOtpHandler(
-      { body: { phone: '+61499999999', otp: '123456' } } as any,
-      badReply as any,
-    )
-    expect(badReply.status).toHaveBeenCalledWith(401)
-    expect(badReply.send).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'OTP_INVALID' }),
-    )
+    const requestContext = { method: 'POST', headers: {}, host: 'localhost', protocol: 'http', ip: '127.0.0.1' }
+    async function expectRejected(phone: string, otp: string) {
+      const reply = makeReply()
+      await verifyOtpHandler({ ...requestContext, body: { phone, otp } } as any, reply as any)
+      expect(reply.status).toHaveBeenCalledWith(401)
+      expect(reply.send).toHaveBeenCalledWith(expect.objectContaining({ code: 'OTP_INVALID' }))
+    }
+
+    await expectRejected('+61412345678', '123456')
+    await expectRejected('+61499999999', '000000')
+    authEnv.AUTH_DEV_MOCK = '0'
+    await expectRejected('+61412345678', '000000')
   })
 
   it('checks existing documents by tradie + doc_type key', async () => {

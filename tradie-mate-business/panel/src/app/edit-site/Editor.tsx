@@ -7,14 +7,13 @@ import { Puck } from "@measured/puck";
 import { useCallback } from "react";
 import { puckConfig, starterData, type Props } from "../../components/site-editor/puck.config";
 import type { Data } from "@measured/puck";
-
-const KEY = "tm:site-editor:data";
+import { usePanelSession } from "../panel-session";
 
 /** Read the saved draft once (browser only); fall back to the starter page. */
-function loadData(): Data<Props> {
+function loadData(key: string): Data<Props> {
   if (typeof window === "undefined") return starterData;
   try {
-    const saved = window.localStorage.getItem(KEY);
+    const saved = window.localStorage.getItem(key);
     return saved ? (JSON.parse(saved) as Data<Props>) : starterData;
   } catch {
     return starterData;
@@ -22,16 +21,18 @@ function loadData(): Data<Props> {
 }
 
 export function Editor() {
+  const { orgId } = usePanelSession();
+  const draftKey = `tm:site-editor:data:${orgId}`;
   // Puck renders client-side only, so reading localStorage at init is safe.
-  const initial = loadData();
+  const initial = loadData(draftKey);
 
   const onPublish = useCallback((next: Data) => {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(next));
+      window.localStorage.setItem(draftKey, JSON.stringify(next));
     } catch {
       /* ignore quota errors in the prototype */
     }
-  }, []);
+  }, [draftKey]);
 
   return (
     <div className="h-screen">

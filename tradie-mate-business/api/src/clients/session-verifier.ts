@@ -1,70 +1,78 @@
-import type { BusinessSession, SessionRole, SessionVerifier } from '@tradiemate/auth'
+import { createHash } from 'node:crypto'
+import type { BusinessSession, SessionResult, SessionVerifier } from '@tradiemate/auth'
+import { z } from 'zod'
 
-/**
- * SessionVerifier implementation: call core's Better Auth get-session with a cookie (or a bearer token
- * for the app) and map to { userId, orgId, role } (ADR-0006 delegates JWT verification to core).
- *
- * CORE_AUTH_URL points to core's Better Auth endpoint, e.g. http://localhost:3000/api/auth.
- */
+const MAX_CACHE_ENTRIES = 1024
+const READ_TTL_MS = 30_000
+const CORE_TIMEOUT_MS = 5_000
 
-const ROLES: SessionRole[] = ['owner', 'manager', 'tradie']
+const responseSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    accountId: z.string().uuid(),
+    profileId: z.string().uuid(),
+    orgId: z.string().uuid(),
+    role: z.enum(['owner', 'manager', 'tradie']),
+    expiresAt: z.string().datetime(),
+  }),
+})
 
-function asRole(value: unknown): SessionRole {
-  return typeof value === 'string' && (ROLES as string[]).includes(value)
-    ? (value as SessionRole)
-    : 'tradie'
-}
+type Entry = { validUntil: number; session?: BusinessSession }
 
-type GetSessionResponse = {
-  session?: {
-    userId?: string
-    activeOrganizationId?: string
-    [k: string]: unknown
-  } | null
-  user?: { id?: string; [k: string]: unknown } | null
-  // Core may also include org and role at the top level.
-  orgId?: string
-  organizationId?: string
-  role?: string
-  member?: { organizationId?: string; role?: string } | null
-}
-
-export function createSessionVerifier(coreAuthUrl: string): SessionVerifier {
-  const base = coreAuthUrl.replace(/\/$/, '')
+export function createSessionVerifier(coreApiUrl: string, serviceToken: string): SessionVerifier {
+  const endpoint = `${coreApiUrl.replace(/\/$/, '')}/internal/sessions/resolve`
+  const cache = new Map<string, Entry>()
 
   return {
-    async verify(request): Promise<BusinessSession | null> {
-      const headers: Record<string, string> = { accept: 'application/json' }
-      if (request.cookie) headers.cookie = request.cookie
-      if (request.bearer) headers.authorization = `Bearer ${request.bearer}`
-      if (!request.cookie && !request.bearer) return null
-
-      let res: Response
-      try {
-        res = await fetch(`${base}/get-session`, { headers })
-      } catch {
-        return null
+    async verify(input, { fresh }): Promise<SessionResult> {
+      const key = `${input.kind}:${createHash('sha256').update(input.credential).digest('hex')}`
+      const now = Date.now()
+      const previous = cache.get(key)
+      if (!fresh && previous?.session && now < previous.validUntil) {
+        return { outcome: 'verified', session: previous.session, profileChanged: false }
       }
-      if (!res.ok) return null
 
-      let body: GetSessionResponse | null
-      try {
-        body = (await res.json()) as GetSessionResponse
-      } catch {
-        return null
+      const lookup: Entry = { validUntil: now + READ_TTL_MS }
+      cache.delete(key)
+      cache.set(key, lookup)
+      if (cache.size > MAX_CACHE_ENTRIES) {
+        const oldest = cache.keys().next().value
+        if (oldest !== undefined) cache.delete(oldest)
       }
-      if (!body) return null
 
-      const userId = body.user?.id ?? body.session?.userId
-      const orgId =
-        body.orgId ??
-        body.organizationId ??
-        body.member?.organizationId ??
-        body.session?.activeOrganizationId
-      if (!userId || !orgId) return null // signed out or no org selected
-
-      const role = asRole(body.role ?? body.member?.role)
-      return { userId, orgId, role }
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${serviceToken}`, 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify(input),
+          redirect: 'error',
+          signal: AbortSignal.timeout(CORE_TIMEOUT_MS),
+        })
+        if (!response.ok) {
+          const error = await response.json().catch(() => null)
+          // A bad Core service token or an IP denial is a deployment issue, not a signed-out user.
+          const code = error?.error?.code
+          if (response.status === 401 && code === 'UNAUTHORIZED' && error.error.reason !== 'INVALID_SERVICE_TOKEN' &&
+              error.error.message !== 'Invalid service token.') return { outcome: 'invalid' }
+          if (response.status === 403 && ['PROFILE_ENDED', 'ACCOUNT_INACTIVE'].includes(code)) return { outcome: 'forbidden' }
+          return { outcome: 'unavailable' }
+        }
+        const result = responseSchema.safeParse(await response.json())
+        if (!result.success) return { outcome: 'unavailable' }
+        const session = result.data.data
+        const expires = Date.parse(session.expiresAt)
+        if (!Number.isFinite(expires) || expires <= Date.now()) return { outcome: 'invalid' }
+        const profileChanged = response.headers.get('x-profile-changed') === '1'
+        if (!profileChanged) {
+          lookup.validUntil = Math.min(lookup.validUntil, expires)
+          lookup.session = session
+        }
+        return { outcome: 'verified', session, profileChanged }
+      } catch {
+        return { outcome: 'unavailable' }
+      } finally {
+        if (!lookup.session && cache.get(key) === lookup) cache.delete(key)
+      }
     },
   }
 }

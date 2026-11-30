@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify'
 import { registerTradieHandler, getDashboardStatsHandler } from './handler'
 import { registerTradieSchema } from './schema'
-import { requireAuth } from '../../middleware/requireAuth'
+import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
 import { tradies } from '../../db/schema/tradies'
 import { eq } from 'drizzle-orm'

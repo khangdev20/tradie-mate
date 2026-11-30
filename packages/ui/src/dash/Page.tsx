@@ -21,7 +21,7 @@ interface PageHeaderProps {
 /** h1 32/600 + optional status/lead, actions on the right. One per page. */
 export function PageHeader({ title, lead, status, actions, leading, belowLead, titleClassName, leadClassName, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-6", className)}>
+    <div className={cn("mb-6 flex flex-wrap items-start justify-between gap-6 border-b border-tm-hairline pb-5", className)}>
       <div className={cn("min-w-0", leading ? "flex items-center gap-2.5" : undefined)}>
         {leading}
         <div className="min-w-0">
@@ -50,9 +50,13 @@ interface DashCardProps {
 }
 
 /** Flat dashboard card with the shared card radius and padding. */
-export function DashCard({ children, tone = "fill", as: Tag = "div", className }: DashCardProps) {
+export function DashCard({ children, tone = "surface", as: Tag = "div", className }: DashCardProps) {
   const toneClass =
-    tone === "surface" ? "bg-tm-surface" : tone === "outline" ? "border border-tm-hairline bg-tm-canvas" : "bg-tm-fill";
+    tone === "fill"
+      ? "border border-tm-hairline bg-tm-fill"
+      : tone === "outline"
+        ? "border border-tm-hairline-strong bg-tm-surface"
+        : "border border-tm-hairline bg-tm-surface";
   return <Tag className={cn("box-border rounded-tm-card p-6", toneClass, className)}>{children}</Tag>;
 }
 

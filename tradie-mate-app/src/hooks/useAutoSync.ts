@@ -1,34 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useNetworkState } from './useNetworkState'
 import { useOfflineQueueStore } from './useOfflineQueue'
+import { useAuthStore } from '../store/auth.store'
 
-/**
- * Automatically flushes the offline queue when network connectivity returns.
- */
 export function useAutoSync() {
   const { isConnected, setStatus } = useNetworkState()
-  const syncQueue = useOfflineQueueStore((s) => s.syncQueue)
-  const wasOffline = useRef(false)
+  const tradieId = useAuthStore((state) => state.isAuthenticated ? state.tradieId : null)
+  const profileReady = useAuthStore((state) => state.profileContextCurrent && state.profileNotice !== 'writePaused')
+  const syncQueue = useOfflineQueueStore((state) => state.syncQueue)
 
   useEffect(() => {
-    if (!isConnected) {
-      wasOffline.current = true
-      return
-    }
+    if (isConnected && tradieId) useAuthStore.getState().refreshProfileContext()
+  }, [isConnected, tradieId])
 
-    if (wasOffline.current && isConnected) {
-      wasOffline.current = false
-      setStatus('syncing')
-
-      syncQueue()
-        .then(({ success, syncedCount }) => {
-          if (success && syncedCount > 0) {
-            console.log(`Offline sync complete: ${syncedCount} items`)
-          }
-        })
-        .finally(() => {
-          setStatus('online')
-        })
-    }
-  }, [isConnected, setStatus, syncQueue])
+  useEffect(() => {
+    if (!isConnected || !tradieId || !profileReady) return
+    if (!useOfflineQueueStore.getState().queue.some((item) => item.tradieId === tradieId)) return
+    setStatus('syncing')
+    syncQueue().finally(() => setStatus('online'))
+  }, [isConnected, tradieId, profileReady, setStatus, syncQueue])
 }

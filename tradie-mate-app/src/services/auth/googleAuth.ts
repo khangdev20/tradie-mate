@@ -3,8 +3,7 @@ import {
 } from '@react-native-google-signin/google-signin'
 import Config from 'react-native-config'
 
-// Call once in App.tsx on mount
-export function configureGoogleSignIn() {
+function configureGoogleSignIn() {
   GoogleSignin.configure({
     webClientId: Config.GOOGLE_WEB_CLIENT_ID, // from Google Console
     iosClientId: Config.GOOGLE_IOS_CLIENT_ID, // iOS specific
@@ -16,6 +15,7 @@ export async function signInWithGoogle(): Promise<{
   idToken: string
   user: { name: string | null; email: string | null; photo: string | null }
 }> {
+  configureGoogleSignIn()
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true })
 
   const userInfo = await GoogleSignin.signIn()

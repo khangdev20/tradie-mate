@@ -1,11 +1,11 @@
-import { FastifyInstance, FastifyRequest } from 'fastify'
+import { FastifyInstance } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { EntitlementService } from '../../services/entitlement.service'
 import { db } from '../../config/db'
-import { tradieGroups, tradieGroupMembers, groupInvitations } from '../../db/schema/teams'
+import { groupInvitations, legacyTeamOrganisation, tradieGroups, tradieGroupMembers } from '../../db/schema/teams'
 import { jobs } from '../../db/schema/jobs'
 import { tradies } from '../../db/schema/tradies'
-import { eq, and, sql } from 'drizzle-orm'
+import { eq, and, sql, gt } from 'drizzle-orm'
 import { AppError } from '../../utils/errors'
 import crypto from 'crypto'
 import twilio from 'twilio'
@@ -28,7 +28,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     const [group] = await db
       .select()
       .from(tradieGroups)
-      .where(eq(tradieGroups.ownerId, tradieId))
+      .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation))
       .limit(1)
 
     if (!group) {
@@ -70,7 +70,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     const [ownerGroup] = await db
       .select()
       .from(tradieGroups)
-      .where(eq(tradieGroups.ownerId, tradieId))
+      .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation))
       .limit(1)
 
     const [memberGroup] = ownerGroup
@@ -78,10 +78,9 @@ export async function adminRoutes(fastify: FastifyInstance) {
       : await db
           .select({ id: tradieGroups.id, ownerId: tradieGroups.ownerId, name: tradieGroups.name })
           .from(tradieGroupMembers)
-          .leftJoin(tradieGroups, eq(tradieGroupMembers.groupId, tradieGroups.id))
-          .where(eq(tradieGroupMembers.tradieId, tradieId))
+          .innerJoin(tradieGroups, eq(tradieGroupMembers.groupId, tradieGroups.id))
+          .where(and(eq(tradieGroupMembers.tradieId, tradieId), legacyTeamOrganisation))
           .limit(1)
-          .then((rows) => rows.map((r) => ({ id: (r as any).id, ownerId: (r as any).ownerId, name: (r as any).name })))
 
     if (!memberGroup?.id) {
       return { success: true, data: { members: [] } }
@@ -128,35 +127,28 @@ export async function adminRoutes(fastify: FastifyInstance) {
     // Enforce team entitlement
     await EntitlementService.requireEntitlement(tradieId, 'teamMembersLimit')
 
-    // Find or create group for this owner
-    let [group] = await db
-      .select()
-      .from(tradieGroups)
-      .where(eq(tradieGroups.ownerId, tradieId))
-      .limit(1)
+    const group = await db.transaction(async (tx) => {
+      // Serialize first-team creation for the owner.
+      await tx.select({ id: tradies.id }).from(tradies).where(eq(tradies.id, tradieId)).for('no key update')
+      const [existing] = await tx.select().from(tradieGroups)
+        .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation)).limit(1)
+      if (existing) return existing
 
-    if (!group) {
-      const tradie = request.tradie
-      const [newGroup] = await db
+      const [created] = await tx
         .insert(tradieGroups)
         .values({
           ownerId: tradieId,
-          name: `${tradie.firstName}'s Team`,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          name: `${request.tradie.firstName}'s Team`,
+          kind: 'business',
         })
         .returning()
-      group = newGroup
-
-      // Add owner as OWNER member
-      await db.insert(tradieGroupMembers).values({
-        groupId: group.id,
+      await tx.insert(tradieGroupMembers).values({
+        groupId: created.id,
         tradieId,
         role: 'OWNER',
-        joinedAt: new Date(),
-      }).onConflictDoNothing()
-    }
+      })
+      return created
+    })
 
     // Check member limit
     const { entitlements } = await EntitlementService.getEffectiveEntitlements(tradieId)
@@ -245,7 +237,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     const [ownerGroup] = await db
       .select()
       .from(tradieGroups)
-      .where(eq(tradieGroups.ownerId, tradieId))
+      .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation))
       .limit(1)
 
     if (ownerGroup) {
@@ -299,37 +291,36 @@ export async function adminRoutes(fastify: FastifyInstance) {
       throw new AppError('Invite token is required.', 400, 'MISSING_TOKEN')
     }
 
-    const now = new Date()
-    const [invite] = await db
-      .select()
-      .from(groupInvitations)
-      .where(and(eq(groupInvitations.token, token), eq(groupInvitations.status, 'PENDING')))
-      .limit(1)
+    const result = await db.transaction(async (tx) => {
+      const [invite] = await tx.select({ id: groupInvitations.id, groupId: groupInvitations.groupId })
+        .from(groupInvitations)
+        .innerJoin(tradieGroups, eq(groupInvitations.groupId, tradieGroups.id))
+        .where(and(eq(groupInvitations.token, token), eq(groupInvitations.status, 'PENDING'), legacyTeamOrganisation))
+        .for('update', { of: groupInvitations })
+      if (!invite) return 'missing'
 
-    if (!invite) {
-      throw new AppError('Invite not found or already used.', 404, 'INVITE_NOT_FOUND')
-    }
+      const [claimed] = await tx.update(groupInvitations).set({ status: 'ACCEPTED' })
+        .where(and(eq(groupInvitations.id, invite.id), gt(groupInvitations.expiresAt, sql`clock_timestamp()`)))
+        .returning({ id: groupInvitations.id })
+      if (!claimed) {
+        await tx.update(groupInvitations).set({ status: 'EXPIRED' }).where(eq(groupInvitations.id, invite.id))
+        return 'expired'
+      }
 
-    if (new Date(invite.expiresAt) < now) {
-      await db.update(groupInvitations).set({ status: 'EXPIRED' }).where(eq(groupInvitations.id, invite.id))
-      throw new AppError('This invite has expired.', 410, 'INVITE_EXPIRED')
-    }
-
-    // Add to group
-    await db
-      .insert(tradieGroupMembers)
-      .values({
+      await tx.insert(tradieGroupMembers).values({
         groupId: invite.groupId,
         tradieId,
         role: 'MEMBER',
-        joinedAt: now,
-      })
-      .onConflictDoNothing()
+      }).onConflictDoNothing()
+      return 'accepted'
+    })
 
-    await db
-      .update(groupInvitations)
-      .set({ status: 'ACCEPTED' })
-      .where(eq(groupInvitations.id, invite.id))
+    if (result === 'missing') {
+      throw new AppError('Invite not found or already used.', 404, 'INVITE_NOT_FOUND')
+    }
+    if (result === 'expired') {
+      throw new AppError('This invite has expired.', 410, 'INVITE_EXPIRED')
+    }
 
     return {
       success: true,

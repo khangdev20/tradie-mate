@@ -6,7 +6,7 @@ import { createSessionVerifier } from './clients/session-verifier'
 import { createQueues } from './queues'
 import { env } from './config/env'
 
-const verifier = createSessionVerifier(env.CORE_AUTH_URL)
+const verifier = createSessionVerifier(env.CORE_API_URL, env.INTERNAL_SERVICE_TOKEN)
 const core = createCoreClient(env.CORE_API_URL, env.INTERNAL_SERVICE_TOKEN)
 const redis = new Redis(env.BUSINESS_REDIS_URL, { maxRetriesPerRequest: null })
 
@@ -16,6 +16,7 @@ const app = buildApp({
   db: db(),
   core,
   verifier,
+  panelOrigin: new URL(env.PANEL_URL).origin,
   redis,
   queueApplyEvent: queues.queueApplyEvent,
   queueBuildSite: queues.queueBuildSite,

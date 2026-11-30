@@ -1,6 +1,6 @@
 import {
   pgTable, uuid, text, boolean, timestamp,
-  varchar, pgEnum, index, unique, integer, foreignKey, check,
+  varchar, pgEnum, index, unique, uniqueIndex, integer, foreignKey, check,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { tradies } from './tradies'
@@ -26,6 +26,7 @@ export const organisations = pgTable('organisations', {
   seatLimit:       integer('seat_limit'),
 }, (table) => [
   index('groups_owner_idx').on(table.ownerId),
+  uniqueIndex('organisations_personal_owner_key').on(table.ownerId).where(sql`${table.kind} = 'personal'`),
   check('organisations_abn_check', sql`${table.abn} ~ '^[0-9]{11}$'`),
   foreignKey({
     name: 'tradie_groups_owner_id_tradies_id_fk',
@@ -36,6 +37,8 @@ export const organisations = pgTable('organisations', {
 
 // Compatibility export for the existing application.
 export const tradieGroups = organisations
+
+export const legacyTeamOrganisation = sql`${organisations.kind} IS DISTINCT FROM 'personal'`
 
 // Members of a group
 export const tradieGroupMembers = pgTable('tradie_group_members', {

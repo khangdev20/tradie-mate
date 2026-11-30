@@ -1,13 +1,15 @@
 import {
   pgTable, uuid, text, boolean, integer,
-  decimal, timestamp, varchar, index, unique,
+  decimal, timestamp, varchar, index, unique, type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
+import { isNotNull, sql } from 'drizzle-orm'
 import { tradeTypeEnum } from './enums'
+import { profiles } from './profiles'
 
 export const tradies = pgTable('tradies', {
   id:                uuid('id').primaryKey().default(sql`gen_random_uuid()`),
   authUserId:        uuid('auth_user_id').notNull().unique(),
+  lastActiveProfileId: uuid('last_active_profile_id').references((): AnyPgColumn => profiles.id, { onDelete: 'set null' }),
 
   // Personal
   firstName:         text('first_name').notNull(),
@@ -106,6 +108,7 @@ export const tradies = pgTable('tradies', {
   index('tradies_trade_type_idx').on(table.tradeType),
   index('tradies_location_idx').on(table.serviceAreaLat, table.serviceAreaLng),
   index('tradies_active_idx').on(table.isActive, table.licenceVerified),
+  index('tradies_last_active_profile_idx').on(table.lastActiveProfileId).where(isNotNull(table.lastActiveProfileId)),
 ])
 
 // Onboarding audit events
