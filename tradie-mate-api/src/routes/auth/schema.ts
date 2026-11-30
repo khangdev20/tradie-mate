@@ -1,11 +1,25 @@
 import { FastifySchema } from 'fastify'
 
+const mobileSessionFields = {
+  access_token: { type: 'string' },
+  expires_in: { type: 'number' },
+  tradie_id: { type: ['string', 'null'] },
+  is_new_user: { type: 'boolean' },
+  first_name: { type: ['string', 'null'] },
+  onboarding_status: { type: 'string' },
+}
+
+const legacySessionResponse = {
+  type: 'object',
+  properties: { ...mobileSessionFields, refresh_token: { type: 'string' } },
+}
+
 export const sendOtpSchema: FastifySchema = {
   body: {
     type: 'object',
     required: ['phone'],
     properties: {
-      phone: { type: 'string', pattern: '^\\+614[0-9]{8}$' }
+      phone: { type: 'string', maxLength: 32 }
     }
   },
   response: {
@@ -24,21 +38,12 @@ export const verifyOtpSchema: FastifySchema = {
     type: 'object',
     required: ['phone', 'otp'],
     properties: {
-      phone: { type: 'string' },
-      otp: { type: 'string', minLength: 6, maxLength: 6 }
+      phone: { type: 'string', maxLength: 32 },
+      otp: { type: 'string', pattern: '^[0-9]{6}$' }
     }
   },
   response: {
-    200: {
-      type: 'object',
-      properties: {
-        access_token: { type: 'string' },
-        refresh_token: { type: 'string' },
-        expires_in: { type: 'number' },
-        tradie_id: { type: ['string', 'null'] },
-        is_new_user: { type: 'boolean' }
-      }
-    }
+    200: legacySessionResponse
   }
 }
 
@@ -85,16 +90,7 @@ export const emailRegisterSchema: FastifySchema = {
     }
   },
   response: {
-    201: {
-      type: 'object',
-      properties: {
-        access_token: { type: 'string' },
-        refresh_token: { type: 'string' },
-        expires_in: { type: 'number' },
-        tradie_id: { type: 'string' },
-        is_new_user: { type: 'boolean' }
-      }
-    }
+    201: legacySessionResponse
   }
 }
 
@@ -108,16 +104,7 @@ export const emailLoginSchema: FastifySchema = {
     }
   },
   response: {
-    200: {
-      type: 'object',
-      properties: {
-        access_token: { type: 'string' },
-        refresh_token: { type: 'string' },
-        expires_in: { type: 'number' },
-        tradie_id: { type: 'string' },
-        is_new_user: { type: 'boolean' }
-      }
-    }
+    200: legacySessionResponse
   }
 }
 
@@ -152,61 +139,20 @@ export const oauthCallbackSchema: FastifySchema = {
     }
   },
   response: {
-    200: {
-      type: 'object',
-      properties: {
-        access_token: { type: 'string' },
-        refresh_token: { type: 'string' },
-        expires_in: { type: 'number' },
-        tradie_id: { type: 'string' },
-        is_new_user: { type: 'boolean' }
-      }
-    }
+    200: legacySessionResponse
   }
 }
 
-export const linkProviderSchema: FastifySchema = {
-  params: {
-    type: 'object',
-    required: ['provider'],
-    properties: {
-      provider: { type: 'string', enum: ['phone', 'google', 'apple', 'email'] }
-    }
-  },
+export const socialSchema: FastifySchema = {
   body: {
     type: 'object',
+    required: ['provider', 'idToken'],
     properties: {
-      id_token: { type: 'string' },
-      email: { type: 'string' },
-      password: { type: 'string' }
-    }
+      provider: { type: 'string', enum: ['google', 'apple'] },
+      idToken: { type: 'string', minLength: 1 },
+    },
   },
-  response: {
-    200: {
-      type: 'object',
-      properties: {
-        message: { type: 'string' }
-      }
-    }
-  }
-}
-
-export const unlinkProviderSchema: FastifySchema = {
-  params: {
-    type: 'object',
-    required: ['provider'],
-    properties: {
-      provider: { type: 'string' }
-    }
-  },
-  response: {
-    200: {
-      type: 'object',
-      properties: {
-        message: { type: 'string' }
-      }
-    }
-  }
+  response: { 200: { type: 'object', properties: mobileSessionFields } },
 }
 
 export const getAuthMethodsSchema: FastifySchema = {

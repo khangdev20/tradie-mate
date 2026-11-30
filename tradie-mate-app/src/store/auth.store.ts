@@ -1,10 +1,13 @@
 import { create } from 'zustand'
-import { TokenStorage } from '../services/tokenStorage'
-import api from '../services/apiService'
+import { TokenStorage, type ProfileContext } from '../services/tokenStorage'
+import api, { ApiError } from '../services/apiService'
+import { i18n } from '../i18n'
+import { BiometricService } from '../services/biometrics'
 import { signInWithGoogle, signOutGoogle } from '../services/auth/googleAuth'
 import { signInWithApple } from '../services/auth/appleAuth'
 
 type AuthProvider = 'phone' | 'google' | 'apple' | 'email'
+type ProfileNotice = 'changed' | 'writePaused'
 
 interface RegisterData {
   first_name: string
@@ -18,24 +21,26 @@ interface EmailRegisterData extends RegisterData {
   password: string
 }
 
-// The backend issues the session via Better Auth, accessed through the API. Keep only
-// the fields the app uses.
-export interface AuthSession {
+interface SignInResponse {
   access_token: string
-  refresh_token: string
-  expires_at: number
-  user?: { id: string; email?: string | null; phone?: string | null }
+  tradie_id: string | null
+  first_name?: string | null
+  is_new_user: boolean
 }
 
 interface AuthState {
   // State
-  session: AuthSession | null
+  needsReauth: boolean
+  authNavigationVersion: number
   tradieId: string | null
   firstName: string | null
   isLoading: boolean
   isAuthenticated: boolean
   error: string | null
   activeProvider: AuthProvider | null
+  profileContext: ProfileContext | null
+  profileContextCurrent: boolean
+  profileNotice: ProfileNotice | null
 
   // Onboarding State
   isOnboarded: boolean
@@ -63,7 +68,10 @@ interface AuthState {
   submitOnboardingProfile: (data: any) => Promise<void>
   uploadOnboardingDocument: (docType: string, file: any) => Promise<void>
   fetchOnboardingStatus: () => Promise<void>
-  refreshSession: () => Promise<void>
+  restoreSession: () => Promise<void>
+  refreshProfileContext: (notice?: ProfileNotice) => Promise<void>
+  clearProfileNotice: () => void
+  expireSession: (token: string) => Promise<void>
   logout: () => Promise<void>
   clearError: () => void
 }
@@ -75,365 +83,336 @@ const unwrapApiData = <T = any>(response: any): T => {
   return response as T
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  session:         null,
-  tradieId:        TokenStorage.getTradieId(),
-  firstName:       TokenStorage.getFirstName(),
-  isLoading:       false,
-  isAuthenticated: !!TokenStorage.getAccessToken(),
-  error:           null,
-  activeProvider:  null,
-
-  // Onboarding Initial State
-  isOnboarded:        false,
-  onboardingStatus:   null,
-  resumeStep:         null,
+const signedOutState = {
+  tradieId: null,
+  firstName: null,
+  isAuthenticated: false,
+  activeProvider: null,
+  profileContext: null,
+  profileContextCurrent: false,
+  profileNotice: null,
+  isOnboarded: false,
+  onboardingStatus: null,
+  resumeStep: null,
   onboardingBlockers: [],
-  requiredDocuments:  [],
-  uploadedDocuments:  [],
+  requiredDocuments: [],
+  uploadedDocuments: [],
+}
 
-  sendOtp: async (phone) => {
-    set({ isLoading: true, error: null })
+export const useAuthStore = create<AuthState>((set, get) => {
+  let inFlight: { token: string; notice?: ProfileNotice; request: Promise<void> } | undefined
+
+  async function acceptSignIn(result: SignInResponse, provider: AuthProvider) {
+    const tradieId = result.tradie_id
+    if (!result.access_token) throw new Error('Sign-in could not be completed.')
     try {
-      const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
-
-      // Dev mode test phone mock bypass
-      if (__DEV__ && normalised === '+61412345678') {
-        return
-      }
-
-      // The backend sends the OTP via Better Auth and Twilio.
-      await api.post('/auth/otp/send', { phone: normalised })
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
+      await TokenStorage.saveSession({ token: result.access_token, tradieId }, result.first_name ?? null)
+    } catch {
+      throw new ApiError(i18n.t('auth.storageSaveFailed', { ns: 'common' }), undefined, 'SECURE_STORAGE_UNAVAILABLE')
     }
-  },
+    set({
+      ...signedOutState,
+      ...TokenStorage.getOnboarding(tradieId),
+      profileContext: TokenStorage.getProfileContext(tradieId),
+      tradieId,
+      firstName: result.first_name ?? null,
+      isAuthenticated: true,
+      needsReauth: false,
+      activeProvider: provider,
+    })
+    if (tradieId) await Promise.all([get().fetchOnboardingStatus(), get().refreshProfileContext()])
+    return { is_new_user: result.is_new_user, tradie_id: tradieId }
+  }
 
-  verifyOtp: async (phone, otp) => {
-    set({ isLoading: true, error: null })
-    try {
-      const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
-      
-      // The backend verifies the OTP with Better Auth and returns the token and tradie details.
-      const result = unwrapApiData(await api.post('/auth/otp/verify', {
-        phone: normalised, otp,
-      }) as any)
+  return {
+    ...signedOutState,
+    isLoading: false,
+    error: null,
+    needsReauth: false,
+    authNavigationVersion: 0,
 
-      const session: AuthSession = {
-        access_token: result.access_token,
-        refresh_token: result.refresh_token,
-        expires_at: Math.floor(Date.now() / 1000) + (result.expires_in ?? 3600),
-        user: { id: result.tradie_id ?? '', phone: normalised },
+    refreshProfileContext: (notice) => {
+      const token = TokenStorage.getAccessToken()
+      const tradieId = TokenStorage.getTradieId()
+      if (!token || !tradieId) return Promise.resolve()
+      if (inFlight?.token === token) {
+        if (notice === 'writePaused') {
+          inFlight.notice = notice
+          set({ profileNotice: notice, profileContextCurrent: false })
+        } else if (!inFlight.notice) inFlight.notice = notice
+        return inFlight.request
       }
-
-      TokenStorage.saveSession({
-        access_token:  session.access_token,
-        refresh_token: session.refresh_token,
-        expires_at:    session.expires_at,
-        tradie_id:     result.tradie_id ?? '',
-        first_name:    result.first_name ?? '',
-      })
-
-      set({ session, isAuthenticated: true, tradieId: result.tradie_id, firstName: result.first_name ?? null, activeProvider: 'phone' })
-      
-      if (result.tradie_id) {
-        await get().fetchOnboardingStatus()
-      }
-
-      return { is_new_user: result.is_new_user, tradie_id: result.tradie_id }
-
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  loginWithGoogle: async () => {
-    set({ isLoading: true, error: null })
-    try {
-      const { idToken } = await signInWithGoogle()
-      const result = unwrapApiData(await api.post('/auth/oauth/callback', {
-        provider: 'google',
-        id_token: idToken,
-      }) as any)
-
-      TokenStorage.saveSession({
-        access_token:  result.access_token,
-        refresh_token: result.refresh_token,
-        expires_at:    Math.floor(Date.now() / 1000) + result.expires_in,
-        tradie_id:     result.tradie_id ?? '',
-      })
-
-      set({ isAuthenticated: true, tradieId: result.tradie_id, activeProvider: 'google' })
-      
-      if (result.tradie_id) {
-        await get().fetchOnboardingStatus()
-      }
-
-      return { is_new_user: result.is_new_user, tradie_id: result.tradie_id }
-    } catch (err: any) {
-      if (err.code === 'SIGN_IN_CANCELLED') return { is_new_user: false, tradie_id: null }
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  loginWithApple: async () => {
-    set({ isLoading: true, error: null })
-    try {
-      const { identityToken, fullName, email } = await signInWithApple()
-      const result = unwrapApiData(await api.post('/auth/oauth/callback', {
-        provider: 'apple',
-        id_token: identityToken,
-        full_name: fullName ? `${fullName.givenName} ${fullName.familyName}` : null,
-        email,
-      }) as any)
-
-      TokenStorage.saveSession({
-        access_token:  result.access_token,
-        refresh_token: result.refresh_token,
-        expires_at:    Math.floor(Date.now() / 1000) + result.expires_in,
-        tradie_id:     result.tradie_id ?? '',
-      })
-
-      set({ isAuthenticated: true, tradieId: result.tradie_id, activeProvider: 'apple' })
-      
-      if (result.tradie_id) {
-        await get().fetchOnboardingStatus()
-      }
-
-      return { is_new_user: result.is_new_user, tradie_id: result.tradie_id }
-    } catch (err: any) {
-      if (err.code === '1001') return { is_new_user: false, tradie_id: null } // user cancelled
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  loginWithEmail: async (email, password) => {
-    set({ isLoading: true, error: null })
-    try {
-      const result = unwrapApiData(await api.post('/auth/email/login', { email, password }) as any)
-      TokenStorage.saveSession({
-        access_token:  result.access_token,
-        refresh_token: result.refresh_token,
-        expires_at:    Math.floor(Date.now() / 1000) + result.expires_in,
-        tradie_id:     result.tradie_id,
-        first_name:    result.first_name ?? '',
-      })
-      set({ isAuthenticated: true, tradieId: result.tradie_id, firstName: result.first_name ?? null, activeProvider: 'email' })
-      
-      if (result.tradie_id) {
-        await get().fetchOnboardingStatus()
-      }
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  registerWithEmail: async (data) => {
-    set({ isLoading: true, error: null })
-    try {
-      const result = unwrapApiData(await api.post('/auth/email/register', data) as any)
-      TokenStorage.saveSession({
-        access_token:  result.access_token,
-        refresh_token: result.refresh_token,
-        expires_at:    Math.floor(Date.now() / 1000) + result.expires_in,
-        tradie_id:     result.tradie_id,
-      })
-      set({ isAuthenticated: true, tradieId: result.tradie_id, activeProvider: 'email' })
-      
-      if (result.tradie_id) {
-        await get().fetchOnboardingStatus()
-      }
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  forgotPassword: async (email) => {
-    set({ isLoading: true, error: null })
-    try {
-      await api.post('/auth/email/forgot-password', { email })
-    } catch (err: any) {
-      set({ error: err.message })
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  register: async (data) => {
-    // For backwards compatibility, route to completeProfile but we will use submitOnboardingProfile primarily
-    await get().submitOnboardingProfile(data)
-  },
-
-  submitOnboardingProfile: async (data) => {
-    set({ isLoading: true, error: null })
-    try {
-      const payload = {
-        ...data,
-        legal_consent: {
-          terms_version: '2026-06-02',
-          privacy_version: '2026-06-02',
-          disclaimer_version: '2026-06-02',
-          accepted_at: new Date().toISOString(),
+      set({ profileContextCurrent: false, ...(notice === 'writePaused' && { profileNotice: notice }) })
+      const fetchContext = async () => {
+        try {
+          const context = unwrapApiData<ProfileContext>(await api.get('/auth/me', {
+            headers: { Authorization: `Bearer ${token}` },
+          }))
+          if (TokenStorage.getAccessToken() !== token || get().tradieId !== tradieId) return
+          if (context?.account?.id !== tradieId || !context.activeProfile?.id) {
+            throw new Error('Invalid profile context')
+          }
+          const previous = get().profileContext?.activeProfile.id
+          const pendingNotice = inFlight?.token === token ? inFlight.notice : undefined
+          TokenStorage.setProfileContext(context)
+          set({
+            profileContext: context,
+            profileContextCurrent: true,
+            profileNotice: pendingNotice === 'writePaused' || get().profileNotice === 'writePaused'
+              ? 'writePaused'
+              : (previous && previous !== context.activeProfile.id) || (!previous && pendingNotice === 'changed')
+                ? 'changed' : get().profileNotice,
+          })
+        } catch {
+          if (TokenStorage.getAccessToken() === token) {
+            set((state) => ({
+              profileContextCurrent: false,
+              profileNotice: state.profileNotice ?? (inFlight?.token === token ? inFlight.notice ?? null : null),
+            }))
+          }
+        } finally {
+          if (inFlight?.token === token) inFlight = undefined
         }
       }
-      const result = unwrapApiData(await api.post('/onboarding/profile', payload))
-      
-      if (result.tradie_id) {
-        TokenStorage.saveSession({
-          access_token:  TokenStorage.getAccessToken()!,
-          refresh_token: TokenStorage.getRefreshToken()!,
-          expires_at:    Math.floor(Date.now() / 1000) + 3600,
-          tradie_id:     result.tradie_id,
+      const request = Promise.resolve().then(fetchContext)
+      inFlight = { token, notice, request }
+      return request
+    },
+
+    clearProfileNotice: () => set({ profileNotice: null }),
+
+    sendOtp: async (phone) => {
+      set({ isLoading: true, error: null })
+      try {
+        const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
+
+        await api.post('/auth/otp/send', { phone: normalised })
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    verifyOtp: async (phone, otp) => {
+      set({ isLoading: true, error: null })
+      try {
+        const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
+
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/otp/verify', { phone: normalised, otp }))
+        return await acceptSignIn(result, 'phone')
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    loginWithGoogle: async () => {
+      set({ isLoading: true, error: null })
+      try {
+        const { idToken } = await signInWithGoogle()
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/social', { provider: 'google', idToken }))
+        return await acceptSignIn(result, 'google')
+      } catch (err: any) {
+        if (err.code === 'SIGN_IN_CANCELLED') return { is_new_user: false, tradie_id: null }
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    loginWithApple: async () => {
+      set({ isLoading: true, error: null })
+      try {
+        const { identityToken } = await signInWithApple()
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/social', { provider: 'apple', idToken: identityToken }))
+        return await acceptSignIn(result, 'apple')
+      } catch (err: any) {
+        if (err.code === '1001') return { is_new_user: false, tradie_id: null } // user cancelled
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    loginWithEmail: async (email, password) => {
+      set({ isLoading: true, error: null })
+      try {
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/email/login', { email, password }))
+        await acceptSignIn(result, 'email')
+      } catch (err: any) {
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    registerWithEmail: async (data) => {
+      set({ isLoading: true, error: null })
+      try {
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/email/register', data))
+        await acceptSignIn(result, 'email')
+      } catch (err: any) {
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    forgotPassword: async (email) => {
+      set({ isLoading: true, error: null })
+      try {
+        await api.post('/auth/email/forgot-password', { email })
+      } catch (err: any) {
+        set({ error: err.message })
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    register: async (data) => {
+      // For backwards compatibility, route to completeProfile but we will use submitOnboardingProfile primarily
+      await get().submitOnboardingProfile(data)
+    },
+
+    submitOnboardingProfile: async (data) => {
+      set({ isLoading: true, error: null })
+      try {
+        const payload = {
+          ...data,
+          legal_consent: {
+            terms_version: '2026-06-02',
+            privacy_version: '2026-06-02',
+            disclaimer_version: '2026-06-02',
+            accepted_at: new Date().toISOString(),
+          }
+        }
+        const result = unwrapApiData(await api.post('/onboarding/profile', payload))
+
+        const token = TokenStorage.getAccessToken()
+        if (result.tradie_id && token && get().tradieId !== result.tradie_id) {
+          await TokenStorage.saveSession({ token, tradieId: result.tradie_id }, get().firstName)
+          set({ tradieId: result.tradie_id })
+        }
+
+        await Promise.all([get().fetchOnboardingStatus(), get().refreshProfileContext()])
+      } catch (err: any) {
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    uploadOnboardingDocument: async (docType, file) => {
+      set({ isLoading: true, error: null })
+      try {
+        const mimeType = file.type || 'image/jpeg'
+
+        // Step 1: request a presigned URL from the API (creates a PENDING record).
+        const presign = unwrapApiData(await api.post('/documents/presign', {
+          documentType: docType,
+          mimeType,
+          fileSize: file.size,
+        }) as any)
+
+        // Step 2: PUT the file directly to R2, bypassing the API and omitting the Authorization header.
+        const blob = await (await fetch(file.uri)).blob()
+        const putRes = await fetch(presign.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': mimeType },
+          body: blob,
         })
-        set({ tradieId: result.tradie_id })
+        if (!putRes.ok) {
+          throw new Error(`Upload to storage failed (${putRes.status})`)
+        }
+
+        // Step 3: notify the API to confirm the upload and trigger OCR.
+        await api.post(`/documents/${presign.documentId}/complete`, {})
+
+        await get().fetchOnboardingStatus()
+      } catch (err: any) {
+        set({ error: err.message })
+        throw err
+      } finally {
+        set({ isLoading: false })
       }
-      
-      await get().fetchOnboardingStatus()
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
+    },
 
-  uploadOnboardingDocument: async (docType, file) => {
-    set({ isLoading: true, error: null })
-    try {
-      const mimeType = file.type || 'image/jpeg'
-
-      // Step 1: request a presigned URL from the API (creates a PENDING record).
-      const presign = unwrapApiData(await api.post('/documents/presign', {
-        documentType: docType,
-        mimeType,
-        fileSize: file.size,
-      }) as any)
-
-      // Step 2: PUT the file directly to R2, bypassing the API and omitting the Authorization header.
-      const blob = await (await fetch(file.uri)).blob()
-      const putRes = await fetch(presign.uploadUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': mimeType },
-        body: blob,
-      })
-      if (!putRes.ok) {
-        throw new Error(`Upload to storage failed (${putRes.status})`)
+    fetchOnboardingStatus: async () => {
+      const token = TokenStorage.getAccessToken()
+      if (!token) return
+      try {
+        const result = unwrapApiData(await api.get('/onboarding/status'))
+        if (TokenStorage.getAccessToken() !== token) return
+        const status = {
+          isOnboarded: result.can_access_app,
+          onboardingStatus: result.onboarding_status,
+          resumeStep: result.resume_step,
+        }
+        const tradieId = get().tradieId
+        if (tradieId) TokenStorage.setOnboarding(tradieId, status)
+        set({
+          ...status,
+          onboardingBlockers: result.blockers || [],
+          requiredDocuments: result.required_documents || [],
+          uploadedDocuments: result.documents || [],
+        })
+      } catch {
+        // Retain the last known onboarding state when offline.
       }
+    },
 
-      // Step 3: notify the API to confirm the upload and trigger OCR.
-      await api.post(`/documents/${presign.documentId}/complete`, {})
-
-      await get().fetchOnboardingStatus()
-    } catch (err: any) {
-      set({ error: err.message })
-      throw err
-    } finally {
-      set({ isLoading: false })
-    }
-  },
-
-  fetchOnboardingStatus: async () => {
-    try {
-      const result = unwrapApiData(await api.get('/onboarding/status'))
+    restoreSession: async () => {
+      const credential = await TokenStorage.loadSession()
+      if (!credential) return
+      if (TokenStorage.hasBiometricEnabled() && !(await BiometricService.unlock())) {
+        await TokenStorage.clearSession()
+        set({ needsReauth: true })
+        return
+      }
+      TokenStorage.activateSession(credential)
+      const cached = TokenStorage.getOnboarding(credential.tradieId)
       set({
-        isOnboarded:        result.can_access_app,
-        onboardingStatus:   result.onboarding_status,
-        resumeStep:         result.resume_step,
-        onboardingBlockers: result.blockers || [],
-        requiredDocuments:  result.required_documents || [],
-        uploadedDocuments:  result.documents || [],
+        ...cached,
+        profileContext: TokenStorage.getProfileContext(credential.tradieId),
+        profileContextCurrent: false,
+        tradieId: credential.tradieId,
+        firstName: TokenStorage.getFirstName(credential.tradieId),
+        isAuthenticated: true,
       })
-    } catch (err: any) {
-      // If 403 or 401, they are not onboarded or unauthorized. 
-      // Let's just catch and not crash.
-      console.warn('Fetch onboarding status failed:', err.message)
-    }
-  },
+      const refresh = Promise.all([get().fetchOnboardingStatus(), get().refreshProfileContext()])
+      if (!cached) await refresh
+    },
 
-  refreshSession: async () => {
-    const refreshToken = TokenStorage.getRefreshToken()
-    if (!refreshToken) {
-      await get().logout()
-      throw new Error('No refresh token')
-    }
+    expireSession: async (token) => {
+      if (TokenStorage.getAccessToken() !== token) return
+      const cleanup = TokenStorage.clearSession(token)
+      set((state) => ({
+        ...signedOutState,
+        needsReauth: true,
+        error: null,
+        authNavigationVersion: state.authNavigationVersion + 1,
+      }))
+      await cleanup.catch(() => {})
+    },
 
-    if (__DEV__ && refreshToken.startsWith('mock-refresh-token')) {
-      // Extend the mock expiry so an expired development session does not
-      // recurse back into refreshSession on the next request.
-      const accessToken = TokenStorage.getAccessToken()
-      if (accessToken) {
-        TokenStorage.saveSession({
-          access_token:  accessToken,
-          refresh_token: refreshToken,
-          expires_at:    Math.floor(Date.now() / 1000) + 3600,
-          tradie_id:     TokenStorage.getTradieId() ?? '',
-        })
-      }
-      return
-    }
-
-    try {
-      const result = unwrapApiData(await api.post('/auth/refresh', {
-        refresh_token: refreshToken,
-      }) as any)
-
-      const accessToken = result.access_token ?? TokenStorage.getAccessToken()!
-      const expiresAt = Math.floor(Date.now() / 1000) + (result.expires_in ?? 3600)
-
-      TokenStorage.saveSession({
-        access_token:  accessToken,
-        refresh_token: refreshToken,
-        expires_at:    expiresAt,
-        tradie_id:     TokenStorage.getTradieId() ?? '',
-      })
-      set({ session: { access_token: accessToken, refresh_token: refreshToken, expires_at: expiresAt } })
-    } catch (err: any) {
-      await get().logout()
-      throw new Error(err?.message || 'Refresh failed')
-    }
-  },
-
-  logout: async () => {
-    try {
-      const refreshToken = TokenStorage.getRefreshToken()
-      if (!(__DEV__ && refreshToken?.startsWith('mock-refresh-token'))) {
+    logout: async () => {
+      if (TokenStorage.getAccessToken()) {
         await api.post('/auth/logout', {}).catch(() => {})
       }
-      if (get().activeProvider === 'google') await signOutGoogle()
-    } catch {}
-    TokenStorage.clearSession()
-    set({ 
-      session: null, 
-      tradieId: null, 
-      firstName: null, 
-      isAuthenticated: false, 
-      activeProvider: null,
-      isOnboarded: false,
-      onboardingStatus: null,
-      resumeStep: null,
-      onboardingBlockers: [],
-      requiredDocuments: [],
-      uploadedDocuments: [],
-    })
-  },
+      if (get().activeProvider === 'google') await signOutGoogle().catch(() => {})
+      const cleanup = TokenStorage.clearSession()
+      set((state) => ({
+        ...signedOutState,
+        needsReauth: false,
+        error: null,
+        authNavigationVersion: state.authNavigationVersion + 1,
+      }))
+      await cleanup.catch(() => {})
+    },
 
-  clearError: () => set({ error: null }),
-}))
+    clearError: () => set({ error: null }),
+  }
+})

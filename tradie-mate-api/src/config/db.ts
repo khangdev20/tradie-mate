@@ -12,7 +12,8 @@ export const migrationClient = postgres(env.DIRECT_DATABASE_URL, { max: 1 })
 
 export const db = drizzle(queryClient, {
   schema: { ...schema, ...relations },
-  logger: env.NODE_ENV === 'development',
+  // Query parameters can contain OTP codes, phone numbers and session tokens.
+  logger: env.NODE_ENV === 'development' ? { logQuery: (query) => console.debug(query) } : false,
 })
 
 export type DB = typeof db

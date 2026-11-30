@@ -1,21 +1,35 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
+  AccessibilityInfo,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Platform,
   ActivityIndicator,
   LayoutAnimation,
   TextInput,
   KeyboardAvoidingView,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuthStore } from '../../store/auth.store'
 import { GoogleIcon, AppleIcon } from '../../components/icons'
+import { useTranslation } from 'react-i18next'
+import { AuthMessage } from './AuthMessage'
 
 export const LoginScreen = ({ navigation }: any) => {
-  const { loginWithGoogle, loginWithApple, loginWithEmail, isLoading } = useAuthStore()
+  const { t } = useTranslation('common')
+  const { loginWithGoogle, loginWithApple, loginWithEmail, isLoading, needsReauth, error, clearError } = useAuthStore()
+  const [reduceMotion, setReduceMotion] = useState(true)
+
+  useEffect(() => {
+    let mounted = true
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted) setReduceMotion(enabled)
+    }).catch(() => {})
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion)
+    return () => { mounted = false; subscription.remove() }
+  }, [])
   const [showEmail, setShowEmail] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -49,7 +63,7 @@ export const LoginScreen = ({ navigation }: any) => {
   }
 
   const toggleEmail = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
     setShowEmail(!showEmail)
   }
 
@@ -61,14 +75,17 @@ export const LoginScreen = ({ navigation }: any) => {
       >
         <View style={styles.header}>
           <Text style={styles.logo}>TradieMate</Text>
-          <Text style={styles.headline}>Welcome, tradie</Text>
+          <Text accessibilityRole="header" style={styles.headline}>Welcome, tradie</Text>
           <Text style={styles.subtext}>Sign in to start managing your jobs</Text>
         </View>
+
+        {needsReauth ? <AuthMessage message={t('auth.sessionEnded')} /> : null}
+        {error ? <AuthMessage message={error} /> : null}
 
         <View style={styles.optionsContainer}>
           <TouchableOpacity 
             style={styles.phoneButton}
-            onPress={() => navigation.navigate('Phone')}
+            onPress={() => { clearError(); navigation.navigate('Phone') }}
             disabled={isLoading}
           >
             <Text style={styles.phoneButtonText}>Continue with Phone Number</Text>

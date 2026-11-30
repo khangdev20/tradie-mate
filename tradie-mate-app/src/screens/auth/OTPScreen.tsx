@@ -1,223 +1,140 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-  Animated,
-} from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { AppText } from '../../components/ds/AppText'
+import { Button } from '../../components/ds/Button'
+import { TextField } from '../../components/ds/TextField'
 import { useAuthStore } from '../../store/auth.store'
+import { ApiError } from '../../services/apiService'
+import { makeStyles } from '../../theme'
+import { AuthMessage } from './AuthMessage'
+
+const resendCooldown = 30
 
 export const OTPScreen = ({ route, navigation }: any) => {
   const { phone } = route.params
-  const [otp, setOtp] = useState(['', '', '', '', '', ''])
-  const [timer, setTimer] = useState(60)
-  const { verifyOtp, sendOtp, isLoading, error, clearError } = useAuthStore()
-  const inputs = useRef<TextInput[]>([])
-  const shakeAnimation = useRef(new Animated.Value(0)).current
-
-  const handleBack = () => {
-    if (navigation && navigation.canGoBack()) {
-      navigation.goBack()
-    } else if (navigation) {
-      navigation.navigate('Phone')
-    }
-  }
+  const { t } = useTranslation('common')
+  const styles = useStyles()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
+  const [resendAt, setResendAt] = useState(() => Date.now() + resendCooldown * 1000)
+  const [remaining, setRemaining] = useState(resendCooldown)
+  const input = useRef<TextInput>(null)
+  const inProgress = useRef(false)
+  const { verifyOtp, sendOtp, isLoading } = useAuthStore()
 
   useEffect(() => {
-    // Focus first box on mount
-    const t = setTimeout(() => inputs.current[0]?.focus(), 500)
-    return () => clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout
-    if (timer > 0) {
-      interval = setInterval(() => setTimer((t) => t - 1), 1000)
+    const updateRemaining = () => {
+      const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))
+      setRemaining(seconds)
+      return seconds
     }
+    if (updateRemaining() === 0) return
+    const interval = setInterval(() => {
+      if (updateRemaining() === 0) clearInterval(interval)
+    }, 1000)
     return () => clearInterval(interval)
-  }, [timer])
+  }, [resendAt])
 
-  const shake = useCallback(() => {
-    Animated.sequence([
-      Animated.timing(shakeAnimation, { toValue: 10, duration: 50, useNativeDriver: true }),
-      Animated.timing(shakeAnimation, { toValue: -10, duration: 50, useNativeDriver: true }),
-      Animated.timing(shakeAnimation, { toValue: 10, duration: 50, useNativeDriver: true }),
-      Animated.timing(shakeAnimation, { toValue: 0, duration: 50, useNativeDriver: true }),
-    ]).start()
-  }, [shakeAnimation])
-
-  useEffect(() => {
-    if (error) {
-      shake()
-      setOtp(['', '', '', '', '', ''])
-      inputs.current[0]?.focus()
-      Alert.alert('Error', error)
-      clearError()
-    }
-  }, [error, shake, clearError])
-
-  const handleOtpChange = (value: string, index: number) => {
-    const newOtp = [...otp]
-    newOtp[index] = value
-    setOtp(newOtp)
-
-    if (value && index < 5) {
-      inputs.current[index + 1]?.focus()
-    }
-
-    if (newOtp.every((digit) => digit !== '') && index === 5) {
-      handleVerify(newOtp.join(''))
-    }
-  }
-
-  const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === 'Backspace' && !otp[index] && index > 0) {
-      inputs.current[index - 1]?.focus()
-    }
-  }
-
-  const handleVerify = async (token: string) => {
+  async function verify(value: string) {
+    if (value.length !== 6 || inProgress.current) return
+    inProgress.current = true
+    setError('')
     try {
-      const result = await verifyOtp(phone, token)
-      if (result.is_new_user) {
-        navigation.navigate('TradeType')
+      const result = await verifyOtp(phone, value)
+      if (result.is_new_user) navigation.navigate('TradeType')
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'OTP_INVALID') {
+        const exhausted = err.status === 429
+        setError(t(exhausted ? 'auth.otpAttempts' : 'auth.otpInvalid'))
+        setCode('')
+        input.current?.focus()
+      } else if (err instanceof ApiError && err.code === 'SECURE_STORAGE_UNAVAILABLE') {
+        setError(err.message)
       } else {
-        // Auth store updates isAuthenticated, RootNavigator handles navigation
+        setError(t('auth.otpVerifyFailed'))
       }
-    } catch {
-      // Error handled by useEffect
+    } finally {
+      inProgress.current = false
     }
   }
 
-  const handleResend = async () => {
-    if (timer > 0) return
+  async function resend() {
+    if (remaining > 0 || inProgress.current) return
+    inProgress.current = true
+    setStatus('')
+    setError('')
     try {
       await sendOtp(phone)
-      setTimer(60)
-      setOtp(['', '', '', '', '', ''])
-      inputs.current[0]?.focus()
-    } catch {
-      Alert.alert('Error', 'Failed to resend code')
+      setResendAt(Date.now() + resendCooldown * 1000)
+      setCode('')
+      setStatus(t('auth.otpSent'))
+      input.current?.focus()
+    } catch (err) {
+      const wait = err instanceof ApiError ? err.retryAfter : undefined
+      if (wait) {
+        setResendAt(Date.now() + wait * 1000)
+        setError(t('auth.otpWait', { count: wait }))
+      } else {
+        setError(t('auth.otpSendFailed'))
+      }
+    } finally {
+      inProgress.current = false
     }
   }
 
-  const displayPhone = phone.replace('+61', '0')
-  const maskedPhone = displayPhone.slice(0, 4) + ' ' + displayPhone.slice(4, 7) + ' ' + displayPhone.slice(7)
+  const displayPhone = phone.replace(/^\+614(\d{2})(\d{3})(\d{3})$/, '04$1 $2 $3')
+  const resendLabel = t('auth.resend')
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.content}
-      >
-        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backButtonText}>←</Text>
-        </TouchableOpacity>
-
-        <View style={styles.header}>
-          <Text style={styles.headline}>Enter your code</Text>
-          <Text style={styles.subtext}>Sent to {maskedPhone}</Text>
-        </View>
-
-        <Animated.View style={[styles.otpContainer, { transform: [{ translateX: shakeAnimation }] }]}>
-          {otp.map((digit, index) => (
-            <TextInput
-              key={index}
-              ref={(ref) => {
-                inputs.current[index] = ref!;
-              }}
-              style={styles.otpInput}
-              keyboardType="numeric"
-              maxLength={1}
-              value={digit}
-              onChangeText={(val) => handleOtpChange(val, index)}
-              onKeyPress={(e) => handleKeyPress(e, index)}
-              selectTextOnFocus
-            />
-          ))}
-        </Animated.View>
-
-        {isLoading && <ActivityIndicator size="large" color="#2E6B45" style={styles.loader} />}
-
-        <TouchableOpacity style={styles.resendButton} onPress={handleResend} disabled={timer > 0}>
-          <Text style={[styles.resendText, timer > 0 && styles.resendTextDisabled]}>
-            {timer > 0 ? `Resend code (${timer}s)` : 'Resend code'}
-          </Text>
-        </TouchableOpacity>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Button
+            label={t('auth.back')}
+            variant="text"
+            size="sm"
+            style={styles.back}
+            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Phone')}
+          />
+          <View style={styles.header}>
+            <AppText variant="title" accessibilityRole="header">{t('auth.otpHeading')}</AppText>
+            <AppText tone="muted">{t('auth.otpDescription', { phone: displayPhone })}</AppText>
+          </View>
+          <TextField
+            ref={input}
+            label={t('auth.otpLabel')}
+            autoFocus
+            keyboardType="number-pad"
+            autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+            textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
+            value={code}
+            onChangeText={(text) => {
+              const next = text.replace(/\D/g, '').slice(0, 6)
+              setCode(next)
+              setError('')
+              if (next.length === 6) verify(next)
+            }}
+            onSubmitEditing={() => verify(code)}
+          />
+          {error ? <AuthMessage message={error} /> : null}
+          {status ? <AuthMessage message={status} tone="muted" /> : null}
+          <Button label={t('auth.verify')} disabled={code.length !== 6} loading={isLoading && code.length === 6} onPress={() => verify(code)} />
+          {remaining > 0 ? (
+            <AppText tone="muted">{t('auth.resendCountdown', { count: remaining })}</AppText>
+          ) : <AuthMessage message={t('auth.resendAvailable')} tone="muted" />}
+          <Button label={resendLabel} variant="secondary" disabled={remaining > 0 || isLoading} onPress={resend} />
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-  },
-  backButton: {
-    marginTop: 16,
-    marginBottom: 32,
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-  },
-  backButtonText: {
-    fontSize: 28,
-    color: '#333',
-  },
-  header: {
-    marginBottom: 40,
-  },
-  headline: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 8,
-  },
-  subtext: {
-    fontSize: 16,
-    color: '#666',
-  },
-  otpContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 40,
-  },
-  otpInput: {
-    width: 45,
-    height: 56,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    textAlign: 'center',
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#333',
-    backgroundColor: '#F9F9F9',
-  },
-  loader: {
-    marginBottom: 24,
-  },
-  resendButton: {
-    alignItems: 'center',
-  },
-  resendText: {
-    fontSize: 16,
-    color: '#2E6B45',
-    fontWeight: '600',
-  },
-  resendTextDisabled: {
-    color: '#999',
-  },
-})
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { flexGrow: 1, padding: t.space.l, gap: t.space.m },
+  header: { gap: t.space.s, marginBottom: t.space.m },
+  back: { minWidth: t.size.touch },
+}))

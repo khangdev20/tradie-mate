@@ -1,61 +1,53 @@
-import React, { useEffect, useState } from 'react'
-import { View, ActivityIndicator } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, View } from 'react-native'
 import { NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../../store/auth.store'
-import { TokenStorage } from '../../services/tokenStorage'
-import { BiometricService } from '../../services/biometrics'
+import { AppText } from '../../components/ds/AppText'
+import { Button } from '../../components/ds/Button'
+import { makeStyles } from '../../theme'
+import { AuthMessage } from '../../screens/auth/AuthMessage'
 import { AuthNavigator } from './AuthNavigator'
 import { AppNavigator } from './AppNavigator'
 
 const RootStack = createNativeStackNavigator()
 
-const LoadingScreen = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FAFAF8' }}>
-    <ActivityIndicator size="large" color="#2E6B45" />
-  </View>
-)
-
 export function RootNavigator() {
-  const { isAuthenticated, tradieId, isOnboarded, fetchOnboardingStatus, refreshSession, logout } = useAuthStore()
-  const [isReady, setIsReady] = useState(false)
-  const [biometricLocked, setBiometricLocked] = useState(false)
+  const { t } = useTranslation('common')
+  const styles = useStyles()
+  const { isAuthenticated, tradieId, isOnboarded, restoreSession, authNavigationVersion } = useAuthStore()
+  const [bootstrap, setBootstrap] = useState<'loading' | 'error' | 'ready'>('loading')
+
+  const loadSession = useCallback(async () => {
+    setBootstrap('loading')
+    try {
+      await restoreSession()
+      setBootstrap('ready')
+    } catch {
+      setBootstrap('error')
+    }
+  }, [restoreSession])
 
   useEffect(() => {
-    async function bootstrap() {
-      try {
-        // 1. Check if token exists + not expired
-        if (isAuthenticated) {
-          if (TokenStorage.isExpired()) {
-            await refreshSession()
-          }
-          // Sync onboarding status from backend after any token refresh
-          await fetchOnboardingStatus()
-        }
+    loadSession()
+  }, [loadSession])
 
-        // 2. Biometric lock if enabled
-        if (isAuthenticated && TokenStorage.hasBiometricEnabled()) {
-          setBiometricLocked(true)
-          const unlocked = await BiometricService.unlock()
-          if (!unlocked) {
-            await logout()
-          }
-          setBiometricLocked(false)
-        }
-      } catch (error) {
-        console.error('Bootstrap error:', error)
-      } finally {
-        setIsReady(true)
-      }
-    }
-
-    bootstrap()
-  }, [isAuthenticated, fetchOnboardingStatus, logout, refreshSession])
-
-  // The backend (Better Auth) manages the session. The store handles refresh and
-  // logout through the API, so the app no longer needs a client-side auth listener.
-
-  if (!isReady || biometricLocked) return <LoadingScreen />
+  if (bootstrap !== 'ready') {
+    return (
+      <View style={styles.state}>
+        {bootstrap === 'loading' ? (
+          <ActivityIndicator accessible accessibilityLabel={t('auth.loading')} size="large" />
+        ) : (
+          <>
+            <AppText variant="title" accessibilityRole="header">{t('auth.storageHeading')}</AppText>
+            <AuthMessage message={t('auth.storageUnavailable')} />
+            <Button label={t('auth.retry')} onPress={loadSession} />
+          </>
+        )}
+      </View>
+    )
+  }
 
   return (
     <NavigationContainer>
@@ -63,9 +55,13 @@ export function RootNavigator() {
         {isAuthenticated && tradieId && isOnboarded ? (
           <RootStack.Screen name="App" component={AppNavigator} />
         ) : (
-          <RootStack.Screen name="Auth" component={AuthNavigator} />
+          <RootStack.Screen name="Auth" component={AuthNavigator} navigationKey={String(authNavigationVersion)} />
         )}
       </RootStack.Navigator>
     </NavigationContainer>
   )
 }
+
+const useStyles = makeStyles((t) => ({
+  state: { flex: 1, justifyContent: 'center', backgroundColor: t.colors.bg, padding: t.space.l, gap: t.space.m },
+}))

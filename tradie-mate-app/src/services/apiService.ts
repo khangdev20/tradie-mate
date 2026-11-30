@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios'
+import axios, { AxiosInstance, type AxiosResponse } from 'axios'
 import { TokenStorage } from './tokenStorage'
 import { AppConfig } from '../constants/config'
 import type { useAuthStore as useAuthStoreType } from '../store/auth.store'
@@ -11,104 +11,71 @@ const api: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-const PUBLIC_PATHS = ['/auth/otp/send', '/auth/otp/verify', '/auth/refresh', '/track/']
+const publicPaths = new Set([
+  '/auth/otp/send',
+  '/auth/otp/verify',
+  '/auth/social',
+  '/auth/email/login',
+  '/auth/email/register',
+  '/auth/email/forgot-password',
+  '/onboarding/abn/validate',
+])
 
-function isPublicPath(url?: string): boolean {
-  return PUBLIC_PATHS.some((path) => url?.includes(path))
+function needsSession(url?: string) {
+  const path = url?.split('?')[0]
+  return !!path?.startsWith('/') && !path.startsWith('//') && !publicPaths.has(path) &&
+    !path.startsWith('/public/') && !path.startsWith('/track/')
 }
 
-let refreshPromise: Promise<void> | null = null
-
-async function refreshAuthToken(): Promise<void> {
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
-      const { useAuthStore } = require('../store/auth.store') as { useAuthStore: typeof useAuthStoreType }
-      await useAuthStore.getState().refreshSession()
-    })().finally(() => {
-      refreshPromise = null
-    })
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number, readonly code?: string, readonly retryAfter?: number) {
+    super(message)
+    this.name = 'ApiError'
   }
-  return refreshPromise
 }
 
-// Request interceptor — attach token + refresh if expired
-api.interceptors.request.use(async (config) => {
-  if (isPublicPath(config.url)) return config
-
-  if (TokenStorage.isExpired()) {
-    await refreshAuthToken()
+api.interceptors.request.use((config) => {
+  if (needsSession(config.url) && !config.headers.get('Authorization')) {
+    const token = TokenStorage.getAccessToken()
+    if (token) config.headers.set('Authorization', `Bearer ${token}`)
   }
-
-  const token = TokenStorage.getAccessToken()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-
   return config
 })
 
-// Response interceptor — handle 401 with retry
-let isRefreshing = false
-let failedQueue: any[] = []
-
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error)
-    } else {
-      prom.resolve(token)
-    }
-  })
-  failedQueue = []
+function refreshChangedProfile(response: AxiosResponse, writePaused = false) {
+  const url = response.config.url
+  const token = TokenStorage.getAccessToken()
+  if (!url || response.headers['x-profile-changed'] !== '1' || !needsSession(url) ||
+      url.split('?')[0] === '/auth/me' || !token ||
+      response.config?.headers?.get('Authorization') !== `Bearer ${token}`) return
+  const { useAuthStore } = require('../store/auth.store') as { useAuthStore: typeof useAuthStoreType }
+  useAuthStore.getState().refreshProfileContext(writePaused ? 'writePaused' : 'changed')
 }
 
 api.interceptors.response.use(
   (response) => {
+    refreshChangedProfile(response)
     return response.data
   },
   async (error) => {
-    const originalRequest = error.config
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
-            return api(originalRequest)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      try {
-        await refreshAuthToken()
-        const newToken = TokenStorage.getAccessToken()
-        processQueue(null, newToken)
-        originalRequest.headers.Authorization = `Bearer ${newToken}`
-        return api(originalRequest)
-      } catch (refreshError) {
-        processQueue(refreshError, null)
-        const { useAuthStore } = require('../store/auth.store') as { useAuthStore: typeof useAuthStoreType }
-        useAuthStore.getState().logout()
-        return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
-      }
+    const status = error.response?.status
+    const data = error.response?.data
+    const code = data?.code ?? data?.error?.code
+    const sentAuthorization = error.config?.headers?.get('Authorization')
+    const token = TokenStorage.getAccessToken()
+    if (error.response) refreshChangedProfile(error.response, status === 409 && code === 'PROFILE_ENDED')
+    if (((status === 401 && code === 'UNAUTHORIZED') || code === 'ACCOUNT_INACTIVE') && token && needsSession(error.config?.url) &&
+        sentAuthorization === `Bearer ${token}`) {
+      const { useAuthStore } = require('../store/auth.store') as { useAuthStore: typeof useAuthStoreType }
+      await useAuthStore.getState().expireSession(token)
     }
 
-    // Format error for UI
-    const apiError = error.response?.data?.error
-    const message =
-      (typeof apiError === 'string' ? apiError : apiError?.message) ??
-      error.response?.data?.message ??
-      error.message ??
-      'Unknown error'
-    return Promise.reject(new Error(message))
-  }
+    const rawRetryAfter = Number(error.response?.headers?.['retry-after'])
+    const retryAfter = Number.isFinite(rawRetryAfter) && rawRetryAfter > 0 ? rawRetryAfter : undefined
+    const message = (typeof data?.error === 'string' ? data.error : data?.error?.message) ??
+      data?.message ?? error.message ?? 'Request failed'
+    throw new ApiError(message, status, code, retryAfter)
+  },
 )
 
 export default api

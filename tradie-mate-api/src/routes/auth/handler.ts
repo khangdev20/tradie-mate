@@ -1,42 +1,43 @@
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { eq, and } from 'drizzle-orm'
-import { auth } from '../../config/auth'
-import { fromNodeHeaders } from 'better-auth/node'
+import { auth, AUTH_DEV_MOCK_USER_ID, AUTH_SESSION_SECONDS } from '../../config/auth'
+import { sessionHeaders } from '../../middleware/auth.middleware'
+import { betterAuthRequest, forwardAuthCookies } from '../../utils/auth-request'
+import { normalizeAustralianPhone, OTP_EXPIRY_SECONDS, OTP_SEND_PATH } from '../../services/auth-otp-limiter'
 import { db } from '../../config/db'
 import { tradies, tradieAuthMethods } from '../../db/schema/tradies'
-import { redis } from '../../utils/redis'
 import { env } from '../../config/env'
+
+const DEV_OTP_PHONE = '+61412345678'
+const DEV_OTP_CODE = '000000'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
 // Read the token and user ID from Better Auth's response (set-auth-token header and body).
-async function callBetterAuth(path: string, body: any) {
-  const req = new Request(`http://local${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const res = await auth.handler(req)
-  const token = res.headers.get('set-auth-token') // the bearer plugin issues the token in this header
-  let data: any = null
-  try {
-    data = await res.clone().json()
-  } catch {
-    data = null
-  }
-  return { status: res.status, token, data }
+async function callBetterAuth(request: FastifyRequest, path: string, body: unknown) {
+  const headers = sessionHeaders(request)
+  headers.delete('authorization')
+  headers.delete('cookie')
+  const res = await auth.handler(betterAuthRequest(request, `/api/auth${path}`, body, headers))
+  const token = res.headers.get('set-auth-token')
+  const data = await res.json().catch(() => null)
+  return { status: res.status, token, data, headers: res.headers }
 }
 
-async function tradieByAuthUserId(authUserId: string) {
+function mocksEnabled() {
+  return env.NODE_ENV === 'development' && env.AUTH_DEV_MOCK === '1'
+}
+
+async function tradieByAuthUserId(authUserId: string): Promise<typeof tradies.$inferSelect | undefined> {
   const [t] = await db.select().from(tradies).where(eq(tradies.authUserId, authUserId)).limit(1)
   return t
 }
 
-function sessionResponse(token: string | null, user: any, tradie: any, isNewUser: boolean) {
+function sessionResponse(token: string | null, tradie: Awaited<ReturnType<typeof tradieByAuthUserId>>, isNewUser: boolean, legacy = true) {
   return {
     access_token: token,
-    refresh_token: token, // Better Auth uses a single bearer token. The app stores that same value.
-    expires_in: 60 * 60 * 24 * 7,
+    ...(legacy && { refresh_token: token }),
+    expires_in: AUTH_SESSION_SECONDS,
     tradie_id: tradie ? tradie.id : null,
     is_new_user: isNewUser,
     first_name: tradie ? tradie.firstName : null,
@@ -46,57 +47,48 @@ function sessionResponse(token: string | null, user: any, tradie: any, isNewUser
 
 // ─── OTP (phone) ──────────────────────────────────────────────────────────────
 
-export const sendOtpHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { phone } = request.body as any
+export const sendOtpHandler = async (request: FastifyRequest<{ Body: { phone: string } }>, reply: FastifyReply) => {
+  const phone = normalizeAustralianPhone(request.body.phone)
+  if (!phone) return reply.status(400).send({ code: 'INVALID_PHONE_NUMBER', error: 'Enter a valid Australian mobile number.' })
+  if (mocksEnabled() && phone === DEV_OTP_PHONE) {
+    return { message: 'OTP sent (mocked)', expires_in: OTP_EXPIRY_SECONDS }
+  }
 
-  const rateLimitKey = `otp_rate:${phone}`
-  const count = await redis.get(rateLimitKey)
-  if (count && parseInt(count) >= 3) {
-    return reply.status(429).send({
-      success: false,
-      error: { statusCode: 429, code: 'OTP_RATE_LIMIT', message: 'Too many OTP requests. Please try again in 10 minutes.' },
+  const { status, data, headers } = await callBetterAuth(request, OTP_SEND_PATH, { phoneNumber: phone })
+  if (status >= 400) {
+    const retryAfter = headers.get('retry-after')
+    if (retryAfter) reply.header('Retry-After', retryAfter)
+    return reply.status(status).send({
+      code: status === 429 ? 'RATE_LIMITED' : data?.code,
+      error: data?.message ?? 'Failed to send code.',
     })
   }
-
-  if (env.NODE_ENV === 'development' && phone === '+61412345678') {
-    return { message: 'OTP sent (mocked)', expires_in: 60 }
-  }
-
-  const { status, data } = await callBetterAuth('/api/auth/phone-number/send-otp', { phoneNumber: phone })
-  if (status >= 400) {
-    return reply.status(status).send({ error: data?.message || 'Failed to send OTP' })
-  }
-
-  if (!count) await redis.set(rateLimitKey, '1', 'EX', 600)
-  else await redis.incr(rateLimitKey)
-
-  return { message: 'OTP sent', expires_in: 60 }
+  return { message: 'OTP sent', expires_in: OTP_EXPIRY_SECONDS }
 }
 
-export const verifyOtpHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { phone, otp } = request.body as any
+export const verifyOtpHandler = async (request: FastifyRequest<{ Body: { phone: string; otp: string } }>, reply: FastifyReply) => {
+  const { otp } = request.body
+  const phone = normalizeAustralianPhone(request.body.phone)
+  if (!phone) return reply.status(400).send({ code: 'INVALID_PHONE_NUMBER', error: 'Enter a valid Australian mobile number.' })
 
-  // Dev mock
-  if (env.NODE_ENV === 'development' && phone === '+61412345678' && otp === '123456') {
-    const tradie = await tradieByAuthUserId('00000000-0000-0000-0000-000000000000')
-    return {
-      access_token: 'mock-token-new',
-      refresh_token: 'mock-refresh-new',
-      expires_in: 3600 * 24 * 365,
-      tradie_id: tradie ? tradie.id : null,
-      is_new_user: !tradie,
-      first_name: tradie ? tradie.firstName : null,
-      onboarding_status: tradie ? tradie.onboardingStatus : 'PHONE_VERIFIED',
+  if (mocksEnabled() && phone === DEV_OTP_PHONE) {
+    if (otp !== DEV_OTP_CODE) {
+      return reply.status(401).send({ error: 'Invalid OTP', code: 'OTP_INVALID' })
     }
+    const tradie = await tradieByAuthUserId(AUTH_DEV_MOCK_USER_ID)
+    return sessionResponse('mock-token-new', tradie, !tradie)
   }
 
-  const { status, token, data } = await callBetterAuth('/api/auth/phone-number/verify', {
+  const { status, token, data } = await callBetterAuth(request, '/phone-number/verify', {
     phoneNumber: phone,
     code: otp,
   })
 
-  if (status >= 400 || !data?.user) {
-    return reply.status(status === 403 ? 429 : 401).send({ error: data?.message || 'Invalid OTP', code: 'OTP_INVALID' })
+  if (status >= 500) {
+    return reply.status(503).send({ error: 'Could not verify the code. Try again.', code: 'OTP_UNAVAILABLE' })
+  }
+  if (status >= 400 || !data?.user || !token) {
+    return reply.status(status === 403 || status === 429 ? 429 : 401).send({ error: data?.message || 'Invalid OTP', code: 'OTP_INVALID' })
   }
 
   const tradie = await tradieByAuthUserId(data.user.id)
@@ -106,7 +98,7 @@ export const verifyOtpHandler = async (request: FastifyRequest<any>, reply: Fast
       .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, 'phone')))
   }
 
-  return sessionResponse(token, data.user, tradie, !tradie)
+  return sessionResponse(token, tradie, !tradie || ['PHONE_PENDING', 'PHONE_VERIFIED'].includes(tradie.onboardingStatus))
 }
 
 // ─── Email + password ─────────────────────────────────────────────────────
@@ -114,65 +106,59 @@ export const verifyOtpHandler = async (request: FastifyRequest<any>, reply: Fast
 export const emailRegisterHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { email, password, first_name, last_name } = request.body as any
 
-  const { status, token, data } = await callBetterAuth('/api/auth/sign-up/email', {
+  const { status, token, data } = await callBetterAuth(request, '/sign-up/email', {
     email,
     password,
     name: `${first_name ?? ''} ${last_name ?? ''}`.trim() || email,
   })
 
-  if (status >= 400 || !data?.user) {
+  if (status >= 400 || !data?.user || !token) {
     if (data?.message?.toLowerCase().includes('exist')) {
       return reply.status(409).send({ error: 'Email already in use', code: 'EMAIL_EXISTS' })
     }
     return reply.status(status || 400).send({ error: data?.message || 'Registration failed' })
   }
 
-  // databaseHooks.user.create.after already created the tradie. Update the trade type.
+  // The auth user trigger already provisioned the tradie. Update the trade type.
   const { trade_type } = request.body as any
   if (trade_type) {
     await db.update(tradies).set({ tradeType: trade_type }).where(eq(tradies.authUserId, data.user.id))
   }
 
   const tradie = await tradieByAuthUserId(data.user.id)
-  return reply.status(201).send(sessionResponse(token, data.user, tradie, true))
+  return reply.status(201).send(sessionResponse(token, tradie, true))
 }
 
 export const emailLoginHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { email, password } = request.body as any
 
-  if (env.NODE_ENV === 'development' && email === 'test@tradiemate.com' && password === 'Password123!') {
-    const tradie = await tradieByAuthUserId('00000000-0000-0000-0000-000000000000')
-    return {
-      access_token: 'mock-token-dave',
-      refresh_token: 'mock-refresh-token-dave',
-      expires_in: 3600 * 24 * 365,
-      tradie_id: tradie ? tradie.id : null,
-      is_new_user: false,
-    }
+  if (mocksEnabled() && email === 'test@tradiemate.com' && password === 'Password123!') {
+    const tradie = await tradieByAuthUserId(AUTH_DEV_MOCK_USER_ID)
+    return sessionResponse('mock-token-dave', tradie, false)
   }
 
-  const { status, token, data } = await callBetterAuth('/api/auth/sign-in/email', { email, password })
+  const { status, token, data } = await callBetterAuth(request, '/sign-in/email', { email, password })
 
-  if (status >= 400 || !data?.user) {
+  if (status >= 400 || !data?.user || !token) {
     return reply.status(401).send({ error: 'Invalid email or password', code: 'INVALID_CREDENTIALS' })
   }
 
   const tradie = await tradieByAuthUserId(data.user.id)
   if (!tradie) {
-    return reply.status(404).send({ error: 'Account not found', code: 'TRADIE_NOT_FOUND' })
+    return sessionResponse(token, undefined, true)
   }
 
   await db.update(tradieAuthMethods)
     .set({ lastUsedAt: new Date() })
     .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, 'email')))
 
-  return sessionResponse(token, data.user, tradie, false)
+  return sessionResponse(token, tradie, false)
 }
 
 export const forgotPasswordHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
   const { email } = request.body as any
   // Always return 200 to avoid revealing whether the email exists.
-  await callBetterAuth('/api/auth/request-password-reset', {
+  await callBetterAuth(request, '/request-password-reset', {
     email,
     redirectTo: 'tradiemate://auth/reset-password',
   })
@@ -181,117 +167,80 @@ export const forgotPasswordHandler = async (request: FastifyRequest<any>, reply:
 
 // ─── Google / Apple ─────────────────────────────────────────────────────────
 
-async function socialIdTokenSignIn(provider: 'google' | 'apple', idToken: string) {
-  // Better Auth verifies the native id_token from the Google or Apple mobile SDK.
-  return callBetterAuth('/api/auth/sign-in/social', {
+async function mobileSocialSignIn(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  provider: 'google' | 'apple',
+  idToken: string,
+  format: 'canonical' | 'callback' | 'sso',
+) {
+  const { status, token, data } = await callBetterAuth(request, '/sign-in/social', {
     provider,
     idToken: { token: idToken },
   })
-}
 
-export const oauthCallbackHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { provider, id_token } = request.body as any
-  const { status, token, data } = await socialIdTokenSignIn(provider, id_token)
-
-  if (status >= 400 || !data?.user) {
-    return reply.status(status || 400).send({ error: data?.message || 'OAuth failed' })
+  if (status >= 400 || !data?.user || !token) {
+    const error = data?.message === 'account not linked'
+      ? 'Use your existing sign-in method for this account.'
+      : data?.message ?? 'Social sign-in failed.'
+    if (format === 'sso') {
+      return reply.status(401).send({ success: false, error: { message: error } })
+    }
+    return reply.status(status >= 400 ? status : 401).send({ error, code: data?.code })
   }
 
   const tradie = await tradieByAuthUserId(data.user.id)
-  const isNewUser = !tradie
+  if (format === 'sso') {
+    return {
+      success: true,
+      data: {
+        accessToken: token,
+        refreshToken: token,
+        user: {
+          id: tradie?.id ?? data.user.id,
+          email: tradie?.email ?? data.user.email ?? null,
+          fullName: tradie ? `${tradie.firstName} ${tradie.lastName}`.trim() : (data.user.name ?? ''),
+          phone: tradie?.phone ?? null,
+          isOnboarded: tradie?.isOnboarded ?? false,
+        },
+      },
+    }
+  }
+
   if (tradie) {
     await db.update(tradieAuthMethods)
       .set({ lastUsedAt: new Date() })
       .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, provider)))
-    if (provider === 'google') await db.update(tradies).set({ googleId: data.user.id }).where(eq(tradies.id, tradie.id))
-    if (provider === 'apple') await db.update(tradies).set({ appleId: data.user.id }).where(eq(tradies.id, tradie.id))
+    const profile = provider === 'google' ? { googleId: data.user.id } : { appleId: data.user.id }
+    await db.update(tradies).set(profile).where(eq(tradies.id, tradie.id))
   }
 
-  return sessionResponse(token, data.user, tradie, isNewUser)
+  return sessionResponse(token, tradie, !tradie || tradie.onboardingStatus === 'PHONE_PENDING', format !== 'canonical')
 }
 
-/**
- * POST /auth/sso — Google & Apple SSO (different payload shape: uppercase provider, camelCase idToken)
- */
-export const ssoHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { provider, idToken } = request.body as { provider: 'GOOGLE' | 'APPLE'; idToken: string }
-  if (!provider || !idToken) {
-    return reply.status(400).send({ success: false, error: { message: 'provider and idToken are required.' } })
+export function socialHandler(request: FastifyRequest<{ Body: { provider: 'google' | 'apple'; idToken: string } }>, reply: FastifyReply) {
+  const { provider, idToken } = request.body
+  return mobileSocialSignIn(request, reply, provider, idToken, 'canonical')
+}
+
+export function oauthCallbackHandler(request: FastifyRequest<{ Body: { provider: 'google' | 'apple'; id_token: string } }>, reply: FastifyReply) {
+  const { provider, id_token } = request.body
+  return mobileSocialSignIn(request, reply, provider, id_token, 'callback')
+}
+
+export function ssoHandler(request: FastifyRequest<{ Body: { provider?: string; idToken?: string } | undefined }>, reply: FastifyReply) {
+  const { provider, idToken } = request.body ?? {}
+  if ((provider !== 'GOOGLE' && provider !== 'APPLE') || typeof idToken !== 'string' || !idToken) {
+    return reply.status(400).send({ success: false, error: { message: 'A supported provider and idToken are required.' } })
   }
+  return mobileSocialSignIn(request, reply, provider === 'GOOGLE' ? 'google' : 'apple', idToken, 'sso')
+}
 
-  const p = provider === 'GOOGLE' ? 'google' : 'apple'
-  const { status, token, data } = await socialIdTokenSignIn(p, idToken)
-
-  if (status >= 400 || !data?.user) {
-    return reply.status(401).send({ success: false, error: { message: data?.message || 'SSO validation failed.' } })
-  }
-
-  const tradie = await tradieByAuthUserId(data.user.id)
-
-  return reply.status(200).send({
-    success: true,
-    data: {
-      accessToken: token,
-      refreshToken: token,
-      user: {
-        id: tradie?.id ?? data.user.id,
-        fullName: tradie ? `${tradie.firstName} ${tradie.lastName}`.trim() : (data.user.name ?? ''),
-        phone: tradie?.phone ?? null,
-        email: tradie?.email ?? data.user.email ?? null,
-        isOnboarded: tradie?.isOnboarded ?? false,
-      },
-    },
+export function authMethodUnavailable(_request: FastifyRequest, reply: FastifyReply) {
+  return reply.status(410).send({
+    error: 'Sign-in methods cannot be changed here. You can still use your existing sign-in methods.',
+    code: 'AUTH_METHOD_CHANGE_UNAVAILABLE',
   })
-}
-
-// ─── Link / Unlink / Methods ────────────────────────────────────────────────
-
-export const linkProviderHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { provider } = request.params as any
-  const { email, phone } = request.body as any
-  const tradie = request.tradie!
-  const user = request.user as any
-
-  const [existing] = await db
-    .select()
-    .from(tradieAuthMethods)
-    .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, provider)))
-    .limit(1)
-
-  if (existing) {
-    return reply.status(409).send({ error: `${provider} already linked`, code: 'PROVIDER_ALREADY_LINKED' })
-  }
-
-  await db.insert(tradieAuthMethods).values({
-    tradieId: tradie.id,
-    provider,
-    providerId: user.id,
-    email: email || null,
-    phone: phone || null,
-    isPrimary: false,
-  })
-
-  if (provider === 'email') await db.update(tradies).set({ email, hasPassword: true }).where(eq(tradies.id, tradie.id))
-  if (provider === 'google') await db.update(tradies).set({ googleId: user.id }).where(eq(tradies.id, tradie.id))
-  if (provider === 'apple') await db.update(tradies).set({ appleId: user.id }).where(eq(tradies.id, tradie.id))
-  if (provider === 'phone') await db.update(tradies).set({ phone }).where(eq(tradies.id, tradie.id))
-
-  return { message: `${provider} linked successfully` }
-}
-
-export const unlinkProviderHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { provider } = request.params as any
-  const tradie = request.tradie!
-
-  const methods = await db.select().from(tradieAuthMethods).where(eq(tradieAuthMethods.tradieId, tradie.id))
-  if (methods.length <= 1) {
-    return reply.status(400).send({ error: 'Cannot remove your only login method', code: 'LAST_AUTH_METHOD' })
-  }
-
-  await db.delete(tradieAuthMethods)
-    .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, provider)))
-
-  return { message: `${provider} unlinked` }
 }
 
 export const getAuthMethodsHandler = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -302,24 +251,34 @@ export const getAuthMethodsHandler = async (request: FastifyRequest, reply: Fast
 
 // ─── Session ─────────────────────────────────────────────────────────────────
 
-export const refreshHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  // Better Auth renews bearer tokens automatically on getSession. Here, verify
-  // the token is still valid and return the same token.
-  const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
-  if (!session?.session) {
-    return reply.status(401).send({ error: 'Invalid refresh token' })
+export const refreshHandler = async (request: FastifyRequest<{ Body: { refresh_token: string } }>, reply: FastifyReply) => {
+  const token = request.body.refresh_token
+  if (mocksEnabled() && token.startsWith('mock-token')) {
+    return { access_token: token, expires_in: AUTH_SESSION_SECONDS }
+  }
+  const headers = sessionHeaders(request)
+  headers.delete('cookie')
+  headers.set('authorization', `Bearer ${token}`)
+  const { response } = await auth.api.getSession({ headers, returnHeaders: true })
+  if (!response?.session) {
+    return reply.status(401).send({ error: 'Invalid or expired token', code: 'UNAUTHORIZED' })
   }
   return {
-    access_token: (session.session as any).token,
-    expires_in: 60 * 60 * 24 * 7,
+    access_token: token,
+    expires_in: Math.max(0, Math.floor((new Date(response.session.expiresAt).getTime() - Date.now()) / 1000)),
   }
 }
 
 export const logoutHandler = async (request: FastifyRequest, reply: FastifyReply) => {
-  const req = new Request('http://local/api/auth/sign-out', {
-    method: 'POST',
-    headers: fromNodeHeaders(request.headers),
-  })
-  await auth.handler(req)
+  if (request.authSessionToken) {
+    const res = await auth.handler(betterAuthRequest(request, '/api/auth/revoke-session', {
+      token: request.authSessionToken,
+    }, sessionHeaders(request)))
+    const data = await res.json().catch(() => null)
+    if (!res.ok || data?.status !== true) {
+      return reply.status(503).send({ error: 'Could not sign out. Try again.', code: 'SIGN_OUT_UNAVAILABLE' })
+    }
+    if (!request.headers.authorization) forwardAuthCookies(reply, res.headers)
+  }
   return { message: 'Logged out successfully' }
 }

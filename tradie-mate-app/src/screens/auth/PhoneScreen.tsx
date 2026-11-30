@@ -1,202 +1,71 @@
-import React, { useState, useEffect, useRef } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-} from 'react-native'
+import React, { useState } from 'react'
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { AppText } from '../../components/ds/AppText'
+import { Button } from '../../components/ds/Button'
+import { TextField } from '../../components/ds/TextField'
 import { useAuthStore } from '../../store/auth.store'
+import { ApiError } from '../../services/apiService'
+import { makeStyles } from '../../theme'
+import { AuthMessage } from './AuthMessage'
 
 export const PhoneScreen = ({ navigation }: any) => {
+  const { t } = useTranslation('common')
+  const styles = useStyles()
   const [phone, setPhone] = useState('')
-  const { sendOtp, isLoading, error, clearError } = useAuthStore()
-  const inputRef = useRef<TextInput>(null)
+  const [message, setMessage] = useState('')
+  const { sendOtp, isLoading } = useAuthStore()
 
-  useEffect(() => {
-    // Autofocus on mount
-    const timer = setTimeout(() => inputRef.current?.focus(), 500)
-    return () => clearTimeout(timer)
-  }, [])
+  const isValid = /^4[0-9]{8}$/.test(phone)
 
-  useEffect(() => {
-    if (error) {
-      Alert.alert('Error', error)
-      clearError()
-    }
-  }, [error, clearError])
-
-  const handleGetCode = async () => {
-    let cleaned = phone.replace(/\s/g, '').replace(/\D/g, '')
-    
-    // If user enters 04..., strip the 0
-    if (cleaned.startsWith('04')) {
-      cleaned = cleaned.substring(1)
-    }
-    
-    // Prepend +61 if not already there (though UI prefix handles +61)
-    const normalised = '+61' + cleaned
-    
-    // Validate AU mobile: /^\+614[0-9]{8}$/
-    if (!/^\+614[0-9]{8}$/.test(normalised)) {
-      Alert.alert('Invalid Number', 'Please enter a valid Australian mobile number starting with 4.')
-      return
-    }
-
+  async function handleGetCode() {
+    if (!isValid || isLoading) return
+    setMessage('')
+    const normalized = `+61${phone}`
     try {
-      await sendOtp(normalised)
-      navigation.navigate('OTP', { phone: normalised })
-    } catch {
-      // Error handled by useEffect
+      await sendOtp(normalized)
+      navigation.navigate('OTP', { phone: normalized })
+    } catch (error) {
+      const wait = error instanceof ApiError ? error.retryAfter : undefined
+      setMessage(wait ? t('auth.otpWait', { count: wait }) : t('auth.otpSendFailed'))
     }
   }
-
-  const formatPhone = (text: string) => {
-    const cleaned = text.replace(/\D/g, '')
-    setPhone(cleaned)
-  }
-
-  const isValid = (phone.length === 9 && phone.startsWith('4')) || (phone.length === 10 && phone.startsWith('04'))
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.content}
-      >
-        <View style={styles.header}>
-          <Text style={styles.logo}>TradieMate</Text>
-          <Text style={styles.headline}>Welcome, tradie</Text>
-          <Text style={styles.subtext}>Enter your mobile to get started</Text>
-        </View>
-
-        <View style={styles.inputContainer}>
-          <View style={styles.prefixContainer}>
-            <Text style={styles.prefixText}>+61</Text>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <AppText variant="title" accessibilityRole="header">{t('auth.phoneHeading')}</AppText>
+            <AppText tone="muted">{t('auth.phoneDescription')}</AppText>
           </View>
-          <TextInput
-            ref={inputRef}
-            style={styles.input}
+          <TextField
+            label={t('auth.phoneLabel')}
+            accessibilityLabel={t('auth.phoneAccessibleLabel')}
+            prefix={<AppText style={styles.prefix} accessibilityElementsHidden importantForAccessibility="no">+61</AppText>}
             placeholder="412 345 678"
-            keyboardType="numeric"
-            maxLength={10}
+            keyboardType="phone-pad"
+            autoComplete="tel-national"
             value={phone}
-            onChangeText={formatPhone}
-            placeholderTextColor="#999"
+            onChangeText={(text) => {
+              setPhone(text.replace(/\D/g, '').replace(/^(?:614|04)/, '4').slice(0, 9))
+              setMessage('')
+            }}
+            onSubmitEditing={handleGetCode}
           />
-        </View>
-
-        <TouchableOpacity
-          style={[styles.button, (!isValid || isLoading) && styles.buttonDisabled]}
-          onPress={handleGetCode}
-          disabled={!isValid || isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Get Code</Text>
-          )}
-        </TouchableOpacity>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            By continuing you agree to our{' '}
-            <Text style={styles.link}>Privacy Policy</Text>
-          </Text>
-        </View>
+          {message ? <AuthMessage message={message} /> : null}
+          <Button label={t('auth.getCode')} disabled={!isValid} loading={isLoading} onPress={handleGetCode} />
+          <AppText variant="caption" tone="muted">{t('auth.privacyNotice')}</AppText>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#2E6B45',
-    marginBottom: 24,
-  },
-  headline: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 8,
-  },
-  subtext: {
-    fontSize: 16,
-    color: '#666',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    height: 56,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 24,
-    backgroundColor: '#F9F9F9',
-  },
-  prefixContainer: {
-    paddingHorizontal: 16,
-    borderRightWidth: 1,
-    borderRightColor: '#E0E0E0',
-  },
-  prefixText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-  },
-  input: {
-    flex: 1,
-    height: '100%',
-    paddingHorizontal: 16,
-    fontSize: 18,
-    color: '#333',
-  },
-  button: {
-    height: 52,
-    backgroundColor: '#2E6B45',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    backgroundColor: '#A5CBB3',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  footer: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-  },
-  link: {
-    color: '#2E6B45',
-    fontWeight: '600',
-  },
-})
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { flexGrow: 1, justifyContent: 'center', padding: t.space.l, gap: t.space.m },
+  header: { gap: t.space.s, marginBottom: t.space.m },
+  prefix: { alignSelf: 'center' },
+}))

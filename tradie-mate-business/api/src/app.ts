@@ -1,4 +1,5 @@
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
+import cors from '@fastify/cors'
 import type { SessionVerifier } from '@tradiemate/auth'
 import type { DB } from '@tradiemate/business-db'
 import type { CoreApiClient } from '@tradiemate/contracts'
@@ -22,6 +23,7 @@ export type BuildAppOptions = {
   db: DB
   core: CoreApiClient
   verifier: SessionVerifier
+  panelOrigin?: string
   redis?: Redis
   queueApplyEvent?: QueueApplyEvent
   queueBuildSite?: QueueBuildSite
@@ -33,6 +35,16 @@ export type BuildAppOptions = {
 
 export function buildApp(opts: BuildAppOptions): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? true })
+  app.register(cors, {
+    origin: opts.panelOrigin ? [opts.panelOrigin] : false,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Expected-Profile-Id', 'Authorization'],
+  })
+  app.addHook('onRequest', (request, reply, done) => {
+    if (request.url.startsWith('/v1/')) reply.header('Cache-Control', 'no-store')
+    done()
+  })
 
   // Same error shape as core: { error, code, details? }.
   app.setErrorHandler((err: FastifyError, _request, reply) => {
@@ -59,7 +71,8 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
     app.register(eventsRoutes, { applyEvent: opts.applyEventQueue, webhookSecret: opts.webhookSecret })
   }
 
-  app.register(sessionPlugin, { verifier: opts.verifier })
+  app.register(sessionPlugin, { verifier: opts.verifier, panelOrigin: opts.panelOrigin })
+  app.get('/v1/me', (request) => app.requireSession(request, true))
   app.register(planPlugin, { db: opts.db, core: opts.core, queueApplyEvent: opts.queueApplyEvent })
   app.register(templatesRoutes, { db: opts.db })
   app.register(sitesRoutes, { db: opts.db, queueBuildSite: opts.queueBuildSite })

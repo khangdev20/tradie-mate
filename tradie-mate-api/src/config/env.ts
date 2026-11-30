@@ -20,6 +20,8 @@ if (process.env.NODE_ENV === 'test') {
   process.env.OUTBOX_WEBHOOK_SECRET ??= 'test-outbox-secret-at-least-32-characters'
   process.env.INTERNAL_SERVICE_TOKEN ??= 'test-internal-service-token-32-characters'
   process.env.BUSINESS_WEBHOOK_URL ??= 'http://localhost:4000/webhooks/core'
+  // Local .env may set AUTH_DEV_MOCK=1; that flag is development-only.
+  process.env.AUTH_DEV_MOCK = '0'
 }
 
 const envSchema = z.object({
@@ -35,8 +37,10 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   APPLE_CLIENT_ID: z.string().optional(),
   APPLE_CLIENT_SECRET: z.string().optional(),
+  APPLE_APP_BUNDLE_ID: z.string().default('com.tradiemate'),
+  BETTER_AUTH_URL: z.string().url().optional(),
 
-  // JWT
+  // Better Auth secret
   JWT_SECRET: z.string().min(32),
 
   // Firebase
@@ -91,6 +95,10 @@ const envSchema = z.object({
   BUSINESS_PANEL_URL: z.string().url().optional(),
   // Parent domain for cookies shared by the app and panel (e.g. ".tradiemate.com"). Empty disables sharing.
   AUTH_COOKIE_DOMAIN: z.string().optional(),
+  AUTH_DEV_MOCK: z.enum(['0', '1']).default('0'),
+  AUTH_REQUIRE_PROFILE: z.enum(['0', '1']).default('0'),
+  AUTH_TRUSTED_PROXIES: z.string().optional(),
+  AUTH_LEGACY_SUNSET: z.string().date().default('2027-03-01'),
   XERO_REDIRECT_URI: z.string().url().optional(),
   VAPI_WEBHOOK_SECRET: z.string().optional(),
   VAPI_DEFAULT_ASSISTANT_ID: z.string().optional(),
@@ -107,7 +115,11 @@ const envSchema = z.object({
   OUTBOX_WEBHOOK_SECRET: z.string().min(32).optional(),   // HMAC secret for signing webhooks sent to business
   BUSINESS_WEBHOOK_URL: z.string().url().optional(),       // receiving endpoint on the business worker
   INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer token for /internal/*
+  INTERNAL_SERVICE_TOKEN_NEXT: z.string().min(32).optional(),
   INTERNAL_IP_ALLOWLIST: z.string().optional(),            // comma-separated CIDR/IP allowlist. Empty disables it
+}).refine((value) => value.AUTH_DEV_MOCK !== '1' || process.env.NODE_ENV === 'development', {
+  path: ['AUTH_DEV_MOCK'],
+  message: 'AUTH_DEV_MOCK=1 requires NODE_ENV=development',
 })
 
 // Use safeParse to provide better error messages if validation fails

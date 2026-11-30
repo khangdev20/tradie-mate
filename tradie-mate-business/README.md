@@ -22,6 +22,19 @@ Spec: [`docs/specs/2026-11-28-business-website-and-panel.md`](../docs/specs/2026
 - Only import shared data from `packages/*`.
 - `tradie-mate-business/*` has its **own** `DATABASE_URL` + R2 bucket, region AU. Does not connect to the core DB.
 
+## Business panel sign-in
+
+Deploy the verified [Step 2 Core resolver](../docs/decisions/2026-11-30-auth-step-2-session-profiles.md) before enabling the [Step 3 panel flow](../docs/decisions/2026-11-30-auth-step-3-business-panel-sign-in.md).
+
+| Service | Browser auth configuration |
+| --- | --- |
+| Core API | Set `BETTER_AUTH_URL`, `WEB_APP_URL`, `BUSINESS_PANEL_URL` and the server-only `INTERNAL_SERVICE_TOKEN`. On HTTPS environments, set `AUTH_COOKIE_DOMAIN` to the first-party parent domain shared by Core, web, panel, and the Business API. |
+| Official web | Set `CORE_AUTH_URL` to the Core URL ending in `/api/auth`, `WEB_APP_URL` to the official web origin, and `BUSINESS_PANEL_URL` to the panel origin. |
+| Business API | Set `CORE_API_URL` to the Core API base, `PANEL_URL` to the panel origin, and `INTERNAL_SERVICE_TOKEN` to the Core service token. During rotation, set Core's `INTERNAL_SERVICE_TOKEN_NEXT` before switching the Business API to the new token. |
+| Business panel | Set `CORE_AUTH_URL`, `NEXT_PUBLIC_WEB_URL`, `NEXT_PUBLIC_BUSINESS_API_URL` and `PANEL_URL` to their browser-accessible URLs. |
+
+For local testing, use `localhost` consistently across Core (`3000`), official web (`3001`), Business API (`4100`), and panel (`4200`). Leave `AUTH_COOKIE_DOMAIN` unset so all ports use the same host-only cookie. Register the staging Core `/api/auth/callback/google` and `/api/auth/callback/apple` URLs with the respective sign-in providers. Published sites use their separate public domain and do not participate in panel sign-in.
+
 ## Decisions made (28/11/2026)
 
 1. Site publishing: **statically built per site** (not SSR snapshot).

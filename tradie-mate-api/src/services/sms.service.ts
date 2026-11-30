@@ -1,7 +1,6 @@
 import twilio from 'twilio'
 
 // Send SMS via Twilio for sign-in OTPs, replacing Supabase SMS.
-// In development, log to the console if Twilio is unconfigured.
 
 let client: twilio.Twilio | null = null
 
@@ -20,12 +19,7 @@ export async function sendSms(to: string, body: string): Promise<void> {
   const from = process.env.TWILIO_FROM_NUMBER
 
   if (!c || !from) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('Twilio is not configured — cannot send SMS in production.')
-    }
-    // In development, log the SMS to test the flow without Twilio.
-    console.log(`[DEV SMS] -> ${to}: ${body}`)
-    return
+    throw new Error('Twilio is not configured')
   }
 
   await c.messages.create({ to, from, body })
