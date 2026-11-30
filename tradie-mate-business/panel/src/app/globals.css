@@ -84,7 +84,14 @@ body {
 .panel-badge-failed { background: var(--danger-pale); color: var(--danger); }
 
 .panel-msg { padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--elevated); }
-.panel-msg-error { border-color: var(--danger); background: var(--danger-pale); color: var(--danger); }
+.panel-msg-error { border-color: var(--danger); background: var(--danger-pale); color: var(--text-primary); }
+
+.panel-auth-state { max-width: 36rem; padding-top: 12vh; }
+.panel-auth-link { display: inline-flex; align-items: center; text-decoration: none; }
+.panel-session-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 12px; padding: 8px 16px; }
+.panel-session-bar button, .panel-auth-state button, .panel-auth-link { min-height: 48px; }
+.panel-auth-state :focus-visible, .panel-session-bar :focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.panel-auth-state p[role="alert"] { margin-top: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
