@@ -24,7 +24,8 @@ Every agent MUST strictly follow the 3-stage workflow below for every request to
 1. Before designing a solution or proposing a change, always check:
    - All relevant documents in `docs/specs/`
    - Prior decisions in `docs/decisions/` (especially files with `STATUS: APPROVED`)
-   - Relevant design / system documents (`docs/web_design_system_v2_spec.md`, `docs/implementation_breakdown/`) if there is an impact on UI/UX or business flows.
+   - The launch scope freeze in [ADR-0015](docs/decisions/2026-11-30-scope-freeze-and-anti-over-engineering-boundaries.md) (effective on approval)
+   - Relevant design / system documents (`docs/web_design_system_v2_spec.md`, [`docs/TradieMate — Feature Guide and Product Specification.md`](docs/TradieMate%20%E2%80%94%20Feature%20Guide%20and%20Product%20Specification.md), `docs/design/`) if there is an impact on UI/UX or business flows.
 2. Ensure the new solution is consistent with the finalized architecture decisions, design tokens, and accessibility conventions.
 
 ### Stage 2: Pre-Decision Gate (Block early coding)

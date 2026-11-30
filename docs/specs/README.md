@@ -16,5 +16,6 @@ Example: `2026-11-24-invoice-reminder-flow.md`
 1. Create a spec file in `docs/specs/` before designing a solution for a new feature.
 2. Cross-reference existing documents if relevant:
    - `docs/web_design_system_v2_spec.md` (Design System v2 for `tradie-mate-web` & `packages/ui`)
-   - `docs/implementation_breakdown/` (the implementation roadmap for each phase)
+   - `docs/TradieMate — Feature Guide and Product Specification.md` (product scope and launch priorities)
+   - `docs/design/` (design artboards)
 3. When moving on to the architecture or UI/UX design stage, create a corresponding ADR in `docs/decisions/` based on `docs/decisions/0000-template.md` and link it to this spec file.
