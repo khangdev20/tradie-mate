@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour — plumber template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="24/7 emergency plumbing across Brisbane" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="drop" business="Harbour Plumbing" cta="Book a plumber" links="{{nav}}" hint-size="100%,82px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="split" eyebrow="Licensed plumber · Brisbane northside" title="Blocked drain or burst pipe?" accent="We're there today." lede="Fixed prices before we start, tidy work, and a text when we're on the way so you're not waiting at home all day." primary="Get a fixed quote" secondary="Call now" photo="Photo: you on a recent job" photo-tone="#DCE9F3" card-label="Next available" card-value="Today, from 2:00 pm" title-size="{{ 56 }}" hint-size="100%,600px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="surface" items="{{trust}}" hint-size="100%,72px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Prices, up front" intro="All prices include GST. If a job needs more than the price shown, we tell you before we start." items="{{prices}}" hint-size="100%,560px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Licences" theme="{{theme}}" variant="cards" items="{{docs}}" hint-size="100%,300px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="A small crew that answers its own phone" owner="Dave Morgan" role="Owner and licensed plumber" story="Fourteen years on the tools, eight running Harbour. Same plumbers every time, and we turn up when we say." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" rating="4.9" count="126 reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Dave Morgan" plate="HRB 412" jobs="2,100 jobs done" eta="8 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Suburbs we cover" intro="Not sure if you're in our area? Send a request anyway." suburbs="{{suburbs}}" contact="{{contact}}" form-title="Request a quote" message-label="What's the problem?" footnote="Add photos after you send. We reply within 2 hours in business hours." hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Harbour Plumbing · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#0A6FB3","options":["#0A6FB3","#0B2A3C","#0F766E","#B4261A"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Rounded","section":"Whole site style"},"emergency":{"editor":"boolean","default":true,"section":"Whole site style"},"$preview":{"width":1440,"height":4700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var theme = {
+      density: 1.0, headScale: 1.0, cardStyle: 'outline', align: 'left',
+      bg: '#FFFFFF', surface: '#F3F7FA', card: '#FFFFFF', ink: '#0B2A3C', muted: '#4A5C6B', line: '#E4EAF0',
+      brand: this.props.brand ?? '#0A6FB3', onBrand: '#FFFFFF',
+      dark: '#0B2A3C', onDark: '#FFFFFF', mutedDark: '#B9CBD8', lineDark: '#1C4057', cardDark: '#1C4057', okDark: '#5FD38D',
+      font: 'Manrope, system-ui, sans-serif', display: 'Manrope, system-ui, sans-serif', dWeight: '700', dTrack: '-0.025em',
+      radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px', cardR: '18px', maxW: '1200px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "14 yrs", "small": "in the trade"}, {"big": "2,100+", "small": "jobs done"}, {"big": "4.9 ★", "small": "average rating"}], crew: [{"name": "Dave", "role": "Owner, plumber"}, {"name": "Ash", "role": "Plumber"}, {"name": "Kim", "role": "Bookings"}], memberships: ["Master Plumbers Queensland"],
+      emergency: this.props.emergency ?? true,
+      nav: [{ label: 'Services', href: '#services' }, { label: 'Recent work', href: '#work' }, { label: 'Reviews', href: '#reviews' }, { label: 'Areas', href: '#quote' }],
+      trust: ['Licensed', 'Insured', 'Fixed quotes', '14 years in trade'],
+      prices: [
+        { name: 'Blocked drain clear', kind: 'From', price: '$180' },
+        { name: 'Hot water system replace', kind: 'From', price: '$1,450' },
+        { name: 'Leaking tap or toilet', kind: 'Fixed', price: '$140' },
+        { name: 'CCTV drain inspection', kind: 'Fixed', price: '$260' },
+        { name: 'Gas leak check', kind: 'Fixed', price: '$195' },
+        { name: 'Bathroom renovation', kind: 'Quote', price: 'On site' }
+      ],
+      work: [
+        { title: 'Hot water swap to heat pump', where: 'Chermside', tone: '#1C4057' },
+        { title: 'Root-blocked sewer relined', where: 'Kedron', tone: '#1C4057' },
+        { title: 'New ensuite rough-in', where: 'Aspley', tone: '#1C4057' }
+      ],
+      docs: [
+        { name: 'Plumbing and drainage licence', issuer: 'QBCC', date: '12 Nov 2026' },
+        { name: 'Public liability $10M', issuer: 'Insurer on file', date: '3 Oct 2026' },
+        { name: 'White Card', issuer: 'WHS general induction', date: '3 Oct 2026' }
+      ],
+      reviews: [
+        { text: 'Came the same afternoon, quoted before touching anything and cleaned up after.', who: 'Sarah K.', job: 'Blocked drain' },
+        { text: 'Got a text with his ETA, so I could duck out and be back in time. Great job.', who: 'Tom R.', job: 'Hot water' },
+        { text: 'Fair price and explained the options without any pressure.', who: 'Priya M.', job: 'Leaking toilet' }
+      ],
+      suburbs: ['Chermside', 'Kedron', 'Aspley', 'Nundah', 'Wavell Heights', 'Stafford', 'Everton Park', 'Albany Creek', 'Geebung', 'Zillmere'],
+      contact: ['0400 000 000', 'hello@harbourplumbing.com.au', 'Mon–Fri 7am–5pm · Emergencies 24/7']
+    };
+  }
+}
+</script>
+</body>
+</html>

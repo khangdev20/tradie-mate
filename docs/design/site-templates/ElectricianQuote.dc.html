@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Wire pack — Quote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121212}</style>
+</helmet>
+<div style="background: #121212">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Power out? Sparks? Call any time, day or night." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="bolt" business="Live Wire Electrical" cta="Book" divider="{{ false }}" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="QuoteView" theme="{{theme}}" tone="surface" business="Live Wire Electrical" quote-no="Q-0342" title="Switchboard upgrade with safety switches" customer="Grace H." site="Robina QLD" valid-until="13 Dec 2026" phone="0400 000 000" deposit-pct="{{ 10 }}" items="{{items}}" options="{{options}}" variant="document" hint-size="100%,1200px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="base" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Live Wire Electrical · ABN 00 000 000 000 · Electrical contractor licence 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#F5C400", "options": ["#F5C400", "#3DDC97", "#FF7A1A", "#7CC4FF"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1700}}'>
+var DATA = {
+ "items": [
+  {
+   "desc": "Switchboard enclosure and RCBOs, 8 circuits",
+   "kind": "Parts",
+   "qty": 1,
+   "unitCents": 68000
+  },
+  {
+   "desc": "Remove old board, install and test",
+   "kind": "Labour",
+   "qty": 5,
+   "unitCents": 11000
+  },
+  {
+   "desc": "Main switch and surge protection",
+   "kind": "Parts",
+   "qty": 1,
+   "unitCents": 14500
+  },
+  {
+   "desc": "Compliance certificate",
+   "kind": "Labour",
+   "qty": 1,
+   "unitCents": 0
+  }
+ ],
+ "options": [
+  {
+   "desc": "EV charger circuit, ready for later",
+   "cents": 38000
+  },
+  {
+   "desc": "Whole-of-home surge upgrade",
+   "cents": 19000
+  }
+ ],
+ "trust": [
+  "Licensed",
+  "Insured",
+  "Fixed prices"
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/switchboards"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/robina"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#F5C400';
+    var theme = {"bg": "#121212", "surface": "#1B1B1B", "card": "#1B1B1B", "ink": "#F4F1E8", "muted": "#BDB8AC", "line": "#2E2E2E", "onBrand": "#121212", "dark": "#1B1B1B", "onDark": "#F4F1E8", "mutedDark": "#BDB8AC", "lineDark": "#2E2E2E", "cardDark": "#1F1F1F", "ok": "#9BD26A", "okDark": "#9BD26A", "font": "'Space Grotesk', system-ui, sans-serif", "display": "'Space Grotesk', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.04em", "cardR": "6px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.85, "headScale": 1.15, "align": "left", brand: brand, star: brand, starDark: brand, radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

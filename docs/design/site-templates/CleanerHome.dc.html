@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spruce pack — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF8FF}</style>
+</helmet>
+<div style="background: #FBF8FF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out? Bond cleans booked within 48 hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" business="Spruce" word-size="{{ 24 }}" divider="{{ false }}" cta="Get a price" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="local" eyebrow="End-of-lease and regular cleans · Canberra" title="A spotless home," accent="without lifting a finger." lede="Bond cleans, regular cleans and deep cleans by the same friendly, police-checked team every time." primary="Get a price" secondary="" photo="Photo: a sparkling kitchen" photo-tone="#E4D8F6" area-line="We clean in 18 Canberra suburbs." title-size="{{ 64 }}" suburbs="{{suburbs}}" stats="{{heroStats}}" hint-size="100%,700px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="dots" tone="base" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="tiles" heading="Services and prices" intro="All prices include GST." items="{{prices}}" note="All prices include GST." hint-size="100%,620px"></dc-import>
+<dc-import name="Offer" theme="{{theme}}" big="$30 off" title="Your first regular clean" terms="Fortnightly or weekly bookings. New customers only." cta="Book with the discount" hint-size="100%,150px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="base" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="score" rating="4.9" count="126 reviews" items="{{reviews}}" docs="{{docs}}" card-bg="#FFFFFF" card-border="1px solid #E9E1F5" hint-size="100%,560px"></dc-import>
+<dc-import name="Guarantee" theme="{{theme}}" tone="surface" big="72 hr" small="{{gSmall}}" heading="Bond back, or we come back" text="If your agent flags anything within 72 hours of the clean, we come back and fix it free." hint-size="100%,290px"></dc-import>
+<dc-import name="About" theme="{{theme}}" tone="base" heading="Friendly faces you’ll see every time" owner="Ana Silva" role="Owner" story="I started Spruce with one car and one vacuum. Now we’re a team of nine, all police checked and paid properly, and we still send the same people to your home each visit." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Mia Torres" plate="SPR 019" jobs="4,700 cleans" eta="12 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F1EAFB" job-types="{{jobTypes}}" heading="Request a quote" intro="Tell us what you need and where. We reply fast in business hours." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Spruce Cleaning · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#6D3FC0", "options": ["#6D3FC0", "#0E7C86", "#C2185B", "#2A1F3D"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 5400}}'>
+var DATA = {
+ "suburbs": [
+  "Braddon",
+  "Turner",
+  "O’Connor",
+  "Dickson",
+  "Kingston",
+  "Griffith",
+  "Belconnen",
+  "Gungahlin",
+  "Woden",
+  "Tuggeranong",
+  "Bruce",
+  "Kambah",
+  "Weston",
+  "Lyneham",
+  "Ainslie",
+  "Barton",
+  "Forrest",
+  "Red Hill"
+ ],
+ "jobTypes": [
+  "Bond clean",
+  "Regular clean",
+  "Deep clean",
+  "Carpets"
+ ],
+ "heroStats": [
+  {
+   "big": "72 hr",
+   "small": "bond-back guarantee"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "312 reviews"
+  },
+  {
+   "big": "Same team",
+   "small": "every visit"
+  }
+ ],
+ "trust": [
+  "Police checked",
+  "Insured",
+  "Eco products available",
+  "Bond-back guarantee"
+ ],
+ "docs": [
+  {
+   "name": "National police check",
+   "date": "3 Nov 2026"
+  },
+  {
+   "name": "Working with Vulnerable People card",
+   "date": "3 Nov 2026"
+  },
+  {
+   "name": "Public liability $10M",
+   "date": "1 Oct 2026"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Bond clean, 2-bed",
+   "note": "Including oven and windows",
+   "kind": "From",
+   "price": "$420",
+   "bg": "#F1EAFB"
+  },
+  {
+   "name": "Bond clean, 3-bed",
+   "note": "Including oven and windows",
+   "kind": "From",
+   "price": "$540",
+   "bg": "#DDF2EC"
+  },
+  {
+   "name": "Regular clean",
+   "note": "Fortnightly, 3 hours",
+   "kind": "From",
+   "price": "$165",
+   "bg": "#FDE7F0"
+  },
+  {
+   "name": "Deep clean",
+   "note": "Top to bottom",
+   "kind": "From",
+   "price": "$380",
+   "bg": "#FFF1D6"
+  },
+  {
+   "name": "Carpet steam clean",
+   "note": "Per room",
+   "kind": "From",
+   "price": "$45",
+   "bg": "#E3EEFC"
+  },
+  {
+   "name": "Office clean",
+   "note": "After hours",
+   "kind": "Quote",
+   "price": "On site",
+   "bg": "#EFEAF6"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Step 1",
+   "title": "Get a price",
+   "text": "Instant price by rooms and extras."
+  },
+  {
+   "label": "Step 2",
+   "title": "Pick a time",
+   "text": "Book a 2-hour arrival window online."
+  },
+  {
+   "label": "Step 3",
+   "title": "We clean",
+   "text": "Same team, our products, checklist ticked."
+  },
+  {
+   "label": "Step 4",
+   "title": "Bond back",
+   "text": "Agent not happy? We come back within 72 hours."
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Got our full bond back. The agent said it was the cleanest exit in months.",
+   "who": "Zoe R.",
+   "job": "Bond clean"
+  },
+  {
+   "text": "Same two cleaners every fortnight. They know our house now.",
+   "who": "Aaron H.",
+   "job": "Regular clean"
+  },
+  {
+   "text": "Oven looks brand new.",
+   "who": "Mel D.",
+   "job": "Deep clean"
+  },
+  {
+   "text": "Booked online in two minutes.",
+   "who": "Priya S.",
+   "job": "Bond clean"
+  }
+ ],
+ "gSmall": "bond-back\nguarantee",
+ "aboutStats": [
+  {
+   "big": "8 yrs",
+   "small": "cleaning Canberra"
+  },
+  {
+   "big": "9",
+   "small": "cleaners on the team"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "average rating"
+  }
+ ],
+ "crew": [
+  {
+   "name": "Ana",
+   "role": "Owner"
+  },
+  {
+   "name": "Mia",
+   "role": "Team lead"
+  },
+  {
+   "name": "Tom",
+   "role": "Team lead"
+  }
+ ],
+ "memberships": [],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bond-cleaning"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/braddon"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#6D3FC0';
+    var theme = {"bg": "#FBF8FF", "surface": "#F1EAFB", "card": "#FFFFFF", "ink": "#2A1F3D", "muted": "#5C5270", "line": "#E9E1F5", "onBrand": "#FFFFFF", "dark": "#2A1F3D", "onDark": "#FBF8FF", "mutedDark": "#CFC4E3", "lineDark": "#43365C", "cardDark": "#372A50", "ok": "#2F6B12", "font": "Nunito, system-ui, sans-serif", "display": "Nunito, system-ui, sans-serif", "dWeight": "800", "dTrack": "-0.02em", "cardR": "28px", "maxW": "1240px", "cardStyle": "filled", "density": 1.2, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '8px' : shape === 'Pill' ? '999px' : '18px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

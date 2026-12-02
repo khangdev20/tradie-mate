@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suburbs I cover</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="area" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(72px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<sc-if value="{{isMap}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 420px; height: 360px; border-radius: {{t.cardR}}; background: {{mapBg}}; position: relative; overflow: hidden">
+<div style="position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 2px dashed {{c.ink}}; opacity: 0.5"></div>
+<div style="position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: {{c.ink}}"></div>
+<span style="position: absolute; left: 20px; bottom: 16px; font-size: 13px">{{mapLabel}}</span>
+</div>
+</sc-if>
+<div style="flex: 1 1 440px; display: flex; flex-direction: column; gap: 18px">
+<h2 style="{{h2}}">{{heading}}</h2>
+<sc-if value="{{hasIntro}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 16px; line-height: 1.6; color: {{c.muted}}">{{intro}}</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{suburbs}}" as="s" hint-placeholder-count="10">
+<span style="padding: 9px 15px; border-radius: {{t.chipR}}; background: {{chipBg}}; border: {{chipBorder}}; font-size: 15px">{{s}}</span>
+</sc-for>
+</div>
+<sc-if value="{{hasContact}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; font-size: 16px">
+<sc-for list="{{contact}}" as="l" hint-placeholder-count="3"><span>{{l}}</span></sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"suburbs":{"editor":null},"contact":{"editor":null},"variant":{"editor":"enum","options":["map","chips"],"default":"map"},"tone":{"editor":"enum","options":["base","surface","dark","brand"],"default":"brand"},"heading":{"editor":"text","default":"Suburbs we cover"},"$preview":{"width":1440,"height":520}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var tone = p.tone || 'brand';
+    var c = tones(t, tone);
+    var contact = p.contact || [];
+    var tinted = tone === 'brand' || tone === 'dark';
+    return {
+      t: t, c: c, isMap: (p.variant || 'map') === 'map',
+      h2: hs(t, p.headingSize || 40),
+      heading: p.heading || 'Suburbs we cover',
+      intro: p.intro || '', hasIntro: !!p.intro,
+      mapBg: p.mapBg || (tinted ? 'rgba(255,255,255,0.12)' : t.surface),
+      mapLabel: p.mapLabel || 'Service area map',
+      chipBg: p.chipBg || (tinted ? 'rgba(255,255,255,0.14)' : t.card),
+      chipBorder: tinted ? '0' : '1px solid ' + c.line,
+      contact: contact, hasContact: contact.length > 0,
+      suburbs: p.suburbs || ['Chermside', 'Kedron', 'Aspley', 'Nundah', 'Wavell Heights', 'Stafford', 'Everton Park', 'Albany Creek']
+    };
+  }
+}
+</script>
+</body>
+</html>

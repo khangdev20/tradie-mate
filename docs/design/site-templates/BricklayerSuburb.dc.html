@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heritage Brick pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7F1E8}</style>
+</helmet>
+<div style="background: #F7F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Leaning fence or cracked wall after the storms? Inspections this week." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M3 6h18v12H3zM3 10h18M3 14h18M9 6v4M15 10v4M9 14v4" business="Heritage Brick &amp; Stone" word-size="{{ 24 }}" cta="Book an inspection" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Bricklayer in Soldiers Hill" title="Your local bricklayer in" accent="Soldiers Hill." lede="41 jobs in Soldiers Hill since 2010, mostly Victorian and Edwardian homes in the heritage overlay." primary="Book in Soldiers Hill" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="pairs" tone="dark" heading="Recent jobs in Soldiers Hill" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Soldiers Hill say" rating="4.9" count="17 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Soldiers Hill" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="dark" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Soldiers Hill" hint-size="100%,500px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" photos="{{ true }}" heading="Book a bricklayer in Soldiers Hill" intro="We’re usually about 8 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Heritage Brick &amp; Stone · ABN 00 000 000 000 · Domestic builder registration DB-L 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#9E2A1F", "options": ["#9E2A1F", "#2B1A14", "#5A6B3A", "#3D4F6B"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3800}}'>
+var DATA = {
+ "suburbs": [
+  "Lake Wendouree",
+  "Ballarat North",
+  "Ballarat Central",
+  "Black Hill",
+  "Wendouree",
+  "Nerrina",
+  "Invermay Park",
+  "Brown Hill"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Soldiers Hill"
+  }
+ ],
+ "facts": [
+  {
+   "big": "41",
+   "small": "Jobs done in Soldiers Hill"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "From 17 local reviews"
+  },
+  {
+   "big": "~8 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Facade restoration",
+   "where": "Lime mortar, reclaimed bricks",
+   "tone": "#C9A58E"
+  },
+  {
+   "title": "Chimney rebuild",
+   "where": "Original capping kept",
+   "tone": "#A9806A"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "They know the heritage rules in our street.",
+   "who": "Peter H.",
+   "job": "Soldiers Hill"
+  },
+  {
+   "text": "Rebuilt our chimney with the original pots.",
+   "who": "Lou N.",
+   "job": "Soldiers Hill"
+  },
+  {
+   "text": "Patient, careful, fair price.",
+   "who": "Wendy C.",
+   "job": "Soldiers Hill"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Lime repointing per m²",
+   "kind": "From",
+   "price": "$140"
+  },
+  {
+   "name": "Chimney repair",
+   "kind": "From",
+   "price": "$1,800"
+  },
+  {
+   "name": "Crack inspection",
+   "kind": "Fixed",
+   "price": "$220"
+  }
+ ],
+ "nearbyList": [
+  "Lake Wendouree",
+  "Ballarat North",
+  "Ballarat Central",
+  "Black Hill",
+  "Wendouree",
+  "Nerrina",
+  "Invermay Park",
+  "Brown Hill"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Brick fences",
+     "href": "/services/fences"
+    },
+    {
+     "label": "Chimney repairs",
+     "href": "/services/chimneys"
+    },
+    {
+     "label": "Retaining walls",
+     "href": "/services/retaining"
+    },
+    {
+     "label": "Crack inspections",
+     "href": "/services/inspections"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Lake Wendouree",
+     "href": "/areas/lake-wendouree"
+    },
+    {
+     "label": "Ballarat North",
+     "href": "/areas/ballarat-north"
+    },
+    {
+     "label": "Ballarat Central",
+     "href": "/areas/ballarat-central"
+    },
+    {
+     "label": "Black Hill",
+     "href": "/areas/black-hill"
+    },
+    {
+     "label": "Wendouree",
+     "href": "/areas/wendouree"
+    },
+    {
+     "label": "Nerrina",
+     "href": "/areas/nerrina"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/repointing"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/soldiers-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#9E2A1F';
+    var theme = {"bg": "#F7F1E8", "surface": "#EFE4D3", "card": "#FFFCF7", "ink": "#2B1A14", "muted": "#6A4F42", "line": "#E3D3BF", "onBrand": "#FFFFFF", "dark": "#2B1A14", "onDark": "#F7F1E8", "mutedDark": "#D8C3AE", "lineDark": "#4A3127", "cardDark": "#3A241B", "font": "'Source Sans 3', system-ui, sans-serif", "display": "'Zilla Slab', Georgia, serif", "dWeight": "700", "dTrack": "-0.01em", "cardR": "4px", "chipR": "4px", "maxW": "1240px", "cardStyle": "paper", "density": 1.1, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '6px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

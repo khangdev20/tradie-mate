@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website template library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAF8}
+a{color:#2E6B45}a:hover{color:#1F3D2B}
+</style>
+</helmet>
+<div style="min-height: 2400px; background: #FAFAF8; font-family: Inter, system-ui, sans-serif; color: #1A1A1A">
+<div style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #E8E6E0; padding-bottom: 20px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 32px; height: 32px; border-radius: 10px; background: #2E6B45; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+</div>
+<span style="font-size: 16px; font-weight: 600">TradieMate</span>
+<span style="font-size: 14px; color: #605E58">· Your website</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #605E58">
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #5B8E1F"></span>
+Filled from your profile: Dave's Plumbing, Brisbane
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 720px">
+<h1 style="margin: 0; font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Choose a style for your website</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #605E58">Twelve styles, all built on the same trade sections: emergency bar, price list, checked licences, recent work, reviews and quote requests. Pick a look now, then change the colour to match your van in the editor.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Filter by starting point">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 32px">
+<sc-for list="{{shown}}" as="t" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<a href="{{t.file}}" aria-label="Preview {{t.name}}" style="display: block; text-decoration: none; border: 1px solid #E8E6E0; border-radius: 20px; overflow: hidden; background: {{t.bg}}">
+<div style="height: 14px; background: {{t.bar}}"></div>
+<div style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px; height: 236px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="width: 70px; height: 8px; border-radius: 4px; background: {{t.ink}}"></div>
+<div style="width: 46px; height: 18px; border-radius: {{t.btnRadius}}; background: {{t.accent}}"></div>
+</div>
+<div style="display: flex; gap: 14px; flex: 1">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center">
+<div style="height: 14px; width: 92%; border-radius: 3px; background: {{t.ink}}"></div>
+<div style="height: 14px; width: 70%; border-radius: 3px; background: {{t.ink}}"></div>
+<div style="height: 6px; width: 80%; border-radius: 3px; background: {{t.soft}}; margin-top: 4px"></div>
+<div style="display: flex; gap: 6px; margin-top: 8px">
+<div style="width: 58px; height: 20px; border-radius: {{t.btnRadius}}; background: {{t.accent}}"></div>
+<div style="width: 58px; height: 20px; border-radius: {{t.btnRadius}}; border: 1.5px solid {{t.ink}}; box-sizing: border-box"></div>
+</div>
+</div>
+<div style="width: {{t.photoW}}; border-radius: 10px; background: {{t.photo}}"></div>
+</div>
+<div style="display: flex; gap: 6px">
+<div style="flex: 1; height: 28px; border-radius: 6px; background: {{t.soft}}"></div>
+<div style="flex: 1; height: 28px; border-radius: 6px; background: {{t.soft}}"></div>
+<div style="flex: 1; height: 28px; border-radius: 6px; background: {{t.soft}}"></div>
+</div>
+</div>
+</a>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 18px; font-weight: 600">{{t.name}}</span>
+<span style="font-size: 14px; color: #605E58">{{t.trade}} · {{t.base}} · {{t.font}}</span>
+</div>
+<div style="display: flex; gap: 4px; padding-top: 4px" aria-hidden="true">
+<span style="width: 16px; height: 16px; border-radius: 50%; background: {{t.accent}}; border: 1px solid #E8E6E0"></span>
+<span style="width: 16px; height: 16px; border-radius: 50%; background: {{t.ink}}; border: 1px solid #E8E6E0"></span>
+<span style="width: 16px; height: 16px; border-radius: 50%; background: {{t.bg}}; border: 1px solid #E8E6E0"></span>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #605E58">{{t.blurb}}</p>
+<div style="display: flex; gap: 8px">
+<a href="{{t.file}}" style="flex: 1; height: 48px; border-radius: 16px; background: #2E6B45; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">Use this style</a>
+<a href="{{t.file}}" style="height: 48px; padding: 0 18px; border-radius: 16px; background: #EDECEA; color: #1A1A1A; text-decoration: none; font-size: 15px; font-weight: 500; display: flex; align-items: center">Preview</a>
+</div>
+</div>
+</sc-for>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #605E58; border-top: 1px solid #E8E6E0; padding-top: 16px">You can switch style later without losing your content. Licence and insurance badges only show while your documents are checked and in date.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'All' }; }
+  renderVals() {
+    const T = [
+      { id: 'plumber', name: 'Harbour', trade: 'Plumber', base: 'Clean', font: 'Manrope', file: 'Plumber.dc.html', bg: '#FFFFFF', bar: '#0B2A3C', ink: '#0B2A3C', accent: '#0A6FB3', soft: '#E3EEF6', photo: '#BFD7E8', photoW: '38%', btnRadius: '8px', blurb: 'Bright and tidy. Price list and the Call button sit up front for urgent jobs.' },
+      { id: 'electrician', name: 'Live Wire', trade: 'Electrician', base: 'Clean', font: 'Space Grotesk', file: 'Electrician.dc.html', bg: '#121212', bar: '#F5C400', ink: '#F4F1E8', accent: '#F5C400', soft: '#2A2A2A', photo: '#33322E', photoW: '34%', btnRadius: '2px', blurb: 'Dark and high contrast with a bold 24/7 strip. Suits emergency and after-hours work.' },
+      { id: 'carpenter', name: 'Grain', trade: 'Carpenter', base: 'Photo first', font: 'Fraunces + Inter', file: 'Carpenter.dc.html', bg: '#F6F0E6', bar: '#3B2A1E', ink: '#3B2A1E', accent: '#9A4F24', soft: '#E7DACA', photo: '#C9AF91', photoW: '52%', btnRadius: '999px', blurb: 'Big photos of finished work, a before and after slider and a warm serif headline.' },
+      { id: 'painter', name: 'Fresh Coat', trade: 'Painter', base: 'Photo first', font: 'Bricolage Grotesque', file: 'Painter.dc.html', bg: '#FBF7F2', bar: '#1D1B4B', ink: '#1D1B4B', accent: '#D2462F', soft: '#F2D8C9', photo: '#9FB8D8', photoW: '42%', btnRadius: '14px', blurb: 'Colour blocks and swatch chips. Friendly and modern for homeowners choosing a look.' },
+      { id: 'landscaper', name: 'Greenway', trade: 'Landscaper', base: 'Local services', font: 'Outfit', file: 'Landscaper.dc.html', bg: '#F4F1E8', bar: '#1E4D2B', ink: '#1E4D2B', accent: '#1E4D2B', soft: '#DCE5D2', photo: '#A9C29A', photoW: '40%', btnRadius: '999px', blurb: 'Leads with the suburbs you cover and seasonal services. Good for local search.' },
+      { id: 'roofer', name: 'Summit', trade: 'Roofer', base: 'Local services', font: 'Barlow Condensed + Barlow', file: 'Roofer.dc.html', bg: '#FFFFFF', bar: '#C2410C', ink: '#18222F', accent: '#C2410C', soft: '#E6E9ED', photo: '#9AA6B4', photoW: '36%', btnRadius: '4px', blurb: 'Trust first: guarantee stamp, checked licences and insurance right under the headline.' },
+      {"id": "hvac", "name": "Cool Air", "trade": "Air conditioning", "base": "Clean", "font": "Plus Jakarta Sans", "file": "HvacHome.dc.html", "bg": "#F7FBFC", "bar": "#0F2A33", "ink": "#0F2A33", "accent": "#0E7C86", "soft": "#E6F3F5", "photo": "#CFE7EA", "photoW": "38%", "btnRadius": "999px", "blurb": "Fresh and airy with a same-day breakdown strip. Booking and live ETA up front."},
+      {"id": "tiler", "name": "Grout & Co.", "trade": "Tiler", "base": "Photo first", "font": "DM Serif Display + Inter", "file": "TilerHome.dc.html", "bg": "#FAFAF7", "bar": "#111111", "ink": "#111111", "accent": "#A8432A", "soft": "#F0EEE8", "photo": "#CFC9BE", "photoW": "52%", "btnRadius": "0px", "blurb": "Editorial monochrome with square corners. Project case studies and before and after lead."},
+      {"id": "concreter", "name": "Slab Co.", "trade": "Concreter", "base": "Clean", "font": "Archivo", "file": "ConcreterHome.dc.html", "bg": "#E9E8E4", "bar": "#121212", "ink": "#121212", "accent": "#C6F432", "soft": "#DAD8D2", "photo": "#B9B6AE", "photoW": "34%", "btnRadius": "0px", "blurb": "Brutalist concrete grey with high-vis lime. Big type, project specs and progress payments."},
+      {"id": "locksmith", "name": "Keyline", "trade": "Locksmith", "base": "Local services", "font": "IBM Plex Sans", "file": "LocksmithHome.dc.html", "bg": "#FFFFFF", "bar": "#0B6E66", "ink": "#0E1A2B", "accent": "#0B6E66", "soft": "#EEF2F7", "photo": "#C9D3DF", "photoW": "36%", "btnRadius": "10px", "blurb": "Night-shift navy with a 24/7 stamp, fixed callout fee and live ETA. Built for urgent jobs."},
+      {"id": "cleaner", "name": "Spruce", "trade": "Cleaner", "base": "Clean", "font": "Nunito", "file": "CleanerHome.dc.html", "bg": "#FBF8FF", "bar": "#6D3FC0", "ink": "#2A1F3D", "accent": "#6D3FC0", "soft": "#F1EAFB", "photo": "#E4D8F6", "photoW": "40%", "btnRadius": "999px", "blurb": "Soft lilac, rounded and friendly. Suburb checker, bond-back guarantee and offers."},
+      {"id": "bricklayer", "name": "Heritage Brick", "trade": "Bricklayer", "base": "Local services", "font": "Zilla Slab + Source Sans 3", "file": "BricklayerHome.dc.html", "bg": "#F7F1E8", "bar": "#2B1A14", "ink": "#2B1A14", "accent": "#9E2A1F", "soft": "#EFE4D3", "photo": "#C9A58E", "photoW": "44%", "btnRadius": "2px", "blurb": "Sign-written slab serif and brick red. Heritage projects, staged payments and lime-mortar know-how."}
+    ];
+    const f = this.state.filter;
+    const labels = ['All', 'Clean', 'Photo first', 'Local services'];
+    const filters = labels.map((l) => ({
+      label: l,
+      pick: () => this.setState({ filter: l }),
+      style: 'height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; ' + (l === f ? 'background: #1A1A1A; color: #FFFFFF; border: 1px solid #1A1A1A' : 'background: #FFFFFF; color: #1A1A1A; border: 1px solid #D4D1CB')
+    }));
+    return { filters, shown: f === 'All' ? T : T.filter((t) => t.base === f) };
+  }
+}
+</script>
+</body>
+</html>

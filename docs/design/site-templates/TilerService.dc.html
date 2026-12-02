@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grout &amp; Co. pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FAFAF7}</style>
+</helmet>
+<div style="background: #FAFAF7">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Cracked or drummy tiles? Repairs booked within the week." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" business="Grout &amp; Co." word-size="{{ 26 }}" divider="{{ false }}" cta="Get a quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Bathrooms · Adelaide" title="A bathroom that" accent="stays watertight." lede="Certified waterproofing, careful set-out and grout lines that line up wall to floor." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." serif-names="{{ true }}" items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="mosaic" tone="base" heading="Recent bathroom tiling" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,620px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about bathroom tiling. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" photos="{{ true }}" heading="Get a price for bathroom tiling" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Grout &amp; Co. Tiling · ABN 00 000 000 000 · Building work contractor licence BLD 000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#A8432A", "options": ["#A8432A", "#111111", "#2F5D50", "#3B4A7A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4600}}'>
+var DATA = {
+ "suburbs": [
+  "Kent Town",
+  "Kensington",
+  "St Peters",
+  "Stepney",
+  "Maylands",
+  "Beulah Park",
+  "Marryatville",
+  "Heathpool"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Bathroom tiling"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $9,800",
+   "small": "Up to 8 m², walls and floor"
+  },
+  {
+   "big": "7–10 days",
+   "small": "Including waterproofing cure"
+  },
+  {
+   "big": "7 years",
+   "small": "Workmanship warranty"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Full bathroom retile",
+   "note": "Strip, waterproof, tile",
+   "kind": "From",
+   "price": "$9,800"
+  },
+  {
+   "name": "Shower recess only",
+   "note": "Including new membrane",
+   "kind": "From",
+   "price": "$3,600"
+  },
+  {
+   "name": "Floor only",
+   "note": "Up to 8 m²",
+   "kind": "From",
+   "price": "$1,900"
+  },
+  {
+   "name": "Niche or feature wall",
+   "note": "Mitred edges",
+   "kind": "From",
+   "price": "$650"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Day 0",
+   "title": "Measure and set-out",
+   "text": "We draw the tile layout before quoting."
+  },
+  {
+   "label": "Day 1–2",
+   "title": "Strip and prep",
+   "text": "Old tiles out, walls and floor levelled."
+  },
+  {
+   "label": "Day 3",
+   "title": "Waterproof",
+   "text": "Certified membrane, then a curing day."
+  },
+  {
+   "label": "Day 5–9",
+   "title": "Tile and grout",
+   "text": "Walls, floor, niche, silicone and seal."
+  }
+ ],
+ "work": [
+  {
+   "title": "Ensuite",
+   "where": "Norwood",
+   "tone": "#D9D4CA"
+  },
+  {
+   "title": "Family bathroom",
+   "where": "Unley",
+   "tone": "#C9BFB0"
+  },
+  {
+   "title": "Powder room",
+   "where": "Prospect",
+   "tone": "#B8AE9E"
+  },
+  {
+   "title": "Laundry",
+   "where": "Glenelg",
+   "tone": "#E3DED5"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Every grout line lines up. Our builder friends were impressed.",
+   "who": "Sophie L.",
+   "job": "Bathroom"
+  },
+  {
+   "text": "Waterproofing certificate in our inbox the same day.",
+   "who": "Daniel W.",
+   "job": "Bathroom"
+  },
+  {
+   "text": "Finished on the day they said.",
+   "who": "Meg A.",
+   "job": "Ensuite"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do you do the waterproofing?",
+   "a": "Yes, with a certified membrane and a certificate for every wet area."
+  },
+  {
+   "q": "Can you tile over old tiles?",
+   "a": "Sometimes on floors, never in showers. We check the bond first."
+  },
+  {
+   "q": "Who supplies the tiles?",
+   "a": "You can, or we order through our suppliers at trade price."
+  },
+  {
+   "q": "How long until I can shower?",
+   "a": "Usually 24 hours after grouting and silicone."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Floor tiling",
+     "href": "/services/floors"
+    },
+    {
+     "label": "Feature walls",
+     "href": "/services/feature-walls"
+    },
+    {
+     "label": "Waterproofing",
+     "href": "/services/waterproofing"
+    },
+    {
+     "label": "Regrout and repairs",
+     "href": "/services/repairs"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Kent Town",
+     "href": "/areas/kent-town"
+    },
+    {
+     "label": "Kensington",
+     "href": "/areas/kensington"
+    },
+    {
+     "label": "St Peters",
+     "href": "/areas/st-peters"
+    },
+    {
+     "label": "Stepney",
+     "href": "/areas/stepney"
+    },
+    {
+     "label": "Maylands",
+     "href": "/areas/maylands"
+    },
+    {
+     "label": "Beulah Park",
+     "href": "/areas/beulah-park"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bathrooms"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/norwood"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#A8432A';
+    var theme = {"bg": "#FAFAF7", "surface": "#F0EEE8", "card": "#FFFFFF", "ink": "#111111", "muted": "#55534E", "line": "#E2DFD8", "onBrand": "#FFFFFF", "dark": "#111111", "onDark": "#FAFAF7", "mutedDark": "#B8B5AE", "lineDark": "#2A2A2A", "cardDark": "#1C1C1C", "font": "Inter, system-ui, sans-serif", "display": "'DM Serif Display', Georgia, serif", "dWeight": "400", "dTrack": "-0.01em", "cardR": "0px", "chipR": "0px", "maxW": "1240px", "cardStyle": "paper", "density": 1.3, "headScale": 1.2, "align": "center", brand: brand,  radius: shape === 'Square' ? '0px' : shape === 'Pill' ? '999px' : '6px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

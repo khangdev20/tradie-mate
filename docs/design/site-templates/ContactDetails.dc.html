@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="contact" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(56px * var(--d, 1)) 32px calc(72px * var(--d, 1)); box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+
+<div style="{{c.cardCss}} padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="{{h3}}">Call or text</h2>
+<a href="tel:{{phone}}" style="font-family: {{t.display}}; font-size: 30px; font-weight: 700; color: {{c.ink}}; text-decoration: none">{{phone}}</a>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="tel:{{phone}}" style="{{b1}}">Call now</a>
+<a href="sms:{{phone}}" style="{{b2}}">Send a text</a>
+</div>
+<a href="mailto:{{email}}" style="font-size: 16px; color: {{c.ink}}">{{email}}</a>
+<span style="font-size: 14px; color: {{c.muted}}">{{replyLine}}</span>
+</div>
+
+<div style="{{c.cardCss}} padding: 28px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="{{h3}}">Opening hours</h2>
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid {{c.line}}; font-size: 16px"><span>{{h.days}}</span><span style="font-weight: 600">{{h.time}}</span></div>
+</sc-for>
+<sc-if value="{{hasEmergency}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 15px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{t.brand}}"></span>{{emergency}}</span></sc-if>
+</div>
+
+<div style="{{c.cardCss}} overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 200px; background: {{mapBg}}; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 2px dashed {{t.brand}}"></div>
+<div style="position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: {{t.brand}}"></div>
+<span style="position: absolute; left: 14px; bottom: 10px; font-size: 13px; color: {{c.muted}}">Service area map</span>
+</div>
+<div style="padding: 22px 28px; display: flex; flex-direction: column; gap: 6px; font-size: 15px">
+<span style="font-weight: 600">{{area}}</span>
+<span style="color: {{c.muted}}">{{legal}}</span>
+</div>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"hours":{"editor":null},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"base"},"phone":{"editor":"text","default":"0400 000 000"},"email":{"editor":"text","default":"hello@example.com.au"},"$preview":{"width":1440,"height":460}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var tone = p.tone || 'base';
+    var c = tones(t, tone);
+    var b = btn(t, c, tone, 'primary').replace('height:54px', 'height:48px');
+    return {
+      t: t, c: c,
+      h3: 'margin:0;font-size:18px;font-weight:600',
+      b1: b, b2: btn(t, c, tone, 'outline').replace('height:54px', 'height:48px'),
+      phone: p.phone || '0400 000 000', email: p.email || 'hello@example.com.au',
+      replyLine: p.replyLine || 'We reply within 2 hours in business hours.',
+      hours: p.hours || [{ days: 'Mon–Fri', time: '7am–5pm' }, { days: 'Saturday', time: '8am–12pm' }, { days: 'Sunday', time: 'Closed' }],
+      emergency: p.emergency || '', hasEmergency: !!p.emergency,
+      mapBg: p.mapBg || t.surface,
+      area: p.area || 'Brisbane northside, 25 km radius',
+      legal: p.legal || 'ABN 00 000 000 000'
+    };
+  }
+}
+</script>
+</body>
+</html>

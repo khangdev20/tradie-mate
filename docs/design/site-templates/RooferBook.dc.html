@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Summit pack — Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Storm damage or a leak right now? Tarp-up crews on call after hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" tone="dark" mark="house" mark-colour="{{brandOnDark}}" business="Summit Roofing" word-size="{{ 26 }}" cta="Free roof check" cta-href="#quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Book online" accent=" " lede="Pick a service and an arrival window. Urgent? Call 0400 000 000 instead." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" accent-colour="#FB923C" hint-size="100%,300px"></dc-import>
+<dc-import name="Booking" theme="{{theme}}" tone="surface" heading="Choose a time" services="{{services}}" variant="stacked" hint-size="100%,760px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="methods" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Booking questions" intro="Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Call instead" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Summit Roofing · ABN 00 000 000 000 · NSW contractor licence 000000C" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C2410C", "options": ["#C2410C", "#1D4ED8", "#15803D", "#B91C1C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 2600}}'>
+var DATA = {
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Book online"
+  }
+ ],
+ "services": [
+  {
+   "name": "Free roof check",
+   "duration": "45 min",
+   "price": "Free"
+  },
+  {
+   "name": "Leak find and fix",
+   "duration": "2 hrs",
+   "price": "From $350"
+  },
+  {
+   "name": "Gutter clean",
+   "duration": "2 hrs",
+   "price": "$260"
+  },
+  {
+   "name": "Storm tarp-up",
+   "duration": "1 hr",
+   "price": "$480"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I pay when I book?",
+   "a": "No. You get a fixed price on site before any work starts."
+  },
+  {
+   "q": "What if I need to change the time?",
+   "a": "Reply to the confirmation text or use the link in it, any time up to 2 hours before."
+  },
+  {
+   "q": "Will I know when you’re coming?",
+   "a": "Yes. On the day you get a text with a live map, the van plate and who’s coming."
+  },
+  {
+   "q": "Is it urgent?",
+   "a": "Call us instead. Online bookings are for the next available window."
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/restoration"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/castle-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#C2410C';
+    var theme = {"bg": "#FFFFFF", "surface": "#F2F4F6", "card": "#FFFFFF", "ink": "#18222F", "muted": "#445161", "line": "#E6E9ED", "onBrand": "#FFFFFF", "dark": "#18222F", "onDark": "#FFFFFF", "mutedDark": "#C5CED8", "lineDark": "#2C3A4C", "cardDark": "#263345", "okDark": "#9BD26A", "font": "Barlow, system-ui, sans-serif", "display": "'Barlow Condensed', Barlow, sans-serif", "dWeight": "700", "dCase": "uppercase", "dTrack": "0", "cardR": "12px", "chipR": "6px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.85, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand === '#C2410C' ? '#FB923C' : '#FFFFFF',
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

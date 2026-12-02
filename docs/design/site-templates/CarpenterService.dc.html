@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grain pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F6F0E6}</style>
+</helmet>
+<div style="background: #F6F0E6">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm damage to decks or doors? Weekend callouts." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="none" business="Grain &amp; Joint" word-size="{{ 28 }}" divider="{{ false }}" cta="Start a project" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Decks · Sunshine Coast" title="Hardwood decks," accent="built for the coast." lede="Spotted gum and blackbutt decks on steel or timber frames, with hidden fixings and an itemised quote." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." serif-names="{{ true }}" items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="mosaic" tone="base" heading="Recent hardwood decks" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,620px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about hardwood decks. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" photos="{{ true }}" heading="Get a price for hardwood decks" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Grain &amp; Joint Carpentry · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#9A4F24", "options": ["#9A4F24", "#3B2A1E", "#4F6B3A", "#7A3B4E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4500}}'>
+var DATA = {
+ "suburbs": [
+  "Mooloolaba",
+  "Forest Glen",
+  "Kuluin",
+  "Mountain Creek",
+  "Sippy Downs",
+  "Palmwoods",
+  "Kunda Park",
+  "Tanawha"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Hardwood decks"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $420/m²",
+   "small": "Supply, build and oil"
+  },
+  {
+   "big": "2–3 weeks",
+   "small": "Typical build for 30 m²"
+  },
+  {
+   "big": "10 years",
+   "small": "Structural guarantee"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Spotted gum deck",
+   "note": "Per m², hidden fixings",
+   "kind": "From",
+   "price": "$420"
+  },
+  {
+   "name": "Blackbutt deck",
+   "note": "Per m², face screwed",
+   "kind": "From",
+   "price": "$360"
+  },
+  {
+   "name": "Deck stairs and balustrade",
+   "note": "Timber or wire",
+   "kind": "Quote",
+   "price": "On site"
+  },
+  {
+   "name": "Deck repair and re-oil",
+   "note": "Up to 30 m²",
+   "kind": "From",
+   "price": "$950"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Week 0",
+   "title": "Site visit",
+   "text": "We measure, talk timber and check council needs."
+  },
+  {
+   "label": "Week 1",
+   "title": "Itemised quote",
+   "text": "Every board, fixing and hour listed."
+  },
+  {
+   "label": "Week 2–3",
+   "title": "Build",
+   "text": "Frame, boards, stairs. Photos sent each evening."
+  },
+  {
+   "label": "Handover",
+   "title": "Oil and walk-through",
+   "text": "Care guide and guarantee in writing."
+  }
+ ],
+ "work": [
+  {
+   "title": "Spotted gum deck",
+   "where": "Buderim",
+   "tone": "#C9AF91"
+  },
+  {
+   "title": "Wrap-around deck",
+   "where": "Maleny",
+   "tone": "#D8C3A8"
+  },
+  {
+   "title": "Pool deck",
+   "where": "Noosa",
+   "tone": "#A88B6C",
+   "ink": "#FFFFFF"
+  },
+  {
+   "title": "Deck and pergola",
+   "where": "Mooloolaba",
+   "tone": "#BFA180"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Three years on, the deck still looks new.",
+   "who": "Anna and Chris D.",
+   "job": "Deck rebuild"
+  },
+  {
+   "text": "Quote listed every board. Finished a day early.",
+   "who": "Paul S.",
+   "job": "New deck"
+  },
+  {
+   "text": "Ben’s photos every evening meant we never had to chase him.",
+   "who": "Leah M.",
+   "job": "Deck and stairs"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I need council approval?",
+   "a": "Decks under 1 m high and 10 m² often don’t, but it depends on your council. We check for you."
+  },
+  {
+   "q": "Spotted gum or blackbutt?",
+   "a": "Spotted gum is harder and darker. Blackbutt is lighter and a bit cheaper. We bring samples."
+  },
+  {
+   "q": "How often should I oil it?",
+   "a": "Every 12 months on the coast. We offer a re-oil service."
+  },
+  {
+   "q": "Can you build on a slope?",
+   "a": "Yes. We use steel posts where timber won’t last."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Pergolas",
+     "href": "/services/pergolas"
+    },
+    {
+     "label": "Built-in robes",
+     "href": "/services/robes"
+    },
+    {
+     "label": "Internal stairs",
+     "href": "/services/stairs"
+    },
+    {
+     "label": "Doors",
+     "href": "/services/doors"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Mooloolaba",
+     "href": "/areas/mooloolaba"
+    },
+    {
+     "label": "Forest Glen",
+     "href": "/areas/forest-glen"
+    },
+    {
+     "label": "Kuluin",
+     "href": "/areas/kuluin"
+    },
+    {
+     "label": "Mountain Creek",
+     "href": "/areas/mountain-creek"
+    },
+    {
+     "label": "Sippy Downs",
+     "href": "/areas/sippy-downs"
+    },
+    {
+     "label": "Palmwoods",
+     "href": "/areas/palmwoods"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/decks"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/buderim"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#9A4F24';
+    var theme = {"bg": "#F6F0E6", "surface": "#EDE3D4", "card": "#FFFDF9", "ink": "#3B2A1E", "muted": "#6B5442", "line": "#E2D5C4", "onBrand": "#FFFFFF", "dark": "#3B2A1E", "onDark": "#F6F0E6", "mutedDark": "#D9C9B3", "lineDark": "#5A4636", "cardDark": "#4A3628", "font": "Inter, system-ui, sans-serif", "display": "Fraunces, Georgia, serif", "dWeight": "500", "dTrack": "-0.02em", "cardR": "22px", "chipR": "999px", "maxW": "1240px", "cardStyle": "filled", "density": 1.25, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grout &amp; Co. pack — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FAFAF7}</style>
+</helmet>
+<div style="background: #FAFAF7">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Cracked or drummy tiles? Repairs booked within the week." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" business="Grout &amp; Co." word-size="{{ 26 }}" divider="{{ false }}" cta="Get a quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="overlay" title="Bathrooms and floors, tiled with" accent="dead-straight lines." lede="Wet areas, feature walls and large-format floors across Adelaide. Waterproofing certified on every job." primary="Get a quote" secondary="See projects" photo="Hero photo: a finished bathroom" photo-tone="#CFC9BE" title-size="{{ 56 }}" hint-size="100%,620px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="dots" tone="base" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="Projects" theme="{{theme}}" tone="surface" items="{{projects}}" hint-size="100%,760px"></dc-import>
+<dc-import name="BeforeAfter" theme="{{theme}}" tone="base" text="Tired 1970s tiles out, porcelain floor to ceiling in." before-tone="#A9A49A" after-tone="#D9D4CA" handle-colour="#111111" handle-ink="#FFFFFF" hint-size="100%,560px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Services and prices" intro="All prices include GST." items="{{prices}}" serif-names="{{ true }}" hint-size="100%,620px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="feature" rating="4.9" count="126 reviews" items="{{reviews}}" tone="dark" quote="Every grout line lines up. Our builder friends were impressed." quote-by="Sophie L. · Bathroom" docs="{{docs}}" hint-size="100%,460px"></dc-import>
+<dc-import name="About" theme="{{theme}}" tone="base" heading="A small studio that sweats the details" owner="Marco Rossi" role="Owner and tiler" story="Third-generation tiler. I set out every room on paper before a single tile goes down, so the cuts end up where you won’t see them." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="methods" tone="surface" hint-size="100%,440px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" photos="{{ true }}" heading="Request a quote" intro="Tell us what you need and where. We reply fast in business hours." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Grout &amp; Co. Tiling · ABN 00 000 000 000 · Building work contractor licence BLD 000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#A8432A", "options": ["#A8432A", "#111111", "#2F5D50", "#3B4A7A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 5650}}'>
+var DATA = {
+ "suburbs": [
+  "Norwood",
+  "Unley",
+  "Prospect",
+  "Glenelg",
+  "Burnside",
+  "Mitcham",
+  "Walkerville",
+  "Kensington"
+ ],
+ "jobTypes": [],
+ "trust": [
+  "Licensed in SA",
+  "Waterproofing certified",
+  "7-year workmanship warranty",
+  "Itemised quotes"
+ ],
+ "docs": [
+  {
+   "name": "Building work contractor licence",
+   "issuer": "Consumer and Business Services SA",
+   "date": "9 Nov 2026"
+  },
+  {
+   "name": "Waterproofing certificate",
+   "issuer": "Every wet area job",
+   "date": "Per job"
+  },
+  {
+   "name": "Public liability $10M",
+   "issuer": "Insurer on file",
+   "date": "1 Oct 2026"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Bathroom retile",
+   "note": "Up to 8 m², walls and floor",
+   "kind": "From",
+   "price": "$9,800"
+  },
+  {
+   "name": "Floor tiling",
+   "note": "Per m², laying only",
+   "kind": "From",
+   "price": "$85"
+  },
+  {
+   "name": "Feature wall",
+   "note": "Kitchen splashback or niche",
+   "kind": "From",
+   "price": "$1,200"
+  },
+  {
+   "name": "Shower waterproofing",
+   "note": "Certified membrane",
+   "kind": "From",
+   "price": "$950"
+  },
+  {
+   "name": "Regrout and seal",
+   "note": "Per bathroom",
+   "kind": "From",
+   "price": "$480"
+  },
+  {
+   "name": "Cracked tile repair",
+   "note": "Matching where possible",
+   "kind": "Quote",
+   "price": "On site"
+  }
+ ],
+ "projects": [
+  {
+   "title": "Ensuite rebuild",
+   "where": "Norwood",
+   "scope": "Strip-out, waterproofing, 600×1200 porcelain floor to ceiling, niche and linear drain.",
+   "duration": "8 days",
+   "budget": "$16–20k",
+   "done": "Oct 2026",
+   "tone": "#D9D4CA",
+   "photo": "Photo: ensuite"
+  },
+  {
+   "title": "Herringbone kitchen floor",
+   "where": "Unley",
+   "scope": "Levelled slab, 38 m² of herringbone timber-look tile with mitred edges.",
+   "duration": "4 days",
+   "budget": "$7–9k",
+   "done": "Aug 2026",
+   "tone": "#C9BFB0",
+   "photo": "Photo: kitchen floor"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Every grout line lines up. Our builder friends were impressed.",
+   "who": "Sophie L.",
+   "job": "Bathroom"
+  },
+  {
+   "text": "Waterproofing certificate in our inbox the same day.",
+   "who": "Daniel W.",
+   "job": "Bathroom"
+  },
+  {
+   "text": "Finished on the day they said.",
+   "who": "Meg A.",
+   "job": "Ensuite"
+  }
+ ],
+ "aboutStats": [
+  {
+   "big": "22 yrs",
+   "small": "on the tools"
+  },
+  {
+   "big": "900+",
+   "small": "rooms tiled"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "average rating"
+  }
+ ],
+ "crew": [
+  {
+   "name": "Marco",
+   "role": "Owner, tiler"
+  },
+  {
+   "name": "Luca",
+   "role": "Tiler"
+  }
+ ],
+ "memberships": [
+  "Master Builders SA"
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bathrooms"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/norwood"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#A8432A';
+    var theme = {"bg": "#FAFAF7", "surface": "#F0EEE8", "card": "#FFFFFF", "ink": "#111111", "muted": "#55534E", "line": "#E2DFD8", "onBrand": "#FFFFFF", "dark": "#111111", "onDark": "#FAFAF7", "mutedDark": "#B8B5AE", "lineDark": "#2A2A2A", "cardDark": "#1C1C1C", "font": "Inter, system-ui, sans-serif", "display": "'DM Serif Display', Georgia, serif", "dWeight": "400", "dTrack": "-0.01em", "cardR": "0px", "chipR": "0px", "maxW": "1240px", "cardStyle": "paper", "density": 1.3, "headScale": 1.2, "align": "center", brand: brand,  radius: shape === 'Square' ? '0px' : shape === 'Pill' ? '999px' : '6px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

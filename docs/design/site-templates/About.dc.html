@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About the business</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="about" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(80px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 380px; height: 440px; border-radius: {{t.cardR}}; background: {{photoTone}}; position: relative; padding: 18px; box-sizing: border-box">
+<span style="font-size: 13px; color: {{photoInk}}">{{photo}}</span>
+<div style="position: absolute; left: 18px; bottom: 18px; background: {{c.card}}; border: 1px solid {{c.line}}; border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column">
+<span style="font-size: 17px; font-weight: 700">{{owner}}</span><span style="font-size: 14px; color: {{c.muted}}">{{role}}</span>
+</div>
+</div>
+<div style="flex: 1 1 480px; display: flex; flex-direction: column; gap: 20px">
+<h2 style="{{h2}}">{{heading}}</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: {{c.muted}}; white-space: pre-line">{{story}}</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid {{c.line}}; border-bottom: 1px solid {{c.line}}; padding: 16px 0">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: {{t.display}}; font-size: 28px; font-weight: 700">{{s.big}}</span><span style="font-size: 14px; color: {{c.muted}}">{{s.small}}</span></div></sc-for>
+</div>
+<sc-if value="{{hasCrew}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<sc-for list="{{crew}}" as="m" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: {{c.line}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">{{m.initials}}</span><span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{m.name}}</span><span style="font-size: 13px; color: {{c.muted}}">{{m.role}}</span></span></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{hasMembers}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font-size: 14px; color: {{c.muted}}">Member of</span>
+<sc-for list="{{memberships}}" as="x" hint-placeholder-count="2"><span style="height: 32px; padding: 0 12px; border-radius: {{t.chipR}}; border: 1px solid {{c.line}}; font-size: 14px; display: inline-flex; align-items: center">{{x}}</span></sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"stats":{"editor":null},"crew":{"editor":null},"memberships":{"editor":null},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"base"},"heading":{"editor":"text","default":"Local, licensed and on time"},"$preview":{"width":1440,"height":600}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'base');
+    var crew = (p.crew || [{ name: 'Dave', role: 'Owner, licensed plumber' }, { name: 'Ash', role: 'Plumber' }, { name: 'Kim', role: 'Bookings' }]).map(function (m) {
+      return Object.assign({}, m, { initials: m.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2) });
+    });
+    var mem = p.memberships || [];
+    return {
+      t: t, c: c, h2: hs(t, p.headingSize || 40),
+      heading: p.heading || 'Local, licensed and on time',
+      story: p.story || 'Started on the tools in 2010 and went out on my own in 2016. We’re a small crew, we answer our own phone, and we turn up when we say.',
+      owner: p.owner || 'Dave Morgan', role: p.role || 'Owner and licensed plumber',
+      photo: p.photo || 'Photo: owner with the van', photoTone: p.photoTone || t.surface, photoInk: p.photoInk || c.muted,
+      stats: p.stats || [{ big: '14 yrs', small: 'in the trade' }, { big: '2,100+', small: 'jobs done' }, { big: '4.9 ★', small: 'average rating' }],
+      crew: crew, hasCrew: crew.length > 0,
+      memberships: mem, hasMembers: mem.length > 0
+    };
+  }
+}
+</script>
+</body>
+</html>

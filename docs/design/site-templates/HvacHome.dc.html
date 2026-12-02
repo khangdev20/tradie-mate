@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cool Air pack — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7FBFC}</style>
+</helmet>
+<div style="background: #F7FBFC">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Aircon died in the heat? Same-day callouts across Townsville" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5l3 2 3-2M9 19.5l3-2 3 2" business="Cool Air" word-size="{{ 22 }}" cta="Book a service" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="split" eyebrow="Aircon installs, repairs and servicing · Townsville" title="Cool again" accent="by tonight." lede="Split systems and ducted air, supplied and installed with a fixed price. Most breakdowns fixed on the first visit." primary="Book a service" secondary="Call now" photo="Photo: you installing a split system" photo-tone="#CFE7EA" card-label="Next available" card-value="Today, from 1:00 pm" title-size="{{ 64 }}" hint-size="100%,620px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="surface" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="grid" heading="Services and prices" intro="All prices include GST." items="{{prices}}" note="All prices include GST." hint-size="100%,620px"></dc-import>
+<dc-import name="Offer" theme="{{theme}}" big="10% off" title="Pensioner and seniors card holders" terms="Servicing and repairs. Show your card on the day." cta="Book with the discount" hint-size="100%,150px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="line" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" heading="Recent work" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Licences" theme="{{theme}}" variant="cards" items="{{docs}}" hint-size="100%,340px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" rating="4.9" count="126 reviews" items="{{reviews}}" hint-size="100%,460px"></dc-import>
+<dc-import name="About" theme="{{theme}}" tone="base" heading="Townsville born, cooling Townsville since 2012" owner="Jess Nguyen" role="Owner and ARC-licensed technician" story="I started as an apprentice in the dry season of 2008. Today we’re a crew of four, and we still answer the phone ourselves." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Jess Nguyen" plate="CAT 314" jobs="3,400 systems serviced" eta="9 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Request a quote" intro="Tell us what you need and where. We reply fast in business hours." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Cool Air Townsville · ABN 00 000 000 000 · ARC licence L000000 · QBCC 0000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0E7C86", "options": ["#0E7C86", "#0F2A33", "#2563EB", "#C2410C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 5650}}'>
+var DATA = {
+ "suburbs": [
+  "Kirwan",
+  "Annandale",
+  "Douglas",
+  "Aitkenvale",
+  "Mundingburra",
+  "Thuringowa Central",
+  "Condon",
+  "Bushland Beach",
+  "Idalia",
+  "Garbutt"
+ ],
+ "jobTypes": [],
+ "trust": [
+  "ARC licensed",
+  "Insured",
+  "Fixed prices",
+  "Same-day breakdowns"
+ ],
+ "docs": [
+  {
+   "name": "ARC refrigerant handling licence",
+   "issuer": "Australian Refrigeration Council",
+   "date": "11 Nov 2026"
+  },
+  {
+   "name": "QBCC licence",
+   "issuer": "Queensland",
+   "date": "11 Nov 2026"
+  },
+  {
+   "name": "Public liability $10M",
+   "issuer": "Insurer on file",
+   "date": "2 Oct 2026"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Split system service",
+   "kind": "Fixed",
+   "price": "$149"
+  },
+  {
+   "name": "Split system, supply and install",
+   "kind": "From",
+   "price": "$1,690"
+  },
+  {
+   "name": "Ducted system service",
+   "kind": "Fixed",
+   "price": "$289"
+  },
+  {
+   "name": "Breakdown call-out and diagnosis",
+   "kind": "Fixed",
+   "price": "$129"
+  },
+  {
+   "name": "Gas re-charge",
+   "kind": "From",
+   "price": "$220"
+  },
+  {
+   "name": "Ducted system install",
+   "kind": "Quote",
+   "price": "On site"
+  }
+ ],
+ "steps": [
+  {
+   "label": "01",
+   "title": "Book a window",
+   "text": "Pick a 2-hour slot online or call us."
+  },
+  {
+   "label": "02",
+   "title": "Live ETA",
+   "text": "A text link shows us on the way."
+  },
+  {
+   "label": "03",
+   "title": "Fixed price first",
+   "text": "We diagnose, then quote before fixing."
+  },
+  {
+   "label": "04",
+   "title": "Cool air",
+   "text": "Tested and running before we leave."
+  }
+ ],
+ "work": [
+  {
+   "title": "7 kW split in master bedroom",
+   "where": "Kirwan",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Ducted system service",
+   "where": "Annandale",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Inverter upgrade",
+   "where": "Douglas",
+   "tone": "#24434C"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Aircon died on a 36 degree day. Fixed by 5pm, and the price was what he quoted.",
+   "who": "Tara B.",
+   "job": "Breakdown"
+  },
+  {
+   "text": "Neat install, no mess, and he showed us how to clean the filters.",
+   "who": "Liam S.",
+   "job": "Split install"
+  },
+  {
+   "text": "Booked online, got a text when he was 10 minutes away. Easy.",
+   "who": "Nicole R.",
+   "job": "Service"
+  }
+ ],
+ "aboutStats": [
+  {
+   "big": "14 yrs",
+   "small": "in the trade"
+  },
+  {
+   "big": "3,400+",
+   "small": "systems serviced"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "average rating"
+  }
+ ],
+ "crew": [
+  {
+   "name": "Jess",
+   "role": "Owner, technician"
+  },
+  {
+   "name": "Marco",
+   "role": "Installer"
+  },
+  {
+   "name": "Priya",
+   "role": "Bookings"
+  }
+ ],
+ "memberships": [
+  "AIRAH member"
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/split-system-install"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/kirwan"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#0E7C86';
+    var theme = {"bg": "#F7FBFC", "surface": "#E6F3F5", "card": "#FFFFFF", "ink": "#0F2A33", "muted": "#47626B", "line": "#DCE9EC", "onBrand": "#FFFFFF", "dark": "#0F2A33", "onDark": "#F7FBFC", "mutedDark": "#A9C6CC", "lineDark": "#24434C", "cardDark": "#1A3842", "okDark": "#7FE0B0", "font": "'Plus Jakarta Sans', system-ui, sans-serif", "display": "'Plus Jakarta Sans', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.03em", "cardR": "20px", "maxW": "1240px", "cardStyle": "outline", "density": 1.1, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '6px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

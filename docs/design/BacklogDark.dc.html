@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money owed (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#F2F1EC;background:#121211;font-feature-settings:"tnum"}
+a,button{font-family:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.cscroll::-webkit-scrollbar{width:0;height:0}
+.h{font-size:14px;color:#A3A19A;margin:20px 0 2px;display:flex;justify-content:space-between}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid #2E2E2B}
+.r:last-child{border-bottom:0}
+.n{font-size:16px;font-weight:500}.m{font-size:14px;color:#A3A19A;margin-top:1px}
+.a{font-size:16px;font-weight:600;letter-spacing:-0.2px}
+.late{color:#E0A24A}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#121211;overflow:hidden">
+  <div style="flex:none;display:flex;align-items:center;justify-content:space-between;height:100px;padding:44px 12px 0;box-sizing:border-box;border-bottom:1px solid #2E2E2B;background:#121211">
+    <a href="InvoicesDark.dc.html" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F2F1EC;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="font-size:17px;font-weight:600;letter-spacing:-0.2px">Money owed</div>
+    <a href="SnapDocketDark.dc.html" aria-label="Add from paper" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F2F1EC;text-decoration:none"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.5h6.6l1 1.5h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg></a>
+  </div>
+
+  <div class="cscroll" style="flex:1;overflow-y:auto;padding:20px 24px 0">
+    <div style="background:#1C1C1A;border-radius:16px;padding:20px 24px">
+      <div style="font-size:14px;color:#A3A19A">You're owed</div>
+      <div style="font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:46px;margin-top:4px">$4,280</div>
+      <div style="font-size:15px;color:#A3A19A;margin-top:8px;line-height:22px">3 invoices and 4 quotes waiting</div>
+    </div>
+
+    <div class="h"><span>Unpaid invoices</span><span>$3,150</span></div>
+    <div style="border-top:1px solid #2E2E2B">
+      <div class="r"><div><div class="n">Sarah K.</div><div class="m late">12 days overdue · Blocked drain</div></div><div class="a">$1,420</div></div>
+      <div class="r"><div><div class="n">Mark T.</div><div class="m late">5 days overdue · Hot water swap</div></div><div class="a">$980</div></div>
+      <div class="r"><div><div class="n">Ella R.</div><div class="m">Due Friday · Tap leak</div></div><div class="a">$750</div></div>
+    </div>
+
+    <div class="h"><span>Quotes with no reply</span><span>$1,130</span></div>
+    <div style="border-top:1px solid #2E2E2B">
+      <div class="r"><div><div class="n">J. Nguyen</div><div class="m">Sent 18 days ago · Deck lights</div></div><div class="a">$640</div></div>
+      <div class="r"><div><div class="n">P. Singh</div><div class="m">Sent 9 days ago · Ceiling fan</div></div><div class="a">$190</div></div>
+      <div class="r"><div class="n" style="color:#A3A19A;font-weight:400">2 more</div><div style="display:flex;align-items:center;gap:8px"><span class="a" style="color:#A3A19A;font-weight:500">$300</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:#A3A19A"><path d="M9 6l6 6-6 6"/></svg></div></div>
+    </div>
+
+    <div style="height:16px"></div>
+  </div>
+
+  <div style="flex:none;padding:12px 24px calc(34px + env(safe-area-inset-bottom));border-top:1px solid #2E2E2B;background:#121211">
+    <a href="#" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:12px;background:#2E6B45;color:#FFFFFF;font-size:16px;font-weight:500;text-decoration:none">Remind 3 customers</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

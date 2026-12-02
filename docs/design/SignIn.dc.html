@@ -79,32 +79,48 @@ body{background:#FAFAF8;color:#1A1A1A}
 .reqs span.on{border-color:#2E6B45;color:#2E6B45;background:#E6F0E9}
 @media (prefers-reduced-motion:reduce){.vial .bub{transition:none}}
 
+
+.hero{position:relative;z-index:2;padding:54px 24px 0;flex:1;min-height:226px;box-sizing:border-box;color:#F4F1E8}
+.sheet{position:relative;z-index:1;flex:none;background:#FAFAF8;border-radius:30px 30px 0 0;padding:24px 24px 18px;display:flex;flex-direction:column}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#EEEDE8}
+.seg button{flex:1;min-height:44px;border-radius:11px;font-size:15px;font-weight:500;color:#6B6962;text-align:center}
+.seg button[aria-checked="true"]{background:#FFFFFF;color:#1A1A1A;box-shadow:0 0 0 1px #E3E0D8}
+.sheet .box{margin-top:14px}
+.sheet .cta{min-height:56px;margin-top:12px}
+.au{display:flex;flex-direction:column;min-height:272px}
+.or{display:flex;align-items:center;gap:12px;margin:16px 0 12px;font-size:13px;color:#6B6962}
+.or i{flex:1;height:1px;background:#E3E0D8}
+.soc{display:flex;gap:10px}
+.soc a{flex:1;min-height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500}
+.fgt{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+
 </style>
 </helmet>
 <div class="scr" style="background:#1F3D2B">
   <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:26px 26px" aria-hidden="true"></div>
-  <div style="position:relative;padding:58px 24px 0;height:388px;box-sizing:border-box;color:#F4F1E8">
+  <div class="hero">
     <div style="display:flex;align-items:center;gap:10px"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true" style="flex:none;stroke:none"><rect width="34" height="34" rx="10" fill="#2E6B45"/><rect x="5" y="12" width="24" height="10" rx="3" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="12.5" y="14.5" width="9" height="5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="17" cy="17" r="1.7" fill="#fff"/><path d="M8.5 12v2.2M25.5 12v2.2M8.5 22v-2.2M25.5 22v-2.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span style="font-size:17px;font-weight:600;letter-spacing:-0.3px">TradieMate</span></div>
-    <h1 style="font-size:46px;font-weight:600;letter-spacing:-1.9px;line-height:46px;margin-top:40px">Quote it. Do it.<br>Get paid.</h1>
-    <p style="font-size:15px;line-height:22px;color:#A9C3B1;margin-top:16px;max-width:150px">Jobs, invoices and payments in your pocket.</p>
-    <div aria-hidden="true" style="position:absolute;right:-22px;top:232px;width:206px;transform:rotate(5deg)"><svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:10px;stroke:none"><polygon points="0.0,0 21.1,10 42.1,0 63.2,10 84.2,0 105.3,10 126.3,0 147.4,10 168.4,0 189.5,10 210.5,0 231.6,10 252.6,0 273.7,10 294.7,0 315.8,10 336.8,0 357.9,10 378.9,0 400.0,10 400,10 0,10" fill="#FFFDF8"/></svg><div style="background:#FFFDF8;padding:12px 14px 10px;color:#1A1A1A">
-      <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:1px;color:#6B6962"><span>INVOICE 1042</span><span>TUE 2 DEC</span></div>
-      <div style="display:flex;align-items:baseline;font-size:12px;margin-top:7px"><span>Hot water repair</span><i style="flex:1;border-bottom:1px dotted #B9B6AC;margin:0 6px;transform:translateY(-3px)"></i><span>$286.00</span></div>
-      <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #C9C6BD;display:flex;justify-content:space-between;align-items:center"><span style="font-size:10px;font-weight:600;letter-spacing:1px;color:#6B6962">TOTAL INCL. GST</span><span style="font-size:15px;font-weight:600">$286.00</span></div>
-    </div><svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:10px;stroke:none"><polygon points="0.0,10 21.1,0 42.1,10 63.2,0 84.2,10 105.3,0 126.3,10 147.4,0 168.4,10 189.5,0 210.5,10 231.6,0 252.6,10 273.7,0 294.7,10 315.8,0 336.8,10 357.9,0 378.9,10 400.0,0 400,0 0,0" fill="#FFFDF8"/></svg>
-    <div style="position:absolute;right:46px;bottom:-26px;transform:rotate(-12deg);border:2px solid #2E6B45;color:#2E6B45;background:rgba(255,253,248,.92);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;letter-spacing:2px">PAID</div>
+    <h1 style="font-size:34px;font-weight:600;letter-spacing:-1.4px;line-height:36px;margin-top:24px">Quote it. Do it.<br>Get paid.</h1>
+    <div aria-hidden="true" style="position:absolute;right:-12px;top:122px;width:134px;transform:rotate(5deg)"><svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:8px;stroke:none"><polygon points="0.0,0 21.1,10 42.1,0 63.2,10 84.2,0 105.3,10 126.3,0 147.4,10 168.4,0 189.5,10 210.5,0 231.6,10 252.6,0 273.7,10 294.7,0 315.8,10 336.8,0 357.9,10 378.9,0 400.0,10 400,10 0,10" fill="#FFFDF8"/></svg><div style="background:#FFFDF8;padding:8px 11px 8px;color:#1A1A1A">
+      <div style="font-size:9px;font-weight:600;letter-spacing:1px;color:#6B6962">INVOICE 1042</div>
+      <div style="display:flex;align-items:baseline;font-size:11px;margin-top:6px"><span>Hot water repair</span><i style="flex:1;border-bottom:1px dotted #B9B6AC;margin:0 4px;transform:translateY(-3px)"></i><span>$286</span></div>
+      <div style="margin-top:7px;padding-top:6px;border-top:1px dashed #C9C6BD;display:flex;justify-content:space-between;align-items:center"><span style="font-size:9px;font-weight:600;letter-spacing:1px;color:#6B6962">TOTAL</span><span style="font-size:13px;font-weight:600">$286.00</span></div>
+    </div><svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:8px;stroke:none"><polygon points="0.0,10 21.1,0 42.1,10 63.2,0 84.2,10 105.3,0 126.3,10 147.4,0 168.4,10 189.5,0 210.5,10 231.6,0 252.6,10 273.7,0 294.7,10 315.8,0 336.8,10 357.9,0 378.9,10 400.0,0 400,0 0,0" fill="#FFFDF8"/></svg>
+    <div style="position:absolute;right:14px;bottom:-14px;transform:rotate(-12deg);border:2px solid #2E6B45;color:#2E6B45;background:rgba(255,253,248,.94);border-radius:8px;padding:2px 9px;font-size:12px;font-weight:700;letter-spacing:2px">PAID</div>
   </div>
   </div>
-  <div style="position:relative;flex:1;background:#FAFAF8;border-radius:30px 30px 0 0;padding:26px 24px 26px;display:flex;flex-direction:column">
-    <div id="au"></div>
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <a href="Main.dc.html" aria-label="Continue with Apple" style="flex:1;min-height:56px;border-radius:18px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500"><img src="assets/logos/apple-logo.png" alt="" width="18" height="18" style="filter:invert(1)">Apple</a>
-      <a href="Main.dc.html" aria-label="Continue with Google" style="flex:1;min-height:56px;border-radius:18px;border:1.5px solid #E3E0D8;background:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500"><img src="assets/logos/google-g.png" alt="" width="18" height="18">Google</a>
+  <div class="sheet">
+    <div class="seg" role="radiogroup" aria-label="Sign in with"><button id="m-phone" role="radio">Mobile</button><button id="m-email" role="radio">Email</button></div>
+    <div id="au" class="au"></div>
+    <div class="or" role="separator"><i></i><span>or continue with</span><i></i></div>
+    <div class="soc">
+      <a href="Main.dc.html" aria-label="Continue with Apple" style="background:#000;color:#fff"><img src="assets/logos/apple-logo.png" alt="" width="18" height="18" style="filter:invert(1)">Apple</a>
+      <a href="Main.dc.html" aria-label="Continue with Google" style="border:1.5px solid #E3E0D8;background:#FFFFFF"><img src="assets/logos/google-g.png" alt="" width="18" height="18">Google</a>
     </div>
-    <div style="flex:1"></div>
-    <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:19px;color:#6B6962;padding:14px 2px 10px;border-top:1px solid #E3E0D8"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none;margin-top:1px;color:#2E6B45"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Customers pay you straight to your bank. TradieMate never takes a cut.</span></div>
+    <div style="height:20px"></div>
+    <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:19px;color:#6B6962;padding:12px 2px 6px;border-top:1px solid #E3E0D8"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none;margin-top:1px;color:#2E6B45"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Customers pay you straight to your bank. TradieMate never takes a cut.</span></div>
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <a class="lk u" href="SignInEmail.dc.html">Use email instead</a>
+      <a class="lk" href="SignUp.dc.html" style="font-size:14px;color:#6B6962">New here?<span style="color:#1A1A1A;margin-left:4px;text-decoration:underline;text-underline-offset:4px">Create account</span></a>
       <span style="font-size:12px;color:#6B6962"><a href="#" style="text-decoration:underline">Terms</a> · <a href="#" style="text-decoration:underline">Privacy</a></span>
     </div>
   </div>
@@ -112,31 +128,54 @@ body{background:#FAFAF8;color:#1A1A1A}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-renderVals() { if (!this._b) { this._b = true; this.v = "412 345 678"; this.e = ""; this.boot("au"); } return {}; }
+renderVals() { if (!this._b) { this._b = true; this.m = "phone"; this.ph = "412 345 678"; this.em = "dave@davesplumbing.com.au"; this.pw = ""; this.show = false; this.e = ""; this.ef = ""; this.tries = 0; this.busy = false; this.boot("au"); } return {}; }
 
 $(id) { return document.getElementById(id); }
 cta(id, label, dis) { return '<button id="' + id + '" class="cta"' + (dis ? ' aria-disabled="true"' : '') + '><span>' + label + '</span><span class="ar"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\" style=\"stroke-width:2\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></span></button>'; }
 err(t) { return t ? '<div class="em" role="alert"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" style=\"flex:none;margin-top:1px\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7.5v5.5M12 16.5v.5\"/></svg><span>' + t + '</span></div>' : ''; }
-score(p, em) { const r = [p.length >= 8, /[\d\W_]/.test(p), p.length > 0 && p.toLowerCase() !== (em || '').toLowerCase() && p.toLowerCase() !== (em || '').split('@')[0].toLowerCase()]; return r; }
-vial(p, em) {
-  const r = this.score(p, em), n = r.filter(Boolean).length, lv = n === 3;
-  const pos = [14, 26, 38, 50][n];
-  const words = ['Too short', 'Getting there', 'Nearly level', 'Level. Good to go.'];
-  return '<div class="vial' + (lv ? ' lv' : '') + '" role="meter" aria-label="Password strength" aria-valuemin="0" aria-valuemax="3" aria-valuenow="' + n + '" aria-valuetext="' + words[n] + '"><i class="mk" style="left:calc(50% - 34px)"></i><i class="mk" style="left:calc(50% + 32px)"></i><i class="bub" style="left:calc(' + pos + '% - 28px)"></i></div>' +
-    '<div class="vl"><span>Strength</span><b>' + words[n] + '</b></div>' +
-    '<div class="reqs">' + [['8+ characters', r[0]], ['A number or symbol', r[1]], ['Not your email', r[2]]].map(x => '<span class="' + (x[1] ? 'on' : '') + '">' + x[0] + '</span>').join('') + '</div>';
-}
 boot(id) { const b = () => { if (!document.getElementById(id)) { setTimeout(b, 30); return; } this.paint(); }; setTimeout(b, 0); }
+fe(f) { return this.ef === f ? this.err(this.e) : ''; }
+bad(f) { return this.ef === f ? ' bad' : ''; }
+fail(f, t) { this.ef = f; this.e = t; this.paint(); this.$(f).focus(); }
 
 paint() {
-  this.$('au').innerHTML = '<div class="box' + (this.e ? ' bad' : '') + '" style="margin-top:0"><label for="ph">Mobile number</label><div class="pre"><b>+61</b><input id="ph" type="tel" inputmode="tel" autocomplete="tel-national" value="' + this.v + '" aria-invalid="' + !!this.e + '"></div></div>' + this.err(this.e) +
-    '<div style="margin-top:12px">' + this.cta('go', 'Text me a code') + '</div>';
-  this.$('ph').addEventListener('input', ev => { this.v = ev.target.value; });
-  this.$('go').addEventListener('click', () => {
-    const d = this.v.replace(/\D/g, '').replace(/^0/, '');
-    if (!/^4\d{8}$/.test(d)) { this.e = 'Enter an Australian mobile, like 0412 345 678.'; this.paint(); this.$('ph').focus(); return; }
-    window.location.href = 'Verify.dc.html';
-  });
+  this.bind();
+  const h = this.$('au'), ph = this.m === 'phone', locked = this.tries >= 5;
+  [['phone', 'm-phone'], ['email', 'm-email']].forEach(x => this.$(x[1]).setAttribute('aria-checked', this.m === x[0]));
+  if (ph) {
+    h.innerHTML = '<div class="box' + this.bad('ph') + '"><label for="ph">Mobile number</label><div class="pre"><b>+61</b><input id="ph" type="tel" inputmode="tel" autocomplete="tel-national" value="' + this.ph + '" aria-invalid="' + (this.ef === 'ph') + '"></div></div>' + this.fe('ph') +
+      '<p style="font-size:13px;line-height:19px;color:#6B6962;margin:10px 4px 0">We\'ll text you a six-digit code. Standard message rates may apply.</p><div style="flex:1"></div>' + this.cta('go', 'Text me a code');
+    this.$('ph').addEventListener('input', ev => { this.ph = ev.target.value; });
+    this.$('go').addEventListener('click', () => {
+      const d = this.ph.replace(/\D/g, '').replace(/^0/, '');
+      if (!/^4\d{8}$/.test(d)) { this.fail('ph', 'Enter an Australian mobile, like 0412 345 678.'); return; }
+      window.location.href = 'Verify.dc.html';
+    });
+  } else {
+    h.innerHTML = (locked ? '<div class="banner e" role="alert" style="margin:14px 0 0"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" style=\"flex:none;margin-top:1px\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7.5v5.5M12 16.5v.5\"/></svg><span><b style="font-weight:600">Too many tries.</b> Wait 15 minutes, or reset your password.</span></div>' : '') +
+      '<div class="box' + this.bad('em') + '"><label for="em">Email</label><input id="em" type="email" inputmode="email" autocomplete="username" value="' + this.em + '" aria-invalid="' + (this.ef === 'em') + '"></div>' + this.fe('em') +
+      '<div class="box' + this.bad('pw') + '" style="margin-top:10px"><label for="pw">Password</label><input id="pw" type="' + (this.show ? 'text' : 'password') + '" autocomplete="current-password" value="' + this.pw + '" style="padding-right:64px"' + (locked ? ' disabled' : '') + ' aria-invalid="' + (this.ef === 'pw') + '"><button id="eye" class="tr" type="button">' + (this.show ? 'Hide' : 'Show') + '</button></div>' + this.fe('pw') +
+      '<div style="margin-top:2px"><a class="fgt" href="ForgotPassword.dc.html">Forgot password?</a></div>' +
+      this.cta('go', this.busy ? 'Signing in…' : 'Sign in', locked);
+    this.$('em').addEventListener('input', ev => { this.em = ev.target.value; });
+    this.$('pw').addEventListener('input', ev => { this.pw = ev.target.value; });
+    this.$('eye').addEventListener('click', () => { this.show = !this.show; this.paint(); this.$('pw').focus(); });
+    this.$('go').addEventListener('click', () => {
+      if (locked || this.busy) return;
+      if (!/^\S+@\S+\.\S+$/.test(this.em.trim())) { this.fail('em', 'Enter an email like name@example.com.'); return; }
+      if (!this.pw) { this.fail('pw', 'Enter your password.'); return; }
+      this.busy = true; this.e = ''; this.ef = ''; this.paint();
+      setTimeout(() => {
+        this.busy = false;
+        if (this.pw === 'password1') { window.location.href = 'Main.dc.html'; return; }
+        this.tries++; this.e = this.tries >= 5 ? '' : 'That password doesn\'t match this email.'; this.ef = this.tries >= 5 ? '' : 'pw'; this.paint();
+      }, 650);
+    });
+  }
+}
+bind() {
+  if (this._k) return; this._k = true;
+  [['m-phone', 'phone'], ['m-email', 'email']].forEach(x => this.$(x[0]).addEventListener('click', () => { if (this.m === x[1]) return; this.m = x[1]; this.e = ''; this.ef = ''; this.paint(); }));
 }
 }
 </script>

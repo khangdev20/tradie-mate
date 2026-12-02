@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slab Co. pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E9E8E4}</style>
+</helmet>
+<div style="background: #E9E8E4">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Booking pours for January now. Lock in your date." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M3 17l9 4 9-4M3 12l9 4 9-4M12 3l9 4-9 4-9-4z" mark-colour="#121212" business="Slab Co." word-size="{{ 26 }}" cta="Get a quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="pour@slabco.com.au" hours="{{hours}}" area="Geelong, Surf Coast and the Bellarine" legal="ABN 00 000 000 000 · Domestic builder (concreting) registration CDB-L 00000" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="band" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,620px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Slab Co. Concreting · ABN 00 000 000 000 · Domestic builder (concreting) registration CDB-L 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C6F432", "options": ["#C6F432", "#FFB000", "#FF5A1F", "#E9E8E4"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1450}}'>
+var DATA = {
+ "suburbs": [
+  "Belmont",
+  "Wandana Heights",
+  "Newtown",
+  "Waurn Ponds",
+  "Ceres",
+  "Grovedale",
+  "Marshall",
+  "Fyansford"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "6:30am–3pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "Quotes by booking"
+  },
+  {
+   "days": "Sunday",
+   "time": "Closed"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/driveways"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/highton"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#C6F432';
+    var theme = {"bg": "#E9E8E4", "surface": "#DAD8D2", "card": "#F4F3F0", "ink": "#121212", "muted": "#44423D", "line": "#BDBAB2", "onBrand": "#121212", "dark": "#121212", "onDark": "#E9E8E4", "mutedDark": "#B2B0A8", "lineDark": "#333333", "cardDark": "#1E1E1E", "star": "#121212", "font": "Archivo, system-ui, sans-serif", "display": "Archivo, system-ui, sans-serif", "dWeight": "800", "dCase": "uppercase", "dTrack": "-0.02em", "cardR": "0px", "chipR": "0px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.8, "headScale": 1.25, "align": "left", brand: brand,  radius: shape === 'Square' ? '0px' : shape === 'Pill' ? '999px' : '4px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

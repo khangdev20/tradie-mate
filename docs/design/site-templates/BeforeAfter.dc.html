@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Before and after</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(80px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="{{h2}}">{{heading}}</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: {{c.muted}}">{{text}}</p>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Drag to compare<input type="range" min="5" max="95" value="{{pos}}" onInput="{{slide}}" style="accent-color: {{t.brand}}; height: 44px"></label>
+</div>
+<div style="flex: 2 1 560px; height: 400px; border-radius: {{t.cardR}}; overflow: hidden; position: relative; background: {{afterTone}}">
+<span style="position: absolute; right: 20px; top: 18px; font-size: 14px; color: #FFFFFF">{{afterLabel}}</span>
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{posPct}}; background: {{beforeTone}}; border-right: 3px solid {{handle}}; box-sizing: border-box">
+<span style="position: absolute; left: 20px; top: 18px; font-size: 14px; color: #1A1A1A; white-space: nowrap">{{beforeLabel}}</span>
+</div>
+<div style="position: absolute; left: {{posPct}}; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -23px; border-radius: 50%; background: {{handle}}; display: flex; align-items: center; justify-content: center" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{handleInk}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>
+</div>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"surface"},"heading":{"editor":"text","default":"Before and after"},"$preview":{"width":1440,"height":560}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pos: 50 }; }
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var tone = p.tone || 'surface';
+    var c = tones(t, tone);
+    return {
+      t: t, c: c,
+      h2: hs(t, p.headingSize || 40),
+      heading: p.heading || 'Before and after',
+      text: p.text || 'Two photos from one job. Drag to compare.',
+      beforeLabel: p.beforeLabel || 'Before', afterLabel: p.afterLabel || 'After',
+      beforeTone: p.beforeTone || '#A9A49A', afterTone: p.afterTone || '#8C7458',
+      handle: p.handleColour || '#FFFFFF', handleInk: p.handleInk || '#1A1A1A',
+      pos: this.state.pos, posPct: this.state.pos + '%',
+      slide: (e) => this.setState({ pos: Number(e.target.value) })
+    };
+  }
+}
+</script>
+</body>
+</html>

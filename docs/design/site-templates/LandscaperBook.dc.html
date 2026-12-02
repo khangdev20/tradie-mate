@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenway pack — Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F1E8}</style>
+</helmet>
+<div style="background: #F4F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm clean-ups and fallen branches, weekends included." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="leaf" business="Greenway Landscapes" word-size="{{ 22 }}" divider="{{ false }}" cta="Book a visit" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Book online" accent=" " lede="Pick a service and an arrival window. Urgent? Call 0400 000 000 instead." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" accent-colour="#A9D18E" hint-size="100%,300px"></dc-import>
+<dc-import name="Booking" theme="{{theme}}" tone="surface" heading="Choose a time" services="{{services}}" variant="split" hint-size="100%,760px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="methods" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Booking questions" intro="Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Call instead" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Greenway Landscapes · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#1E4D2B", "options": ["#1E4D2B", "#5B4A2E", "#2D5A6B", "#6B3E1E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 2400}}'>
+var DATA = {
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Book online"
+  }
+ ],
+ "services": [
+  {
+   "name": "Free garden visit",
+   "duration": "45 min",
+   "price": "Free"
+  },
+  {
+   "name": "Maintenance round",
+   "duration": "2 hrs",
+   "price": "From $95"
+  },
+  {
+   "name": "Hedge trim",
+   "duration": "2 hrs",
+   "price": "$240"
+  },
+  {
+   "name": "Reticulation service",
+   "duration": "1 hr",
+   "price": "$160"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I pay when I book?",
+   "a": "No. You get a fixed price on site before any work starts."
+  },
+  {
+   "q": "What if I need to change the time?",
+   "a": "Reply to the confirmation text or use the link in it, any time up to 2 hours before."
+  },
+  {
+   "q": "Will I know when you’re coming?",
+   "a": "Yes. On the day you get a text with a live map, the van plate and who’s coming."
+  },
+  {
+   "q": "Is it urgent?",
+   "a": "Call us instead. Online bookings are for the next available window."
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/turf"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/joondalup"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#1E4D2B';
+    var theme = {"bg": "#F4F1E8", "surface": "#E8E3D3", "card": "#FFFFFF", "ink": "#18301F", "muted": "#4B5E4F", "line": "#E1DCCB", "onBrand": "#FFFFFF", "dark": "#18301F", "onDark": "#F4F1E8", "mutedDark": "#C9D6C4", "lineDark": "#2C5E3A", "cardDark": "#2C5E3A", "ok": "#2F6B12", "font": "Outfit, system-ui, sans-serif", "display": "Outfit, system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.025em", "cardR": "22px", "maxW": "1240px", "cardStyle": "outline", "density": 1.2, "headScale": 1.0, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

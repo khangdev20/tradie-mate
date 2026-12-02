@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fresh Coat — painter template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF7F2}</style>
+</helmet>
+<div style="background: #FBF7F2">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out this week? End-of-lease repaints, Saturdays too." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="swatch" business="Fresh Coat Painting Co." word-size="{{ 22 }}" divider="{{ false }}" cta="Free colour quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="swatch" title="Your home, in a colour you'll" accent="love living with." lede="Interior and exterior painting in Melbourne's east. Free colour advice, low-VOC paints and a clean site every evening." primary="Book a free quote" secondary="Call 0400 000 000" secondary-kind="solid" photo="Living room, Box Hill" photo-tone="#9FB8D8" swatches="{{swatches}}" band="Licensed · Insured · 5-year workmanship warranty" title-size="{{ 76 }}" hint-size="100%,620px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="tiles" heading="Services and prices" heading-size="{{ 48 }}" intro="Includes GST, paint and prep." items="{{prices}}" hint-size="100%,620px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="pairs" tone="dark" heading="Before and after" heading-size="{{ 48 }}" sub="Colours named on each job" items="{{work}}" hint-size="100%,600px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="Painters who care about colour" owner="Rosa Mancini" role="Owner and painter" story="I trained as an interior designer before picking up a brush. Every quote comes with free colour advice and test patches on your walls." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="score" rating="4.9" count="164 reviews" card-bg="#FFFFFF" card-border="1.5px solid #E5DDF0" docs="{{docs}}" items="{{reviews}}" hint-size="100%,560px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Rosa Mancini" plate="FCP 033" jobs="980 jobs done" eta="10 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F2D8C9" heading="Get a free colour quote" heading-size="{{ 48 }}" intro="We'll visit, bring sample pots and quote room by room." suburbs="{{suburbs}}" job-types="{{jobTypes}}" message-label="Anything we should know?" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Fresh Coat Painting Co. · ABN 00 000 000 000 · VBA registered painter" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C23D27","options":["#C23D27","#1D1B4B","#2F5D50","#7B3FA0"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Rounded","section":"Whole site style"},"emergency":{"editor":"boolean","default":false,"section":"Whole site style"},"$preview":{"width":1440,"height":4550}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var theme = {
+      density: 1.0, headScale: 1.1, cardStyle: 'filled', align: 'left',
+      bg: '#FBF7F2', surface: '#F2D8C9', card: '#FFFFFF', ink: '#1D1B4B', muted: '#4D4A75', line: '#E8E0D6',
+      brand: this.props.brand ?? '#C23D27', onBrand: '#FFFFFF',
+      dark: '#1D1B4B', onDark: '#FBF7F2', mutedDark: '#C9C6E6', lineDark: '#34326A', cardDark: '#2A2860', ok: '#4E8A1E',
+      font: "'Bricolage Grotesque', system-ui, sans-serif", display: "'Bricolage Grotesque', system-ui, sans-serif", dWeight: '700', dTrack: '-0.04em',
+      radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '16px', cardR: '24px', maxW: '1240px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "12 yrs", "small": "painting homes"}, {"big": "980", "small": "homes painted"}, {"big": "4.9 ★", "small": "average rating"}], crew: [{"name": "Rosa", "role": "Owner, colour advice"}, {"name": "Liam", "role": "Painter"}, {"name": "Ari", "role": "Painter"}], memberships: ["Master Painters Australia"],
+      emergency: this.props.emergency ?? false,
+      nav: [{ label: 'Services', href: '#services' }, { label: 'Projects', href: '#work' }, { label: 'Reviews', href: '#reviews' }],
+      swatches: [{ name: 'Soft Clay', sub: 'Warm white', bg: '#F2D8C9', ink: '#1D1B4B' }, { name: 'Deep Fern', sub: 'Feature wall', bg: '#2F5D50', ink: '#FFFFFF' }],
+      prices: [
+        { name: 'Bedroom repaint', note: 'Walls and ceiling, up to 12 m²', kind: 'From', price: '$690', bg: '#F2D8C9' },
+        { name: 'Whole interior', note: '3-bedroom home, two coats', kind: 'From', price: '$7,900', bg: '#DCE6F3' },
+        { name: 'House exterior', note: 'Weatherboard, single storey', kind: 'From', price: '$9,500', bg: '#FCE7BE' },
+        { name: 'Feature wall', note: 'Any colour, same day', kind: 'Fixed', price: '$320', bg: '#D7E6DD' },
+        { name: 'End-of-lease touch-up', note: 'Patch, sand and paint', kind: 'From', price: '$450', bg: '#EADFF2' },
+        { name: 'Heritage and lead paint', note: 'Safe removal, period colours', kind: 'Quote', price: 'On site', bg: '#EFEAE2' }
+      ],
+      work: [
+        { title: 'Weatherboard exterior, Ringwood', where: 'Body: Deep Fern · Trim: Soft Clay', tone: '#5F8C7A' },
+        { title: 'Open-plan living, Box Hill', where: 'Walls: Soft Clay · Ceiling: Bright White', tone: '#F2D8C9' }
+      ],
+      docs: [{ name: 'VBA painter registration', date: '9 Nov 2026' }, { name: 'Public liability $10M', date: '5 Oct 2026' }],
+      reviews: [
+        { text: 'Helped us pick colours we were nervous about. They look amazing.', who: 'Lucy H.', job: 'Whole interior' },
+        { text: 'Floors covered, furniture moved back, not a drop anywhere.', who: 'Dan O.', job: 'Bedroom repaint' },
+        { text: 'Quote was room by room so we knew exactly what we were paying for.', who: 'Kim T.', job: 'Exterior' },
+        { text: 'Got our bond back in full. Quick and tidy.', who: 'Sam V.', job: 'End of lease' }
+      ],
+      suburbs: ['Box Hill', 'Ringwood', 'Doncaster', 'Blackburn', 'Mitcham', 'Camberwell', 'Balwyn', 'Croydon'],
+      jobTypes: ['Interior', 'Exterior', 'Roof', 'Fences and decks']
+    };
+  }
+}
+</script>
+</body>
+</html>

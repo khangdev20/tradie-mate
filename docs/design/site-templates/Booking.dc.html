@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Online booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="book" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(64px * var(--d, 1)) 32px calc(80px * var(--d, 1)); box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 720px; text-align: {{headAlign}}; margin: {{headM}}">
+<h2 style="{{h2}}">{{heading}}</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: {{c.muted}}">{{intro}}</p>
+</div>
+
+<sc-if value="{{picking}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: {{rowAlign}}; flex-direction: {{rowDir}}; max-width: {{rowMax}}; width: 100%; margin: 0 auto">
+<div style="flex: {{mainFlex}}; display: flex; flex-direction: column; gap: 24px">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 15px; font-weight: 600; padding-bottom: 10px">1. What do you need?</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
+<sc-for list="{{services}}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}"><span style="font-size: 16px; font-weight: 600">{{s.name}}</span><span style="font-size: 14px; opacity: 0.8">{{s.duration}} · {{s.price}}</span></button>
+</sc-for>
+</div>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 15px; font-weight: 600; padding-bottom: 10px">2. Pick a day</legend>
+<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.style}}"><span style="font-size: 13px">{{d.dow}}</span><span style="font-size: 20px; font-weight: 700">{{d.num}}</span></button>
+</sc-for>
+</div>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 15px; font-weight: 600; padding-bottom: 10px">3. Arrival window</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+<sc-for list="{{slots}}" as="w" hint-placeholder-count="4">
+<button type="button" onClick="{{w.pick}}" disabled="{{w.full}}" aria-pressed="{{w.on}}" style="{{w.style}}">{{w.label}}</button>
+</sc-for>
+</div>
+</fieldset>
+</div>
+
+<aside aria-label="Booking summary" style="flex: {{asideFlex}}; {{c.cardCss}} padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 600">Your booking</h3>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span style="color: {{c.muted}}">Service</span><span style="font-weight: 600; text-align: right">{{sel.service}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span style="color: {{c.muted}}">When</span><span style="font-weight: 600; text-align: right">{{sel.when}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding-bottom: 12px; border-bottom: 1px solid {{c.line}}"><span style="color: {{c.muted}}">Price</span><span style="font-weight: 600; text-align: right">{{sel.price}}</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Address<input type="text" autocomplete="street-address" style="height: 48px; border: 1px solid {{c.line}}; border-radius: 10px; padding: 0 12px; font: inherit; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Mobile<input type="tel" autocomplete="tel" style="height: 48px; border: 1px solid {{c.line}}; border-radius: 10px; padding: 0 12px; font: inherit; font-weight: 400"></label>
+<button type="button" onClick="{{confirm}}" disabled="{{cantBook}}" style="height: 54px; border: 0; border-radius: {{t.radius}}; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; opacity: {{btnOpacity}}">Request this time</button>
+<span style="font-size: 13px; line-height: 1.5; color: {{c.muted}}">{{note}}</span>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="{{c.cardCss}} padding: 32px; display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+<span style="font-size: 22px; font-weight: 700">Requested: {{sel.service}}, {{sel.when}}</span>
+<span style="font-size: 16px; line-height: 1.55; color: {{c.muted}}">We’ll confirm by text shortly. On the day you’ll get a live tracking link when we’re on the way.</span>
+<button type="button" onClick="{{reset}}" style="align-self: flex-start; height: 46px; padding: 0 20px; border-radius: {{t.radius}}; border: 1.5px solid {{c.ink}}; background: transparent; color: {{c.ink}}; font: inherit; font-weight: 600; cursor: pointer">Change booking</button>
+</div>
+</sc-if>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"services":{"editor":null},"variant":{"editor":"enum","options":["split","stacked"],"default":"split"},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"surface"},"heading":{"editor":"text","default":"Book online"},"$preview":{"width":1440,"height":760}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+var DAYS = [['Mon', '30'], ['Tue', '1'], ['Wed', '2'], ['Thu', '3'], ['Fri', '4'], ['Sat', '5'], ['Mon', '7']];
+var WINDOWS = ['7–9am', '9–11am', '11am–1pm', '1–3pm', '3–5pm'];
+var FULL = { 0: [0, 1], 1: [3], 2: [], 3: [0, 4], 4: [1, 2], 5: [2, 3, 4], 6: [] };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { s: 0, d: 1, w: -1, done: false }; }
+  renderVals() {
+    var p = this.props, st = this.state, self = this;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'surface');
+    var chip = function (on, extra) {
+      return 'min-height:48px;border-radius:14px;font:inherit;cursor:pointer;text-align:left;padding:12px 16px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;' + (extra || '') +
+        (on ? 'background:' + t.brand + ';color:' + t.onBrand + ';border:1.5px solid ' + t.brand : 'background:' + c.card + ';color:' + c.ink + ';border:1.5px solid ' + c.line);
+    };
+    var svc = p.services || [{ name: 'Blocked drain', duration: '1 hr', price: 'From $180' }, { name: 'Hot water', duration: '2–3 hrs', price: 'From $1,450' }, { name: 'Leaking tap', duration: '45 min', price: '$140' }, { name: 'Something else', duration: 'We’ll call', price: 'Quote' }];
+    var full = FULL[st.d] || [];
+    var stacked = (p.variant || 'split') === 'stacked';
+    var dayLabel = DAYS[st.d][0] + ' ' + DAYS[st.d][1];
+    return {
+      t: t, c: c, h2: hs(t, p.headingSize || 40),
+      rowAlign: stacked ? 'stretch' : 'flex-start', rowDir: stacked ? 'column' : 'row', rowMax: stacked ? '760px' : '100%', mainFlex: stacked ? 'none' : '2 1 620px', asideFlex: stacked ? 'none' : '1 1 320px',
+      headAlign: stacked ? 'center' : 'left', headM: stacked ? '0 auto' : '0',
+      heading: p.heading || 'Book online', intro: p.intro || 'Pick a service and a 2-hour arrival window. We confirm by text, and you get a live tracking link on the day.',
+      note: p.note || 'No payment now. You get a fixed price on site before any work starts.',
+      picking: !st.done, done: st.done,
+      services: svc.map(function (s, i) { return Object.assign({}, s, { on: i === st.s, style: chip(i === st.s), pick: function () { self.setState({ s: i }); } }); }),
+      days: DAYS.map(function (d, i) { return { dow: d[0], num: d[1], on: i === st.d, style: chip(i === st.d, 'min-width:72px;align-items:center;text-align:center;'), pick: function () { self.setState({ d: i, w: -1 }); } }; }),
+      slots: WINDOWS.map(function (w, i) {
+        var isFull = full.indexOf(i) > -1;
+        return { label: isFull ? w + ' · full' : w, full: isFull, on: i === st.w, pick: function () { self.setState({ w: i }); },
+          style: chip(i === st.w, 'align-items:center;text-align:center;' + (isFull ? 'opacity:0.45;cursor:not-allowed;text-decoration:line-through;' : '')) };
+      }),
+      sel: { service: svc[st.s].name, when: st.w < 0 ? 'Pick a window' : dayLabel + ', ' + WINDOWS[st.w], price: svc[st.s].price },
+      cantBook: st.w < 0, btnOpacity: st.w < 0 ? '0.5' : '1',
+      confirm: function () { if (st.w > -1) self.setState({ done: true }); },
+      reset: function () { self.setState({ done: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

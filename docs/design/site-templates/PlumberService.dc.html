@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="24/7 emergency plumbing across Brisbane" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="drop" business="Harbour Plumbing" cta="Book a plumber" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Hot water · Brisbane northside" title="Hot water back on," accent="usually the same day." lede="Electric, gas and heat pump systems supplied and installed. Fixed price before we start, old unit taken away." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="line" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" heading="Recent hot water systems" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about hot water systems. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Get a price for hot water systems" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Harbour Plumbing · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0A6FB3", "options": ["#0A6FB3", "#0B2A3C", "#0F766E", "#B4261A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4050}}'>
+var DATA = {
+ "suburbs": [
+  "Chermside West",
+  "Kedron",
+  "Aspley",
+  "Wavell Heights",
+  "Stafford",
+  "Geebung",
+  "Nundah",
+  "Gordon Park"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Hot water systems"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $1,450",
+   "small": "Supply and install"
+  },
+  {
+   "big": "Same day",
+   "small": "Most like-for-like swaps"
+  },
+  {
+   "big": "12 months",
+   "small": "Workmanship guarantee"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Electric storage, 250 L",
+   "note": "Like-for-like swap",
+   "kind": "From",
+   "price": "$1,450"
+  },
+  {
+   "name": "Gas continuous flow",
+   "note": "Includes gas compliance certificate",
+   "kind": "From",
+   "price": "$2,350"
+  },
+  {
+   "name": "Heat pump, 270 L",
+   "note": "Rebates may apply",
+   "kind": "From",
+   "price": "$3,900"
+  },
+  {
+   "name": "Hot water repair",
+   "note": "Valves, elements, thermostats",
+   "kind": "Fixed",
+   "price": "$220"
+  }
+ ],
+ "steps": [
+  {
+   "label": "01",
+   "title": "Tell us your system",
+   "text": "A photo of the label helps us bring the right unit."
+  },
+  {
+   "label": "02",
+   "title": "Fixed price by text",
+   "text": "You approve the price before we drive out."
+  },
+  {
+   "label": "03",
+   "title": "Swap and test",
+   "text": "Usually 2 to 3 hours, including taking the old one away."
+  },
+  {
+   "label": "04",
+   "title": "Pay on the spot",
+   "text": "Tap your card. The invoice and warranty land in your inbox."
+  }
+ ],
+ "work": [
+  {
+   "title": "Heat pump upgrade",
+   "where": "Chermside",
+   "tone": "#1C4057"
+  },
+  {
+   "title": "Gas continuous flow",
+   "where": "Kedron",
+   "tone": "#1C4057"
+  },
+  {
+   "title": "Electric 315 L swap",
+   "where": "Aspley",
+   "tone": "#1C4057"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Hot water died at 7am, new unit in by lunch. Price was exactly what he texted.",
+   "who": "Megan T.",
+   "job": "Hot water"
+  },
+  {
+   "text": "Explained heat pump vs gas properly and didn’t push the dearer one.",
+   "who": "Ravi P.",
+   "job": "Heat pump"
+  },
+  {
+   "text": "Took the old tank away and left the laundry cleaner than before.",
+   "who": "Joan W.",
+   "job": "Hot water"
+  }
+ ],
+ "faq": [
+  {
+   "q": "How long does a hot water swap take?",
+   "a": "Most electric and gas swaps take 2 to 3 hours. Heat pumps can take half a day."
+  },
+  {
+   "q": "Do you charge a call-out fee?",
+   "a": "No call-out fee in our service area. You get a fixed price before we start."
+  },
+  {
+   "q": "Can you take the old unit away?",
+   "a": "Yes. We remove it and recycle the metal."
+  },
+  {
+   "q": "Are rebates available?",
+   "a": "Heat pumps may qualify for state and federal rebates. We tell you what applies when we quote."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Blocked drains",
+     "href": "/services/blocked-drains"
+    },
+    {
+     "label": "Leaking taps and toilets",
+     "href": "/services/leaks"
+    },
+    {
+     "label": "Gas fitting",
+     "href": "/services/gas"
+    },
+    {
+     "label": "Bathroom renovations",
+     "href": "/services/bathrooms"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Chermside West",
+     "href": "/areas/chermside-west"
+    },
+    {
+     "label": "Kedron",
+     "href": "/areas/kedron"
+    },
+    {
+     "label": "Aspley",
+     "href": "/areas/aspley"
+    },
+    {
+     "label": "Wavell Heights",
+     "href": "/areas/wavell-heights"
+    },
+    {
+     "label": "Stafford",
+     "href": "/areas/stafford"
+    },
+    {
+     "label": "Geebung",
+     "href": "/areas/geebung"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/hot-water"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/chermside"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0A6FB3';
+    var theme = {"bg": "#FFFFFF", "surface": "#F3F7FA", "card": "#FFFFFF", "ink": "#0B2A3C", "muted": "#4A5C6B", "line": "#E4EAF0", "onBrand": "#FFFFFF", "dark": "#0B2A3C", "onDark": "#FFFFFF", "mutedDark": "#B9CBD8", "lineDark": "#1C4057", "cardDark": "#1C4057", "okDark": "#5FD38D", "font": "Manrope, system-ui, sans-serif", "display": "Manrope, system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.025em", "cardR": "18px", "maxW": "1200px", "cardStyle": "outline", "density": 1.0, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

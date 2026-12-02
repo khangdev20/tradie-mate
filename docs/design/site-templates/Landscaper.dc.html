@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenway — landscaper template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F1E8}</style>
+</helmet>
+<div style="background: #F4F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm clean-ups and fallen branches, weekends included." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="leaf" business="Greenway Landscapes" word-size="{{ 22 }}" divider="{{ false }}" cta="Book a visit" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="local" eyebrow="Local to Perth's northern suburbs since 2012" title="Gardens and lawns," accent="looked after by locals." lede="Garden makeovers, turf, retaining walls and regular maintenance rounds. Same crew every visit." primary="Book a visit" secondary="" photo="Photo: a garden you finished" photo-tone="#A9C29A" suburbs="{{suburbs}}" stats="{{stats}}" area-line="We cover 14 suburbs within 25 km of Wanneroo." title-size="{{ 66 }}" hint-size="100%,700px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="brand" suburbs="{{suburbs}}" map-label="25 km around Wanneroo" hint-size="100%,500px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="base" anchor="seasons" heading="What to book, season by season" items="{{seasons}}" hint-size="100%,420px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Prices" intro="Includes GST. Green waste removal included." items="{{prices}}" hint-size="100%,560px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" sub="From this season" items="{{work}}" hint-size="100%,520px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="The same crew, every visit" owner="Craig Turner" role="Owner and landscaper" story="Started mowing lawns in Wanneroo in 2012. Now we build whole gardens, and the crew that builds yours is the crew that looks after it." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours say" rating="4.8" count="97 reviews" card-bg="#FFFFFF" card-border="1px solid #E1DCCB" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Guarantee" theme="{{theme}}" tone="surface" big="6 mo" small="{{guaranteeSmall}}" heading="Turf that takes, or we re-lay it" text="If new turf doesn't take with the watering plan we give you, we re-lay it free within 6 months." hint-size="100%,290px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Craig Turner" plate="GWY 900" jobs="1,400 jobs done" eta="14 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" heading="Book a free garden visit" intro="We walk the yard with you and send a written quote within 2 days." suburbs="{{suburbs}}" message-label="What's the yard like now?" button="Request a visit" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Greenway Landscapes · ABN 00 000 000 000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#1E4D2B","options":["#1E4D2B","#5B4A2E","#2D5A6B","#6B3E1E"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Pill","section":"Whole site style"},"emergency":{"editor":"boolean","default":false,"section":"Whole site style"},"$preview":{"width":1440,"height":6000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var theme = {
+      density: 1.2, headScale: 1.0, cardStyle: 'outline', align: 'center',
+      bg: '#F4F1E8', surface: '#E8E3D3', card: '#FFFFFF', ink: '#18301F', muted: '#4B5E4F', line: '#E1DCCB',
+      brand: this.props.brand ?? '#1E4D2B', onBrand: '#FFFFFF',
+      dark: '#18301F', onDark: '#F4F1E8', mutedDark: '#C9D6C4', lineDark: '#2C5E3A', cardDark: '#2C5E3A', ok: '#2F6B12',
+      font: 'Outfit, system-ui, sans-serif', display: 'Outfit, system-ui, sans-serif', dWeight: '600', dTrack: '-0.025em',
+      radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px', cardR: '22px', maxW: '1240px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "14 yrs", "small": "in the north"}, {"big": "1,400", "small": "gardens"}, {"big": "4.8 ★", "small": "average rating"}], crew: [{"name": "Craig", "role": "Owner"}, {"name": "Nate", "role": "Landscaper"}, {"name": "Ella", "role": "Horticulturist"}], memberships: ["Landscape Australia member"],
+      emergency: this.props.emergency ?? false,
+      guaranteeSmall: 'turf\nguarantee',
+      nav: [{ label: 'Areas', href: '#area' }, { label: 'Services', href: '#seasons' }, { label: 'Reviews', href: '#reviews' }],
+      suburbs: ['Wanneroo', 'Joondalup', 'Currambine', 'Kinross', 'Clarkson', 'Butler', 'Ocean Reef', 'Hillarys', 'Kingsley', 'Woodvale', 'Madeley', 'Landsdale', 'Ellenbrook', 'Banksia Grove'],
+      stats: [{ big: '25 km', small: 'from Wanneroo' }, { big: '4.8 ★', small: '97 reviews' }, { big: 'Mon–Sat', small: '7am to 4pm' }],
+      seasons: [
+        { label: 'Sep–Nov', title: 'Spring', text: 'Garden makeovers, new turf and planting while the soil is warm.' },
+        { label: 'Dec–Feb', title: 'Summer', text: 'Reticulation checks, mulching and water-wise plant swaps.' },
+        { label: 'Mar–May', title: 'Autumn', text: 'Hedge shaping, lawn renovation and retaining walls.' },
+        { label: 'Jun–Aug', title: 'Winter', text: 'Pruning, storm clean-ups and planning next season’s build.' }
+      ],
+      prices: [
+        { name: 'Fortnightly maintenance round', kind: 'From', price: '$95' },
+        { name: 'Instant turf, supply and lay per m²', kind: 'From', price: '$38' },
+        { name: 'Garden makeover', kind: 'From', price: '$2,400' },
+        { name: 'Limestone retaining wall per m', kind: 'Quote', price: 'On site' },
+        { name: 'Reticulation service', kind: 'Fixed', price: '$160' },
+        { name: 'Hedge trim, up to 20 m', kind: 'Fixed', price: '$240' }
+      ],
+      work: [
+        { title: 'Native garden', where: 'Joondalup', tone: '#B9CDA8' },
+        { title: 'Limestone retaining wall', where: 'Wanneroo', tone: '#C8BC9F' },
+        { title: 'New turf and edging', where: 'Kingsley', tone: '#A9C29A' }
+      ],
+      reviews: [
+        { text: 'Same two blokes every fortnight. They know the garden better than we do.', who: 'Helen B.', job: 'Kingsley' },
+        { text: 'Front yard went from sand to a native garden in three days.', who: 'Marco F.', job: 'Joondalup' },
+        { text: 'Written quote arrived the next day and the price didn’t change.', who: 'Jo N.', job: 'Clarkson' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

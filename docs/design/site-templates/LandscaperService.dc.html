@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenway pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F1E8}</style>
+</helmet>
+<div style="background: #F4F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm clean-ups and fallen branches, weekends included." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="leaf" business="Greenway Landscapes" word-size="{{ 22 }}" divider="{{ false }}" cta="Book a visit" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Turf · Perth northern suburbs" title="A new lawn" accent="in one day." lede="Old lawn out, soil improved, reticulation checked and fresh turf laid. Watering plan included." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="dark" accent-colour="#A9D18E" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="base" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" heading="Recent instant turf" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about instant turf. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" heading="Get a price for instant turf" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Greenway Landscapes · ABN 00 000 000 000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#1E4D2B", "options": ["#1E4D2B", "#5B4A2E", "#2D5A6B", "#6B3E1E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4300}}'>
+var DATA = {
+ "suburbs": [
+  "Currambine",
+  "Edgewater",
+  "Connolly",
+  "Heathridge",
+  "Ocean Reef",
+  "Kinross",
+  "Beaumaris",
+  "Iluka"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Instant turf"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $38/m²",
+   "small": "Supply, prep and lay"
+  },
+  {
+   "big": "1 day",
+   "small": "Most yards under 100 m²"
+  },
+  {
+   "big": "6 months",
+   "small": "Turf guarantee"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Sir Walter buffalo",
+   "note": "Shade tolerant, per m²",
+   "kind": "From",
+   "price": "$42"
+  },
+  {
+   "name": "Kikuyu",
+   "note": "Hard-wearing, per m²",
+   "kind": "From",
+   "price": "$38"
+  },
+  {
+   "name": "Old lawn removal",
+   "note": "Per m², green waste included",
+   "kind": "From",
+   "price": "$9"
+  },
+  {
+   "name": "Reticulation check",
+   "note": "Before laying",
+   "kind": "Fixed",
+   "price": "$160"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Visit",
+   "title": "Measure and soil test",
+   "text": "We check sun, shade and drainage."
+  },
+  {
+   "label": "Prep",
+   "title": "Strip and improve",
+   "text": "Old lawn out, soil wetter and fertiliser in."
+  },
+  {
+   "label": "Lay",
+   "title": "Turf down",
+   "text": "Rolled, edged and watered in."
+  },
+  {
+   "label": "After",
+   "title": "Watering plan",
+   "text": "A simple 6-week plan sent to your phone."
+  }
+ ],
+ "work": [
+  {
+   "title": "Sir Walter front lawn",
+   "where": "Joondalup",
+   "tone": "#A9C29A"
+  },
+  {
+   "title": "Kikuyu backyard",
+   "where": "Kinross",
+   "tone": "#B9CDA8"
+  },
+  {
+   "title": "Turf and edging",
+   "where": "Kingsley",
+   "tone": "#C8BC9F"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Sand pit to a green lawn in a day. The watering plan actually worked.",
+   "who": "Marco F.",
+   "job": "Turf"
+  },
+  {
+   "text": "They fixed the reticulation before laying, which saved the lawn.",
+   "who": "Helen B.",
+   "job": "Turf"
+  },
+  {
+   "text": "Clear price per square metre, no surprises.",
+   "who": "Jo N.",
+   "job": "Turf"
+  }
+ ],
+ "faq": [
+  {
+   "q": "When is the best time to lay turf in Perth?",
+   "a": "Spring and autumn are ideal. Summer works with careful watering."
+  },
+  {
+   "q": "Which turf suits shade?",
+   "a": "Sir Walter buffalo handles shade best. Kikuyu needs full sun."
+  },
+  {
+   "q": "How soon can we walk on it?",
+   "a": "Light use after 2 weeks, normal use after 4 to 6."
+  },
+  {
+   "q": "What does the guarantee cover?",
+   "a": "If it doesn’t take with our watering plan, we re-lay it free within 6 months."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Garden makeovers",
+     "href": "/services/makeovers"
+    },
+    {
+     "label": "Retaining walls",
+     "href": "/services/retaining"
+    },
+    {
+     "label": "Maintenance rounds",
+     "href": "/services/maintenance"
+    },
+    {
+     "label": "Reticulation",
+     "href": "/services/reticulation"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Currambine",
+     "href": "/areas/currambine"
+    },
+    {
+     "label": "Edgewater",
+     "href": "/areas/edgewater"
+    },
+    {
+     "label": "Connolly",
+     "href": "/areas/connolly"
+    },
+    {
+     "label": "Heathridge",
+     "href": "/areas/heathridge"
+    },
+    {
+     "label": "Ocean Reef",
+     "href": "/areas/ocean-reef"
+    },
+    {
+     "label": "Kinross",
+     "href": "/areas/kinross"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/turf"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/joondalup"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#1E4D2B';
+    var theme = {"bg": "#F4F1E8", "surface": "#E8E3D3", "card": "#FFFFFF", "ink": "#18301F", "muted": "#4B5E4F", "line": "#E1DCCB", "onBrand": "#FFFFFF", "dark": "#18301F", "onDark": "#F4F1E8", "mutedDark": "#C9D6C4", "lineDark": "#2C5E3A", "cardDark": "#2C5E3A", "ok": "#2F6B12", "font": "Outfit, system-ui, sans-serif", "display": "Outfit, system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.025em", "cardR": "22px", "maxW": "1240px", "cardStyle": "outline", "density": 1.2, "headScale": 1.0, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

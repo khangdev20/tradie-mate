@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fresh Coat pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF7F2}</style>
+</helmet>
+<div style="background: #FBF7F2">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out this week? End-of-lease repaints, Saturdays too." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="swatch" business="Fresh Coat Painting Co." word-size="{{ 22 }}" divider="{{ false }}" cta="Free colour quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Exterior painting · Melbourne east" title="A house that looks" accent="freshly built." lede="Weatherboard, render and brick. Proper prep, two coats of exterior-grade paint and free colour advice on site." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="base" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="pairs" tone="dark" heading="Recent exterior house painting" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about exterior house painting. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F2D8C9" job-types="{{jobTypes}}" heading="Get a price for exterior house painting" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Fresh Coat Painting Co. · ABN 00 000 000 000 · VBA registered painter" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C23D27", "options": ["#C23D27", "#1D1B4B", "#2F5D50", "#7B3FA0"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4100}}'>
+var DATA = {
+ "suburbs": [
+  "Box Hill North",
+  "Box Hill South",
+  "Blackburn",
+  "Mont Albert",
+  "Surrey Hills",
+  "Doncaster",
+  "Burwood",
+  "Mitcham"
+ ],
+ "jobTypes": [
+  "Interior",
+  "Exterior",
+  "Roof",
+  "Fences and decks"
+ ],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Exterior house painting"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $9,500",
+   "small": "Single-storey weatherboard"
+  },
+  {
+   "big": "5–8 days",
+   "small": "Typical, weather permitting"
+  },
+  {
+   "big": "5 years",
+   "small": "Workmanship warranty"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Weatherboard, single storey",
+   "note": "Prep, prime, two coats",
+   "kind": "From",
+   "price": "$9,500"
+  },
+  {
+   "name": "Rendered or brick",
+   "note": "Includes crack repair",
+   "kind": "From",
+   "price": "$8,200"
+  },
+  {
+   "name": "Trims, eaves and gutters only",
+   "note": "Refresh without a full repaint",
+   "kind": "From",
+   "price": "$3,400"
+  },
+  {
+   "name": "Heritage colour scheme",
+   "note": "Period-correct palette",
+   "kind": "Quote",
+   "price": "On site"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Day 0",
+   "title": "Colour visit",
+   "text": "We bring sample pots and paint test patches."
+  },
+  {
+   "label": "Day 1–2",
+   "title": "Prep",
+   "text": "Wash, scrape, sand, fill and prime."
+  },
+  {
+   "label": "Day 3–6",
+   "title": "Two coats",
+   "text": "Body, trims and doors, top to bottom."
+  },
+  {
+   "label": "Last day",
+   "title": "Walk-around",
+   "text": "We fix anything you spot before we pack up."
+  }
+ ],
+ "work": [
+  {
+   "title": "Weatherboard, Ringwood",
+   "where": "Body: Deep Fern · Trim: Soft Clay",
+   "tone": "#5F8C7A"
+  },
+  {
+   "title": "Rendered house, Doncaster",
+   "where": "Body: Warm Stone · Trim: Charcoal",
+   "tone": "#CFC3B3"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Helped us pick colours we were nervous about. The house looks amazing.",
+   "who": "Lucy H.",
+   "job": "Exterior"
+  },
+  {
+   "text": "The prep was the best I’ve seen. Paint still perfect two winters later.",
+   "who": "Gary N.",
+   "job": "Exterior"
+  },
+  {
+   "text": "Quote broken down by wall, so we knew exactly what we were paying for.",
+   "who": "Kim T.",
+   "job": "Exterior"
+  }
+ ],
+ "faq": [
+  {
+   "q": "What if it rains?",
+   "a": "We watch the forecast and move days. You’re never charged for weather delays."
+  },
+  {
+   "q": "Do I need to be home?",
+   "a": "Only for the first morning and the final walk-around."
+  },
+  {
+   "q": "Which paint do you use?",
+   "a": "Premium exterior acrylics with UV protection. Low-VOC options on request."
+  },
+  {
+   "q": "Can you help choose colours?",
+   "a": "Yes, free on every quote. We paint test patches on your wall."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Interior painting",
+     "href": "/services/interior"
+    },
+    {
+     "label": "Feature walls",
+     "href": "/services/feature-walls"
+    },
+    {
+     "label": "End-of-lease",
+     "href": "/services/end-of-lease"
+    },
+    {
+     "label": "Roof painting",
+     "href": "/services/roofs"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Box Hill North",
+     "href": "/areas/box-hill-north"
+    },
+    {
+     "label": "Box Hill South",
+     "href": "/areas/box-hill-south"
+    },
+    {
+     "label": "Blackburn",
+     "href": "/areas/blackburn"
+    },
+    {
+     "label": "Mont Albert",
+     "href": "/areas/mont-albert"
+    },
+    {
+     "label": "Surrey Hills",
+     "href": "/areas/surrey-hills"
+    },
+    {
+     "label": "Doncaster",
+     "href": "/areas/doncaster"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/exterior"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/box-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#C23D27';
+    var theme = {"bg": "#FBF7F2", "surface": "#F2D8C9", "card": "#FFFFFF", "ink": "#1D1B4B", "muted": "#4D4A75", "line": "#E8E0D6", "onBrand": "#FFFFFF", "dark": "#1D1B4B", "onDark": "#FBF7F2", "mutedDark": "#C9C6E6", "lineDark": "#34326A", "cardDark": "#2A2860", "ok": "#4E8A1E", "font": "'Bricolage Grotesque', system-ui, sans-serif", "display": "'Bricolage Grotesque', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.04em", "cardR": "24px", "maxW": "1240px", "cardStyle": "filled", "density": 1.0, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '16px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

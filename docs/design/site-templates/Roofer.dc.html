@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Summit — roofer template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Storm damage or a leak right now? Tarp-up crews on call after hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" tone="dark" mark="house" mark-colour="{{brandOnDark}}" business="Summit Roofing" word-size="{{ 26 }}" cta="Free roof check" cta-href="#book" links="{{nav}}" hint-size="100%,82px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="trustPanel" tone="dark" accent-colour="{{brandOnDark}}" title="Roof repairs and restorations," accent="guaranteed in writing." lede="Leaks, re-pointing, gutters and full re-roofs across Sydney's Hills District. You get a photo report of your roof before you pay a cent." primary="Book a free roof check" secondary="Call 0400 000 000" docs="{{docs}}" stamp-big="10 YR" stamp-small="WORKMANSHIP" stamp-text="Every restoration comes with a 10-year written workmanship guarantee. Materials carry the maker's warranty." title-size="{{ 84 }}" hint-size="100%,660px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="base" items="{{trust}}" hint-size="100%,72px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="photo" tone="base" heading="How the free roof check works" heading-size="{{ 52 }}" items="{{steps}}" hint-size="100%,600px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" tone="surface" in-card="{{ true }}" heading="Services and prices" heading-size="{{ 52 }}" intro="Prices include GST. Height access and scaffolding are quoted after the roof check." items="{{prices}}" hint-size="100%,600px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="Roofers who show you the proof" owner="Matt Kelly" role="Owner and licensed roofer" story="We photograph every problem before we quote, so you see what we see. Family business in the Hills since 2009." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="4.8 from 143 reviews" heading-size="{{ 52 }}" rating="4.8" count="143 reviews" card-bg="#FFFFFF" card-border="1px solid #E6E9ED" items="{{reviews}}" hint-size="100%,460px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Matt Kelly" plate="SMT 517" jobs="1,850 jobs done" eta="11 min" hint-size="100%,640px"></dc-import>
+<dc-import name="BookPay" theme="{{theme}}" tone="dark" heading="Book or pay online" heading-size="{{ 56 }}" text="Pick a time for your free roof check, or pay an invoice we've sent you." business="Summit Roofing" suburbs="{{suburbs}}" hint-size="100%,400px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Summit Roofing · ABN 00 000 000 000 · NSW contractor licence 000000C" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C2410C","options":["#C2410C","#1D4ED8","#15803D","#B91C1C"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Square","section":"Whole site style"},"emergency":{"editor":"boolean","default":true,"section":"Whole site style"},"$preview":{"width":1440,"height":4050}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#C2410C';
+    var theme = {
+      density: 0.85, headScale: 1.1, cardStyle: 'heavy', align: 'left',
+      bg: '#FFFFFF', surface: '#F2F4F6', card: '#FFFFFF', ink: '#18222F', muted: '#445161', line: '#E6E9ED',
+      brand: brand, onBrand: '#FFFFFF',
+      dark: '#18222F', onDark: '#FFFFFF', mutedDark: '#C5CED8', lineDark: '#2C3A4C', cardDark: '#263345', okDark: '#9BD26A',
+      font: 'Barlow, system-ui, sans-serif', display: "'Barlow Condensed', Barlow, sans-serif", dWeight: '700', dCase: 'uppercase', dTrack: '0',
+      radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px', cardR: '12px', chipR: '6px', maxW: '1240px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "17 yrs", "small": "on roofs"}, {"big": "1,850", "small": "roofs"}, {"big": "4.8 ★", "small": "average rating"}], crew: [{"name": "Matt", "role": "Owner, roofer"}, {"name": "Sean", "role": "Roofer"}, {"name": "Dana", "role": "Office"}], memberships: ["Master Builders NSW"],
+      brandOnDark: brand === '#C2410C' ? '#FB923C' : '#FFFFFF',
+      emergency: this.props.emergency ?? true,
+      nav: [{ label: 'Services', href: '#services' }, { label: 'Our guarantee', href: '#how' }, { label: 'Reviews', href: '#reviews' }],
+      trust: ['Licensed', 'Insured to $20M', 'Photo report first', '10-year guarantee'],
+      docs: [{ name: 'NSW contractor licence', date: '10 Nov 2026' }, { name: 'Public liability $20M', date: '4 Oct 2026' }, { name: 'Working at heights', date: '4 Oct 2026' }],
+      steps: [
+        { label: 'STEP 1', title: 'We get up and look', text: 'A 30-minute inspection of tiles, flashing, valleys and gutters.', photo: 'Photo: roofer on ladder', tone: '#D5DCE3' },
+        { label: 'STEP 2', title: 'You get a photo report', text: 'Every problem photographed and marked, sent to your phone.', photo: 'Photo: cracked ridge cap close-up', tone: '#C5CED8' },
+        { label: 'STEP 3', title: 'Fixed price, your call', text: 'An itemised price for each fix. Do all of it, some of it, or none.', photo: 'Photo: restored roof', tone: '#B5C0CC' }
+      ],
+      prices: [
+        { name: 'Leak find and fix', kind: 'From', price: '$350' },
+        { name: 'Ridge capping re-point, per m', kind: 'From', price: '$45' },
+        { name: 'Gutter clean, single storey', kind: 'Fixed', price: '$260' },
+        { name: 'Full roof restoration', kind: 'From', price: '$6,900' },
+        { name: 'Colorbond re-roof', kind: 'Quote', price: 'On site' },
+        { name: 'Emergency tarp-up', kind: 'Fixed', price: '$480' }
+      ],
+      reviews: [
+        { text: 'The photo report showed exactly what was wrong. No upselling at all.', who: 'Geoff A.', job: 'Castle Hill' },
+        { text: 'Out in the middle of a storm to tarp our roof. Lifesavers.', who: 'Nadia S.', job: 'Baulkham Hills' },
+        { text: 'Restoration looks brand new and the guarantee is in writing.', who: 'Peter L.', job: 'Kellyville' }
+      ],
+      suburbs: ['Castle Hill', 'Baulkham Hills', 'Kellyville', 'Rouse Hill', 'Bella Vista', 'Norwest', 'Cherrybrook', 'West Pennant Hills', 'Glenhaven', 'Dural', 'Winston Hills', 'Kenthurst']
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grain — carpenter template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F6F0E6}</style>
+</helmet>
+<div style="background: #F6F0E6">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm damage to decks or doors? Weekend callouts." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="none" business="Grain &amp; Joint" word-size="{{ 28 }}" divider="{{ false }}" cta="Start a project" links="{{nav}}" hint-size="100%,86px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="overlay" title="Decks, pergolas and joinery," accent="built to last." lede="Hand-finished carpentry on the Sunshine Coast. Every job photographed, every quote itemised." primary="Get a quote" secondary="See the work" photo="Hero photo: a finished deck or kitchen" photo-tone="#B99B7A" title-size="{{ 58 }}" hint-size="100%,620px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="dots" tone="base" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="mosaic" tone="base" heading-size="{{ 46 }}" sub="From jobs finished this year" items="{{work}}" hint-size="100%,620px"></dc-import>
+<dc-import name="BeforeAfter" theme="{{theme}}" tone="surface" heading-size="{{ 42 }}" text="A tired 1990s treated pine deck, rebuilt in spotted gum with hidden fixings." before-tone="#A9A49A" after-tone="#8C7458" hint-size="100%,560px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Services and prices" heading-size="{{ 46 }}" intro="Prices include GST. Timber is quoted at cost." serif-names="{{ true }}" stamp-big="10" stamp-small="{{stampSmall}}" stamp-text="On decks and pergolas we build. Covers structure and fixings, not finishes or wear." items="{{prices}}" hint-size="100%,700px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="One carpenter, start to finish" owner="Ben Walsh" role="Owner and licensed builder" story="I measure, quote, build and hand over every job myself, with one apprentice. Photos every evening so you never have to chase me." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="feature" tone="dark" rating="4.9" count="88 reviews" quote="Ben treated our deck like it was his own house. Three years on, it still looks new." quote-by="Anna and Chris D. · Deck rebuild, Buderim" docs="{{docs}}" hint-size="100%,420px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Ben Walsh" plate="GRN 108" jobs="640 jobs done" eta="15 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" heading="Tell me about your project" intro="Photos and rough sizes help me quote faster. I cover the Sunshine Coast and hinterland." suburbs="{{suburbs}}" message-label="What would you like built?" photos="{{ true }}" button="Send to Ben" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Grain &amp; Joint Carpentry · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#9A4F24","options":["#9A4F24","#3B2A1E","#4F6B3A","#7A3B4E"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Pill","section":"Whole site style"},"emergency":{"editor":"boolean","default":false,"section":"Whole site style"},"$preview":{"width":1440,"height":5650}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var theme = {
+      density: 1.25, headScale: 1.05, cardStyle: 'filled', align: 'center',
+      bg: '#F6F0E6', surface: '#EDE3D4', card: '#FFFDF9', ink: '#3B2A1E', muted: '#6B5442', line: '#E2D5C4',
+      brand: this.props.brand ?? '#9A4F24', onBrand: '#FFFFFF',
+      dark: '#3B2A1E', onDark: '#F6F0E6', mutedDark: '#D9C9B3', lineDark: '#5A4636', cardDark: '#4A3628',
+      font: 'Inter, system-ui, sans-serif', display: 'Fraunces, Georgia, serif', dWeight: '500', dTrack: '-0.02em',
+      radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px', cardR: '22px', chipR: '999px', maxW: '1240px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "18 yrs", "small": "on the tools"}, {"big": "640", "small": "jobs done"}, {"big": "4.9 ★", "small": "average rating"}], crew: [{"name": "Ben", "role": "Owner, carpenter"}, {"name": "Jordan", "role": "Apprentice"}], memberships: ["Master Builders Queensland"],
+      emergency: this.props.emergency ?? false,
+      stampSmall: 'year structural\nguarantee',
+      nav: [{ label: 'Work', href: '#work' }, { label: 'Services', href: '#services' }, { label: 'Kind words', href: '#reviews' }],
+      trust: ['Licensed builder', 'Insured', 'Itemised quotes', '18 years on the tools'],
+      work: [
+        { title: 'Spotted gum deck', where: 'Buderim', tone: '#C9AF91' },
+        { title: 'Pergola', where: 'Maleny', tone: '#D8C3A8' },
+        { title: 'Stair', where: 'Noosa', tone: '#A88B6C', ink: '#FFFFFF' },
+        { title: 'Built-in robes', where: 'Mooloolaba', tone: '#BFA180' }
+      ],
+      prices: [
+        { name: 'Hardwood deck', note: 'Spotted gum or blackbutt, per m²', kind: 'From', price: '$420' },
+        { name: 'Pergola', note: 'Freestanding or attached', kind: 'From', price: '$6,800' },
+        { name: 'Built-in wardrobes', note: 'Per linear metre', kind: 'From', price: '$1,150' },
+        { name: 'Internal stairs', note: 'Timber treads and balustrade', kind: 'Quote', price: 'On site' },
+        { name: 'Door hang', note: 'Internal, supply and fit', kind: 'Fixed', price: '$380' },
+        { name: 'Deck repair and re-oil', note: 'Up to 30 m²', kind: 'From', price: '$950' }
+      ],
+      docs: [{ name: 'QBCC licence', date: '14 Nov 2026' }, { name: 'Public liability $10M', date: '2 Oct 2026' }],
+      suburbs: ['Buderim', 'Maleny', 'Noosa', 'Mooloolaba', 'Caloundra', 'Nambour', 'Coolum', 'Montville']
+    };
+  }
+}
+</script>
+</body>
+</html>

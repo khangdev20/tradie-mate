@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fresh Coat pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF7F2}</style>
+</helmet>
+<div style="background: #FBF7F2">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out this week? End-of-lease repaints, Saturdays too." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="swatch" business="Fresh Coat Painting Co." word-size="{{ 22 }}" divider="{{ false }}" cta="Free colour quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="surface" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="hello@freshcoatpainting.com.au" hours="{{hours}}" area="Melbourne’s east, 30 km from Box Hill" legal="ABN 00 000 000 000 · VBA registered painter" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F2D8C9" job-types="{{jobTypes}}" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Fresh Coat Painting Co. · ABN 00 000 000 000 · VBA registered painter" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C23D27", "options": ["#C23D27", "#1D1B4B", "#2F5D50", "#7B3FA0"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1650}}'>
+var DATA = {
+ "suburbs": [
+  "Box Hill North",
+  "Box Hill South",
+  "Blackburn",
+  "Mont Albert",
+  "Surrey Hills",
+  "Doncaster",
+  "Burwood",
+  "Mitcham"
+ ],
+ "jobTypes": [
+  "Interior",
+  "Exterior",
+  "Roof",
+  "Fences and decks"
+ ],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "7:30am–4pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "8am–1pm"
+  },
+  {
+   "days": "Sunday",
+   "time": "Closed"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/exterior"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/box-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#C23D27';
+    var theme = {"bg": "#FBF7F2", "surface": "#F2D8C9", "card": "#FFFFFF", "ink": "#1D1B4B", "muted": "#4D4A75", "line": "#E8E0D6", "onBrand": "#FFFFFF", "dark": "#1D1B4B", "onDark": "#FBF7F2", "mutedDark": "#C9C6E6", "lineDark": "#34326A", "cardDark": "#2A2860", "ok": "#4E8A1E", "font": "'Bricolage Grotesque', system-ui, sans-serif", "display": "'Bricolage Grotesque', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.04em", "cardR": "24px", "maxW": "1240px", "cardStyle": "filled", "density": 1.0, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '16px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

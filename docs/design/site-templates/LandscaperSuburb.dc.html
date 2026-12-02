@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenway pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F1E8}</style>
+</helmet>
+<div style="background: #F4F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm clean-ups and fallen branches, weekends included." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="leaf" business="Greenway Landscapes" word-size="{{ 22 }}" divider="{{ false }}" cta="Book a visit" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Landscaper in Joondalup" title="Your local landscaper in" accent="Joondalup." lede="44 gardens in Joondalup since 2015, plus 12 homes on fortnightly maintenance rounds." primary="Book in Joondalup" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="dark" accent-colour="#A9D18E" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" heading="Recent jobs in Joondalup" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Joondalup say" rating="4.8" count="19 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Joondalup" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="brand" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Joondalup" hint-size="100%,500px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" heading="Book a landscaper in Joondalup" intro="We’re usually about 15 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Greenway Landscapes · ABN 00 000 000 000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#1E4D2B", "options": ["#1E4D2B", "#5B4A2E", "#2D5A6B", "#6B3E1E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3850}}'>
+var DATA = {
+ "suburbs": [
+  "Currambine",
+  "Edgewater",
+  "Connolly",
+  "Heathridge",
+  "Ocean Reef",
+  "Kinross",
+  "Beaumaris",
+  "Iluka"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Joondalup"
+  }
+ ],
+ "facts": [
+  {
+   "big": "44",
+   "small": "Jobs done in Joondalup"
+  },
+  {
+   "big": "4.8 ★",
+   "small": "From 19 local reviews"
+  },
+  {
+   "big": "~15 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Native front garden",
+   "where": "Joondalup",
+   "tone": "#B9CDA8"
+  },
+  {
+   "title": "Limestone wall",
+   "where": "Joondalup",
+   "tone": "#C8BC9F"
+  },
+  {
+   "title": "New turf",
+   "where": "Joondalup",
+   "tone": "#A9C29A"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Front yard went from sand to a native garden in three days.",
+   "who": "Marco F.",
+   "job": "Joondalup"
+  },
+  {
+   "text": "Same crew every fortnight, always on time.",
+   "who": "Sue P.",
+   "job": "Joondalup"
+  },
+  {
+   "text": "Knew exactly which plants survive here.",
+   "who": "Andrew K.",
+   "job": "Joondalup"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Fortnightly maintenance round",
+   "kind": "From",
+   "price": "$95"
+  },
+  {
+   "name": "Instant turf per m²",
+   "kind": "From",
+   "price": "$38"
+  },
+  {
+   "name": "Garden makeover",
+   "kind": "From",
+   "price": "$2,400"
+  }
+ ],
+ "nearbyList": [
+  "Currambine",
+  "Edgewater",
+  "Connolly",
+  "Heathridge",
+  "Ocean Reef",
+  "Kinross",
+  "Beaumaris",
+  "Iluka"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Garden makeovers",
+     "href": "/services/makeovers"
+    },
+    {
+     "label": "Retaining walls",
+     "href": "/services/retaining"
+    },
+    {
+     "label": "Maintenance rounds",
+     "href": "/services/maintenance"
+    },
+    {
+     "label": "Reticulation",
+     "href": "/services/reticulation"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Currambine",
+     "href": "/areas/currambine"
+    },
+    {
+     "label": "Edgewater",
+     "href": "/areas/edgewater"
+    },
+    {
+     "label": "Connolly",
+     "href": "/areas/connolly"
+    },
+    {
+     "label": "Heathridge",
+     "href": "/areas/heathridge"
+    },
+    {
+     "label": "Ocean Reef",
+     "href": "/areas/ocean-reef"
+    },
+    {
+     "label": "Kinross",
+     "href": "/areas/kinross"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/turf"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/joondalup"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#1E4D2B';
+    var theme = {"bg": "#F4F1E8", "surface": "#E8E3D3", "card": "#FFFFFF", "ink": "#18301F", "muted": "#4B5E4F", "line": "#E1DCCB", "onBrand": "#FFFFFF", "dark": "#18301F", "onDark": "#F4F1E8", "mutedDark": "#C9D6C4", "lineDark": "#2C5E3A", "cardDark": "#2C5E3A", "ok": "#2F6B12", "font": "Outfit, system-ui, sans-serif", "display": "Outfit, system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.025em", "cardR": "22px", "maxW": "1240px", "cardStyle": "outline", "density": 1.2, "headScale": 1.0, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>
