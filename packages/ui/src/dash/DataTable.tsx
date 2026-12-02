@@ -10,6 +10,8 @@ export interface Column {
   numeric?: boolean;
   /** fixed width (px); omit for the flexible first column */
   width?: number;
+  /** keep the header for screen readers only (board shows an empty th) */
+  srOnly?: boolean;
 }
 
 interface DataTableProps {
@@ -22,7 +24,7 @@ interface DataTableProps {
 
 export function DataTable({ columns, label, children, className }: DataTableProps) {
   return (
-    <table className={cn("w-full border-collapse text-[14px]", className)}>
+    <table className={cn("tm-table w-full border-collapse text-[14px]", className)}>
       <caption className="sr-only">{label}</caption>
       <thead>
         <tr className="border-b border-tm-hairline-strong text-tm-muted">
@@ -33,7 +35,7 @@ export function DataTable({ columns, label, children, className }: DataTableProp
               style={c.width ? { width: c.width } : undefined}
               className={cn("px-4 pb-2.5 text-[13px] font-normal", c.numeric ? "text-right" : "text-left", i === 0 && "pl-4")}
             >
-              {c.header}
+              {c.srOnly ? <span className="sr-only">{c.header}</span> : c.header}
             </th>
           ))}
         </tr>
@@ -58,8 +60,10 @@ export function DataRow({ cells, columns, selected, onSelect, href }: DataRowPro
   const interactive = !!(onSelect || href);
   return (
     <tr
+      data-interactive={interactive}
+      data-selected={!!selected}
       className={cn(
-        "border-b border-tm-hairline",
+        "tm-tr border-b border-tm-hairline",
         selected && "bg-tm-fill",
         interactive && "cursor-pointer hover:bg-tm-fill focus-within:bg-tm-fill",
       )}
@@ -69,11 +73,11 @@ export function DataRow({ cells, columns, selected, onSelect, href }: DataRowPro
         const inner =
           i === 0 && interactive ? (
             href ? (
-              <a href={href} aria-current={selected ? "true" : undefined} className={cn("block min-h-14 w-full rounded-sm py-2", focusRing)}>
+              <a href={href} aria-current={selected ? "true" : undefined} className={cn("tm-rowbtn block min-h-14 w-full rounded-sm py-2", focusRing)}>
                 {cell}
               </a>
             ) : (
-              <button type="button" onClick={onSelect} aria-pressed={!!selected} className={cn("block min-h-14 w-full rounded-sm py-2 text-left", focusRing)}>
+              <button type="button" onClick={onSelect} aria-pressed={!!selected} className={cn("tm-rowbtn block min-h-14 w-full rounded-sm py-2 text-left", focusRing)}>
                 {cell}
               </button>
             )
@@ -84,7 +88,7 @@ export function DataRow({ cells, columns, selected, onSelect, href }: DataRowPro
           <td
             key={i}
             style={c.width ? { width: c.width } : undefined}
-            className={cn("px-4 align-middle", c.numeric ? "text-right tabular-nums" : "text-left", !interactive && "min-h-14 py-3.5")}
+            className={cn("px-4 align-middle", interactive && i === 0 && "tm-td-interactive", c.numeric ? "text-right tabular-nums" : "text-left", !interactive && "min-h-14 py-3.5")}
           >
             {inner}
           </td>

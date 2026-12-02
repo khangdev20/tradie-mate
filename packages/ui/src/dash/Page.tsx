@@ -21,22 +21,22 @@ interface PageHeaderProps {
 /** h1 32/600 + optional status/lead, actions on the right. One per page. */
 export function PageHeader({ title, lead, status, actions, leading, belowLead, titleClassName, leadClassName, className }: PageHeaderProps) {
   return (
-    <div className={cn("mb-6 flex flex-wrap items-start justify-between gap-6 border-b border-tm-hairline pb-5", className)}>
+    <div className={cn("tm-page-header mb-6 flex flex-wrap items-start justify-between gap-6 border-b border-tm-hairline pb-5", className)}>
       <div className={cn("min-w-0", leading ? "flex items-center gap-2.5" : undefined)}>
         {leading}
         <div className="min-w-0">
-          <h1 className={cn("text-[32px] font-semibold leading-tight tracking-[-0.8px]", titleClassName)}>{title}</h1>
+          <h1 className={cn("tm-page-title text-[32px] font-semibold leading-tight tracking-[-0.8px]", titleClassName)}>{title}</h1>
           {status ? (
-            <p className="mt-1.5 inline-flex items-center gap-2 text-tm-small">
+            <p className="tm-page-status mt-1.5 inline-flex items-center gap-2 text-tm-small">
               <StatusDot tone={status.tone} className="size-2" />
               {status.label}
             </p>
           ) : null}
-          {lead ? <p className={cn("mt-1.5 max-w-[640px] text-tm-small text-tm-muted", leadClassName)}>{lead}</p> : null}
+          {lead ? <p className={cn("tm-page-lead mt-1.5 max-w-[640px] text-tm-small text-tm-muted", leadClassName)}>{lead}</p> : null}
           {belowLead}
         </div>
       </div>
-      {actions ? <div className="flex max-w-full flex-wrap gap-3">{actions}</div> : null}
+      {actions ? <div className="tm-page-actions flex max-w-full flex-wrap gap-3">{actions}</div> : null}
     </div>
   );
 }
@@ -57,12 +57,12 @@ export function DashCard({ children, tone = "surface", as: Tag = "div", classNam
       : tone === "outline"
         ? "border border-tm-hairline-strong bg-tm-surface"
         : "border border-tm-hairline bg-tm-surface";
-  return <Tag className={cn("box-border rounded-tm-card p-6", toneClass, className)}>{children}</Tag>;
+  return <Tag data-tone={tone} className={cn("tm-card box-border rounded-tm-card p-6", toneClass, className)}>{children}</Tag>;
 }
 
 /** Small uppercase green kicker ("THIS MONTH"). */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-[12px] font-semibold tracking-[1px] text-tm-cta", className)}>{children}</p>;
+  return <p className={cn("tm-cap text-[12px] font-semibold tracking-[1px] text-tm-cta", className)}>{children}</p>;
 }
 
 interface LeaderRowProps {
@@ -78,8 +78,8 @@ export function LeaderRow({ label, value, strong, className }: LeaderRowProps) {
   return (
     <div
       className={cn(
-        "flex items-baseline",
-        strong ? "pt-2.5 text-[20px] font-semibold tracking-[-0.3px]" : "py-1.5 text-tm-small",
+        "tm-lr flex items-baseline",
+        strong ? "tm-lr-strong pt-2.5 text-[20px] font-semibold tracking-[-0.3px]" : "py-1.5 text-tm-small",
         className,
       )}
     >

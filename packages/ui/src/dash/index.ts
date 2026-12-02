@@ -16,3 +16,5 @@ export * from "./ScheduleViews";
 export * from "./TemplateThumbnail";
 export * from "./CustomerPreview";
 export * from "./nav";
+export * from "./density";
+export * from "./Group";

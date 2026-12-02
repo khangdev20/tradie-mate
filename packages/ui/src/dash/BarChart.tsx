@@ -17,10 +17,12 @@ interface BarChartProps {
   height?: number;
   ceiling?: number;
   unit?: "dollars";
+  /** draw the final bar in forest (SiteReports current week) */
+  highlightLast?: boolean;
   className?: string;
 }
 
-export function BarChart({ bars, ariaLabel, height = 190, ceiling, unit, className }: BarChartProps) {
+export function BarChart({ bars, ariaLabel, height = 190, ceiling, unit, highlightLast, className }: BarChartProps) {
   const max = Math.max(...bars.map((b) => b.value), 1);
   const top = Math.max(ceiling ?? 0, Math.ceil(max / 10) * 10);
   const format = (value: number) => unit === "dollars" ? `$${value >= 1000 ? `${value / 1000}k` : value}` : value;
@@ -42,7 +44,7 @@ export function BarChart({ bars, ariaLabel, height = 190, ceiling, unit, classNa
         const y = height - height * f;
         return (
           <g key={f}>
-            <line x1={36} x2={W} y1={y} y2={y} stroke="var(--tm-track)" strokeDasharray="3 4" />
+            <line x1={36} x2={W} y1={y} y2={y} stroke="var(--tm-os-control-line)" strokeDasharray="3 4" />
             <text x={0} y={y + 4} fontSize={12} fill="var(--tm-muted)" style={{ fontFamily: "Inter, sans-serif" }}>
               {format(Math.round(top * f))}
             </text>
@@ -54,7 +56,7 @@ export function BarChart({ bars, ariaLabel, height = 190, ceiling, unit, classNa
         const x = 36 + i * bw + gap / 2;
         return (
           <g key={i}>
-            <rect x={x} y={height - h} width={bw - gap} height={h} rx={3} fill="var(--tm-cta)">
+            <rect x={x} y={height - h} width={bw - gap} height={h} rx={3} fill={highlightLast && i === n - 1 ? "var(--tm-forest)" : "var(--tm-cta)"}>
               <title>{format(b.value)}</title>
             </rect>
             {b.label ? (

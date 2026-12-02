@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Button,
   CardHeading,
   DashCard,
   DashInput,
@@ -12,8 +13,8 @@ import {
   LeaderRow,
   SampleAction,
   Segmented,
-  StatusText,
 } from "@tradiemate/ui";
+import { usePanelSessionActions } from "../../panel-session";
 
 const views = ["Business", "Website and Google", "Security and activity"].map((label) => ({ label, value: label }));
 const terms = ["7 days", "14 days", "30 days"].map((label) => ({ label, value: label }));
@@ -29,6 +30,7 @@ const activity = [
 ];
 
 export function SettingsForms() {
+  const { signOut, signingOut } = usePanelSessionActions();
   const [view, setView] = useState("Business");
   const [term, setTerm] = useState("14 days");
   const [gst, setGst] = useState(true);
@@ -43,7 +45,7 @@ export function SettingsForms() {
   const [description, setDescription] = useState("Licensed plumber for hot water, blocked drains and bathrooms across the inner west. Fixed quotes before work starts. Book online.");
 
   return (
-    <div className="mt-6">
+    <div>
       <Segmented label="Settings sections" className="w-fit" options={views} value={view} onChange={setView} />
       {view === "Business" ? (
         <div className="mt-5 grid items-start gap-7 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)] xl:gap-10">
@@ -56,7 +58,7 @@ export function SettingsForms() {
           </div>
           <div className="space-y-4">
             <DashCard as="section">
-              <h2 className="mb-1 text-[12px] font-semibold tracking-[1px] text-tm-cta">OPENING HOURS</h2>
+              <Eyebrow className="mb-1">OPENING HOURS</Eyebrow>
               {hours.map(([label, value]) => <LeaderRow key={label} label={label} value={value} />)}
             </DashCard>
             <section>
@@ -95,11 +97,16 @@ export function SettingsForms() {
             <SettingSwitch label="Two-step sign-in" checked={twoStep} onChange={setTwoStep}
               hint="A code from an app or text, as well as the password. Required for owners and managers." />
             <section className="mt-4">
-              <h2 className="text-[12px] font-semibold tracking-[1px] text-tm-muted">WHERE YOU ARE SIGNED IN</h2>
+              <Eyebrow className="text-tm-muted!">WHERE YOU ARE SIGNED IN</Eyebrow>
               <ul className="mt-2.5 space-y-3 text-tm-small">
                 <li className="flex items-start justify-between gap-2">
                   <div><p>This computer, Chrome</p><p className="text-[13px] text-tm-muted">Brisbane · now</p></div>
-                  <StatusText className="shrink-0">This one</StatusText>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-[13px] font-medium text-tm-cta">This one</span>
+                    <Button size="sm" variant="text" className="min-w-11 text-tm-danger-text! motion-reduce:transition-none" aria-label="Sign out of this computer, Chrome" disabled={signingOut} onClick={() => { void signOut() }}>
+                      {signingOut ? "Signing out…" : "Sign out"}
+                    </Button>
+                  </div>
                 </li>
                 <li className="flex items-center justify-between gap-2">
                   <div><p>iPhone, TradieMate app</p><p className="text-[13px] text-tm-muted">Brisbane · 2 hours ago</p></div>

@@ -18,7 +18,7 @@ const TEXT: Record<StatusTone, string> = {
 };
 
 export function StatusDot({ tone = "positive", className }: { tone?: StatusTone; className?: string }) {
-  return <span aria-hidden className={cn("inline-block size-[7px] shrink-0 rounded-full", DOT[tone], className)} />;
+  return <span aria-hidden className={cn("tm-dot inline-block size-[7px] shrink-0 rounded-full", DOT[tone], className)} />;
 }
 
 interface StatusTextProps {
@@ -32,7 +32,7 @@ interface StatusTextProps {
 /** 7px dot + words. The design never uses filled badges. */
 export function StatusText({ children, tone = "positive", emphasis = "strong", className }: StatusTextProps) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[14px]", emphasis === "strong" ? cn("font-medium", TEXT[tone]) : "text-tm-muted", className)}>
+    <span data-tone={tone} className={cn("tm-statustext inline-flex items-center gap-1.5 text-[14px]", emphasis === "strong" ? cn("font-medium", TEXT[tone]) : "text-tm-muted", className)}>
       <StatusDot tone={tone} />
       {children}
     </span>
@@ -51,8 +51,9 @@ interface PillProps {
 export function Pill({ children, tone = "solid", icon, className }: PillProps) {
   return (
     <span
+      data-tone={tone}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] leading-none font-medium whitespace-nowrap",
+        "tm-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] leading-none font-medium whitespace-nowrap",
         tone === "solid" && "bg-tm-cta text-white",
         tone === "outline" && "border border-tm-hairline-strong bg-tm-surface font-semibold text-tm-ink",
         tone === "ink" && "bg-tm-ink font-semibold text-white",
@@ -77,20 +78,21 @@ export function initialsOf(name: string): string {
 
 interface AvatarProps {
   name: string;
-  /** 48 (results), 56 (profile header), 96 (large profile) */
-  size?: 40 | 48 | 56 | 96;
+  /** 28/32 (OS rows), 44 (OS detail), 48 (results), 56 (profile header), 96 (large profile) */
+  size?: 28 | 32 | 40 | 44 | 48 | 56 | 96;
   tone?: "ink" | "soft";
   className?: string;
 }
 
 /** Initials avatar. Decorative: the name is always printed next to it. */
 export function Avatar({ name, size = 48, tone = "ink", className }: AvatarProps) {
-  const font = size >= 96 ? "text-[32px] tracking-[-0.6px]" : size >= 56 ? "text-[18px]" : size >= 48 ? "text-[16px]" : "text-[14px]";
+  const font = size >= 96 ? "text-[32px] tracking-[-0.6px]" : size >= 56 ? "text-[18px]" : size >= 48 ? "text-[16px]" : size >= 44 ? "text-[15px]" : size >= 40 ? "text-[14px]" : size >= 32 ? "text-[12px]" : "text-[11px]";
   return (
     <span
       aria-hidden
+      data-size={size}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
+        "tm-avatar inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
         tone === "ink" ? "bg-tm-ink text-white" : "bg-tm-fill-soft text-tm-ink",
         font,
         className,
@@ -176,7 +178,7 @@ export function Notice({ children, title, tone = "neutral", icon, className }: N
     danger: "bg-tm-danger-tint text-tm-danger-text",
   }[tone];
   return (
-    <div role={tone === "danger" ? "alert" : undefined} className={cn("flex gap-3 rounded-tm-card px-[18px] py-4 text-[14px] leading-5", toneClass, className)}>
+    <div role={tone === "danger" ? "alert" : undefined} className={cn("tm-notice flex gap-3 rounded-tm-card px-[18px] py-4 text-[14px] leading-5", toneClass, className)}>
       {icon ? <Icon name={icon} size={20} className="mt-px shrink-0" /> : null}
       <div>
         {title ? <p className={cn("text-tm-body font-semibold", tone === "neutral" && "text-tm-ink")}>{title}</p> : null}

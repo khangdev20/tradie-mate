@@ -54,7 +54,7 @@ export function HarbourPreview({ purchase = false }: { purchase?: boolean }) {
       }>
       <div className="mt-5">
         <DashboardNote icon="check" tone={completed ? "positive" : purchase ? "warning" : "neutral"}>
-          {completed ? <span role="status"><strong className="font-semibold">Harbour is yours.</strong> Your sample site is live with it at davesplumbing.com.au. Receipt for dave@davesplumbing.com.au.</span>
+          {completed ? <span role="status"><strong className="font-semibold">Harbour is yours.</strong> Your site is live with it at davesplumbing.com.au. Receipt sent to dave@davesplumbing.com.au.</span>
             : purchase ? "Harbour is on your draft. Your live site still uses Local services until you publish."
               : "This is your own site in Harbour. Your words, photos, prices and brand colour are all kept. Nothing goes live until you publish."}
         </DashboardNote>

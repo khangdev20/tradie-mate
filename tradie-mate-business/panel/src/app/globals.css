@@ -1,30 +1,32 @@
 @import "tailwindcss";
 @import "@tradiemate/ui/tokens.css";
+@import "@tradiemate/ui/os.css";
 
 @source "../../../../packages/ui/src";
 
-/* Panel shell styles — token-driven (DS v2). The shell only demonstrates the integration. */
+/* Panel shell styles — token-driven (DS v2 + ADR-0033 OS layer).
+   All colours resolve to --tm-* tokens from packages/ui. */
 :root {
   color-scheme: light;
-  --base: #fafaf8;
-  --surface: #edecea;
-  --elevated: #ffffff;
-  --border: #e8e6e0;
-  --border-strong: #d4d1cb;
-  --text-primary: #1a1a1a;
-  --text-muted: #605e58;
-  --cta: #2e6b45;
-  --on-cta: #ffffff;
-  --cta-pale: #eaf3de;
-  --success: #5b8e1f;
-  --warning-text: #8a5203;
-  --warning-pale: #faeeda;
-  --danger: #d94140;
-  --danger-pale: #fcebeb;
-  --info: #2f7ec9;
-  --info-pale: #e6f1fb;
-  --stone: #5a5955;
-  --stone-pale: #f1efe8;
+  --base: var(--tm-canvas);
+  --surface: var(--tm-shell-surface);
+  --elevated: var(--tm-surface);
+  --border: var(--tm-hairline);
+  --border-strong: var(--tm-shell-border-strong);
+  --text-primary: var(--tm-ink);
+  --text-muted: var(--tm-muted);
+  --cta: var(--tm-cta);
+  --on-cta: var(--tm-surface);
+  --cta-pale: var(--tm-shell-cta-pale);
+  --success: var(--tm-shell-success);
+  --warning-text: var(--tm-warn-text);
+  --warning-pale: var(--tm-shell-warning-pale);
+  --danger: var(--tm-danger-dot);
+  --danger-pale: var(--tm-danger-tint);
+  --info: var(--tm-shell-info);
+  --info-pale: var(--tm-shell-info-pale);
+  --stone: var(--tm-shell-stone);
+  --stone-pale: var(--tm-fill-soft);
   --radius-md: 14px;
   --touch-min: 44px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -95,4 +97,23 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* Puck editor chrome on TradieMate tokens (design/SiteEditor.dc.html, ADR-0033).
+   Puck reads its palette from --puck-* variables; remap them to --tm-* here. */
+.tm-editor {
+  --puck-color-white: var(--tm-surface);
+  --puck-color-grey-12: var(--tm-fill);
+  --puck-color-grey-11: var(--tm-fill-button);
+  --puck-color-grey-09: var(--tm-hairline);
+  --puck-color-grey-08: var(--tm-muted);
+  --puck-color-grey-05: var(--tm-muted);
+  --puck-color-grey-04: var(--tm-ink);
+  --puck-color-grey-03: var(--tm-ink);
+  --puck-color-azure-04: var(--tm-cta-hover);
+  --puck-color-azure-05: var(--tm-cta);
+  --puck-color-azure-06: var(--tm-cta);
+  --puck-color-azure-11: var(--tm-cta-tint);
+  --puck-color-azure-12: var(--tm-cta-tint);
+  --puck-font-family: var(--font);
 }

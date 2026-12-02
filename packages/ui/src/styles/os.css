@@ -1,0 +1,311 @@
+/* ════════════════════════════════════════════════════════════════════════
+   OS-style control panel layer — ADR-0033 (docs/design/Site*.dc.html).
+   Mirrors the boards' own ".body …" compression CSS. Active ONLY under
+   .tm-os (the control-panel shell); web sign-in and the comfortable
+   builder screens never render that class, so this layer is inert there.
+   Colours come from --tm-os-* / --tm-* tokens (styles/tokens.css).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.tm-os {
+  background: var(--tm-os-canvas);
+  color: var(--tm-ink);
+  font-size: 13px;
+  line-height: 18px;
+  font-feature-settings: "tnum";
+}
+
+/* Generic type compression (board table). :where keeps specificity low so
+   component rules below always win. */
+.tm-os :where(.text-tm-body) { font-size: 14px; line-height: 20px; }
+.tm-os :where(.text-tm-small) { font-size: 13px; line-height: 19px; }
+.tm-os :where(.text-tm-h3) { font-size: 16px; line-height: 22px; letter-spacing: -0.1px; }
+.tm-os .tm-page-body h2,
+.tm-os .tm-page-body h3 { font-size: 14px; line-height: 20px; }
+
+/* ── Buttons (.btn / .btn.p / .btn.s / .btn.i) ── */
+.tm-os .tm-btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  gap: 6px;
+  border: 1px solid var(--tm-os-control-line);
+  border-radius: 6px;
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tm-os .tm-btn:hover { background: var(--tm-os-btn-hover); }
+.tm-os .tm-btn svg { width: 14px; height: 14px; }
+.tm-os .tm-btn[data-variant="primary"] {
+  background: var(--tm-cta);
+  border-color: var(--tm-cta);
+  color: var(--tm-surface);
+}
+.tm-os .tm-btn[data-variant="primary"]:hover {
+  background: var(--tm-cta-hover);
+  border-color: var(--tm-cta-hover);
+}
+.tm-os .tm-btn[data-variant="text"] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--tm-cta);
+}
+.tm-os .tm-btn[data-size="sm"] {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.tm-os .tm-toolbar .tm-btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.tm-os .tm-icon-btn {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+}
+.tm-os .tm-icon-btn:hover { background: var(--tm-os-btn-hover); }
+
+/* ── Fields (.in / .ta / .fl / .fld input / .search) ── */
+.tm-os .tm-input {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--tm-os-control-line);
+  border-radius: 6px;
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+  font-size: 13px;
+}
+.tm-os .tm-input::placeholder { color: var(--tm-os-muted); }
+.tm-os .tm-input:focus {
+  border-color: var(--tm-cta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-cta) 16%, transparent);
+}
+.tm-os .tm-textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 8px 10px;
+  line-height: 19px;
+}
+.tm-os .tm-field-label { margin-bottom: 6px; font-size: 13px; color: var(--tm-os-muted); }
+.tm-os .tm-field-hint { margin-top: 6px; font-size: 12px; color: var(--tm-os-muted); }
+.tm-os .tm-search { width: 220px; max-width: 100%; }
+.tm-os .tm-search .tm-input { height: 28px; padding-left: 28px; }
+.tm-os .tm-search svg { left: 8px; width: 16px; height: 16px; color: var(--tm-os-subtle); }
+
+/* ── Segmented (.seg) ── */
+.tm-os .tm-seg {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--tm-os-seg-bg);
+}
+.tm-os .tm-seg-btn {
+  height: 24px;
+  min-height: 24px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tm-os-seg-text);
+}
+.tm-os .tm-seg-btn[data-on="true"] {
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+  box-shadow: 0 0 0 1px var(--tm-os-control-line);
+}
+.tm-os .tm-seg-count { margin-left: 4px; color: var(--tm-os-subtle); opacity: 1; }
+.tm-os .tm-seg-btn[data-on="true"] .tm-seg-count { color: var(--tm-os-muted); }
+.tm-os .tm-page-body .tm-seg { margin-bottom: 12px; }
+.tm-os .tm-card .tm-seg { margin-bottom: 0; }
+
+/* ── Filter chips (.chp) ── */
+.tm-os .tm-chip {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid var(--tm-os-control-line);
+  border-radius: 6px;
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tm-os .tm-chip[data-on="true"] {
+  background: var(--tm-os-chip-on);
+  border-color: var(--tm-os-chip-on-line);
+  font-weight: 600;
+}
+.tm-os .tm-chip span { color: var(--tm-os-subtle); font-weight: 400; }
+.tm-os .tm-chip[data-on="true"] span { color: var(--tm-os-seg-text); }
+
+/* ── Cards (.body .card) ── */
+.tm-os .tm-card {
+  border: 1px solid var(--tm-os-line);
+  border-radius: 10px;
+  background: var(--tm-surface);
+  padding: 16px;
+}
+
+/* ── Eyebrow / caption (.body .cap) ── */
+.tm-os .tm-cap {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--tm-os-muted);
+}
+
+/* ── Metric cards (.k — board keeps 16px radius and 30px figure) ── */
+.tm-os .tm-metric {
+  border: 1px solid var(--tm-hairline);
+  border-radius: 16px;
+  background: var(--tm-surface);
+  padding: 18px 20px;
+}
+.tm-os .tm-metric-v { font-size: 30px; line-height: 36px; letter-spacing: -1px; }
+
+/* ── Tables (.th 30px / rows 40px; .tr variant 44px) ── */
+.tm-os .tm-table { font-size: 13px; }
+.tm-os .tm-table thead tr {
+  border-bottom: 1px solid var(--tm-os-row-line);
+  background: var(--tm-os-th-bg);
+  color: var(--tm-os-muted);
+}
+.tm-os .tm-table th {
+  height: 30px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.tm-os .tm-table td { padding: 11px 14px; font-size: 13px; }
+.tm-os .tm-table td.tm-td-interactive { padding: 0 14px; }
+.tm-os .tm-tr {
+  border-bottom: 1px solid var(--tm-os-row-line);
+}
+.tm-os .tm-tr:last-child { border-bottom: 0; }
+.tm-os .tm-tr[data-interactive="true"]:hover,
+.tm-os .tm-tr[data-interactive="true"]:focus-within { background: var(--tm-os-row-hover); }
+.tm-os .tm-tr[data-selected="true"] { background: var(--tm-os-row-on); }
+.tm-os .tm-rowbtn { min-height: 40px; padding-top: 0; padding-bottom: 0; }
+.tm-os .tm-table.tm-rows-44 td { padding-top: 13px; padding-bottom: 13px; }
+.tm-os .tm-table.tm-rows-44 td.tm-td-interactive { padding-top: 0; padding-bottom: 0; }
+.tm-os .tm-table.tm-rows-44 .tm-rowbtn { min-height: 44px; }
+
+/* ── Status tags (.tg: 20px pill, 6px dot, tinted) ── */
+.tm-os .tm-statustext {
+  height: 20px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tm-os .tm-statustext .tm-dot { width: 6px; height: 6px; }
+.tm-os .tm-statustext[data-tone="positive"] { background: var(--tm-os-tag-green-bg); color: var(--tm-forest); }
+.tm-os .tm-statustext[data-tone="positive"] .tm-dot { background: var(--tm-cta); }
+.tm-os .tm-statustext[data-tone="warning"] { background: var(--tm-os-tag-amber-bg); color: var(--tm-os-tag-amber-text); }
+.tm-os .tm-statustext[data-tone="warning"] .tm-dot { background: var(--tm-os-tag-amber-dot); }
+.tm-os .tm-statustext[data-tone="danger"] { background: var(--tm-danger-tint); color: var(--tm-danger-text); }
+.tm-os .tm-statustext[data-tone="danger"] .tm-dot { background: var(--tm-os-tag-red-dot); }
+.tm-os .tm-statustext[data-tone="neutral"] { background: var(--tm-os-row-line); color: var(--tm-os-tag-neutral-text); }
+.tm-os .tm-statustext[data-tone="neutral"] .tm-dot { background: var(--tm-os-tag-neutral-dot); }
+
+/* ── Pills (.pill2 / .tg) ── */
+.tm-os .tm-pill {
+  height: 20px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.tm-os .tm-pill[data-tone="soft"] { background: var(--tm-os-row-line); color: var(--tm-os-tag-neutral-text); }
+.tm-os .tm-pill[data-tone="solid"] { background: var(--tm-os-tag-green-bg); color: var(--tm-forest); }
+.tm-os .tm-pill[data-tone="outline"] { border: 1px solid var(--tm-os-control-line); background: var(--tm-surface); color: var(--tm-ink); }
+.tm-os .tm-pill[data-tone="ink"] { background: var(--tm-ink); color: var(--tm-surface); }
+
+/* ── Notes (.ins) ── */
+.tm-os .tm-note,
+.tm-os .tm-notice {
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* ── Links, leaders, meters ── */
+.tm-os .tm-textlink { min-height: 0; font-size: 13px; }
+.tm-os .tm-lr { font-size: 13px; line-height: 19px; }
+.tm-os .tm-lr-strong { font-size: 16px; line-height: 22px; letter-spacing: -0.1px; }
+.tm-os .tm-meter { height: 10px; border-radius: 5px; background: var(--tm-hairline); }
+.tm-os .tm-stackbar { height: 10px; border-radius: 5px; background: var(--tm-hairline); }
+.tm-os .tm-stacklegend { font-size: 12px; color: var(--tm-os-muted); }
+.tm-os .tm-stacklegend span { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ── Tabs (.tabs — active border is ink, not green) ── */
+.tm-os .tm-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--tm-hairline);
+}
+.tm-os .tm-tabs a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 16px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  color: var(--tm-muted);
+}
+.tm-os .tm-tabs a[aria-current="page"] {
+  border-color: var(--tm-ink);
+  color: var(--tm-ink);
+  font-weight: 600;
+}
+
+/* ── Avatars (.cav 28px) ── */
+.tm-os .tm-avatar[data-size="28"] { background: var(--tm-os-seg-bg); color: var(--tm-ink); }
+
+/* ── Focus (board: 2px #2E6B45, offset 2) ── */
+.tm-os a:focus-visible,
+.tm-os button:focus-visible,
+.tm-os input:focus-visible,
+.tm-os textarea:focus-visible,
+.tm-os [tabindex]:focus-visible {
+  outline: 2px solid var(--tm-cta);
+  outline-offset: 2px;
+}
+
+/* ── Touch: 44px targets on coarse pointers and mobile widths ── */
+@media (pointer: coarse), (max-width: 767px) {
+  .tm-os .tm-btn,
+  .tm-os .tm-icon-btn,
+  .tm-os .tm-seg-btn,
+  .tm-os .tm-chip,
+  .tm-os .tm-input,
+  .tm-os .tm-search .tm-input,
+  .tm-os .tm-tr,
+  .tm-os .tm-rowbtn,
+  .tm-os .tm-row,
+  .tm-os .tm-os-nv,
+  .tm-os .tm-tabs a {
+    min-height: 44px;
+    height: auto;
+  }
+  .tm-os .tm-icon-btn { width: 44px; }
+  .tm-os .tm-table th { height: auto; min-height: 30px; }
+}

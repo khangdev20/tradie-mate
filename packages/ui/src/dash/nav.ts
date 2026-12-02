@@ -3,14 +3,37 @@ import type { SidebarGroup } from "./Sidebar";
 export const dashboardWorkspace = {
   name: "Dave's Plumbing",
   initials: "DP",
-  meta: "3 people",
+  meta: "3 people · Brisbane",
   href: "/dashboard/settings",
 };
+
+/** Control-panel routes that use the OS shell (ADR-0033). Builder and
+ *  customer-preview routes keep the comfortable shell. */
+const OS_ROUTES = [
+  "/dashboard/enquiries",
+  "/dashboard/quotes",
+  "/dashboard/schedule",
+  "/dashboard/customers",
+  "/dashboard/payments",
+  "/dashboard/reviews",
+  "/dashboard/traffic",
+  "/dashboard/insights",
+  "/dashboard/team",
+  "/dashboard/reports",
+  "/dashboard/integrations",
+  "/dashboard/settings",
+  "/dashboard/plan",
+];
+
+export function isOsPanelRoute(pathname: string): boolean {
+  if (pathname === "/dashboard") return true;
+  return OS_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
 
 export function dashboardNav(editorHref = "/edit-site"): SidebarGroup[] {
   return [
     {
-      label: "RUN THE BUSINESS",
+      label: "Run the business",
       items: [
         { label: "Overview", href: "/dashboard", icon: "home" },
         { label: "Enquiries", href: "/dashboard/enquiries", icon: "message", badge: 3 },
@@ -22,7 +45,7 @@ export function dashboardNav(editorHref = "/edit-site"): SidebarGroup[] {
       ],
     },
     {
-      label: "WEBSITE",
+      label: "Website",
       items: [
         { label: "Traffic", href: "/dashboard/traffic", icon: "chart" },
         {
@@ -50,7 +73,7 @@ export function dashboardNav(editorHref = "/edit-site"): SidebarGroup[] {
       ],
     },
     {
-      label: "BUSINESS",
+      label: "Business",
       items: [
         {
           label: "Insights",
