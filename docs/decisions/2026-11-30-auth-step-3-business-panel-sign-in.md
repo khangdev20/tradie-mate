@@ -57,6 +57,7 @@ Continue calling `get-session` and attach organisation and role to that response
 
 - Reuse approved [Design System v2 tokens](../web_design_system_v2_spec.md). Verify WCAG AA contrast, including `4.5:1` for normal text and `3:1` for large text and relevant control boundaries. Use targets of at least `44×44` CSS px and prefer `48×48` for primary field-facing actions.
 - Verify at narrow widths and enlarged text. Distinguish error, expiry and insufficient access in text, retain recoverable input where safe, and respect `prefers-reduced-motion`.
+- **Superseded for `/sign-in` presentation:** [ADR-0019](2026-12-01-web-sign-in-design-system.md) rebuilds the official web sign-in UI on the shared kit with pointer-first sizes (38–40px on fine pointers, ≥44px on `pointer: coarse`). Auth behaviour in this ADR is unchanged.
 
 ## 4. Verification Plan
 
@@ -64,7 +65,7 @@ Continue calling `get-session` and attach organisation and role to that response
 - [x] Verify local browser email sign-in, safe return URLs, session renewal and sign-out. Verify first-party HTTPS cookie attributes with the configured parent domain in Core and build a fixture public site as anonymous static HTML.
 - [x] Verify `owner`, `manager`, `tradie`, unknown-role and cross-organisation cases through the panel or protected Business routes. Confirm a denied publish when the website entitlement is absent.
 - [x] Exercise credential precedence, expiry, cookie write origins, service-token rotation and refusal, resolver outage, the read-cache TTL and a profile change between reading and writing. Confirm the stale write performs no tenant mutation and a failed required lookup grants no access.
-- [x] Capture accessibility trees for sign-in, panel, no-access and recovery states. Verify keyboard submission, destination heading focus, 48 px minimum sign-in button height and no horizontal overflow at 390 px.
+- [x] Capture accessibility trees for sign-in, panel, no-access and recovery states. Verify keyboard submission, destination heading focus, and no horizontal overflow at 390 px. Sign-in control heights follow [ADR-0019](2026-12-01-web-sign-in-design-system.md) (pointer-first with a 44px touch floor), not a fixed 48px button.
 - [ ] On the chosen staging domains, verify live phone, email, Google and Apple sign-in and the complete shared-cookie flow. Confirm published sites and custom domains remain accessible anonymously without the app cookie.
 - [ ] Complete the staging manual screen-reader, enlarged text and reduced-motion pass across sign-in and recovery.
 

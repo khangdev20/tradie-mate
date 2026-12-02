@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date created:** 2026-11-30
-- **Status:** `STATUS: APPROVED`
+- **Status:** `STATUS: REJECTED` (superseded by [first-party schedule calendar](../2026-11-30-business-panel-first-party-schedule-calendar.md); archived 2026-12-01)
 - **Scope of impact:** `tradie-mate-business/panel` (Schedule page), optionally thin CSS tokens in panel; `packages/ui` `ScheduleGrid` may remain for other uses or become unused on this route
 - **Related spec:** `docs/specs/2026-11-28-business-website-and-panel.md` (schedule as Business capability)
 - **Related design:** Current artboard `docs/design/SiteSchedule.dc.html` is a **crew × day** table. Product reference (user image) is a **time-grid** calendar (Day / Week / Month / Agenda) with event blocks — this ADR **intentionally diverges** from SiteSchedule toward the reference and GTM “weekly calendar / drag-to-reschedule” direction.

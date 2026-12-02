@@ -18,3 +18,21 @@ This directory stores records of architecture decisions, technical design, and u
 - `STATUS: PENDING_HUMAN_APPROVAL` — A newly created proposal; **you must stop and wait for human approval**, and absolutely no implementation code may be written yet.
 - `STATUS: APPROVED` — Confirmed and approved by the user; only then may the agent implement code and verify it.
 - `STATUS: REJECTED` — The option was rejected or superseded by another decision (kept for historical reference).
+
+Superseded or rejected decisions move to `docs/decisions/archive/` (history only, do not follow). Active and approved decisions stay in this folder.
+
+## Index — decisions added 2026-12-01 / 2026-12-02
+- [ADR-0031 · Complete missing mobile app screens from approved boards (mock data)](./2026-12-01-app-screen-completion-mock.md)
+- [ADR-0020 · Complete the mobile sign-in flow](./2026-12-01-mobile-sign-in-flow-completion.md)
+- [ADR-0032 · Sync mobile bottom tab bar to the design system](./2026-12-01-mobile-tab-bar-design-parity.md)
+- [ADR-0019 · Wire the 12 design template packs into the Puck editor](./2026-12-01-puck-editor-template-packs.md)
+- [ADR-0018 · Import the 12 website template packs as site-schema presets](./2026-12-01-site-template-presets-import.md)
+- [ADR-0019 · Rebuild the web sign-in page on the shared design system](./2026-12-01-web-sign-in-design-system.md)
+- [ADR-0035 · Business Panel API — facade gateway and Native launch routes](./2026-12-02-business-panel-api.md)
+- [ADR-0036 · Internal API v2 — scoped reads and writes for the Business Panel](./2026-12-02-internal-api-v2.md)
+- [ADR-0037 · Panel Facade routes in scope (phases 2 and 3)](./2026-12-02-panel-facade-routes-in-scope.md)
+- [ADR-0033 · Sync the business panel prototype to the OS-style Site* boards](./2026-12-02-panel-os-design-board-sync.md)
+- [ADR-0034 · Extract the mobile design system into `packages/ui-native` (Phases 1–2)](./2026-12-02-ui-native-package-extraction.md)
+- [ADR-0038 · Migrate tradie-mate-app to `@tradiemate/ui-native` directly (Phase 4a–4c)](./2026-12-02-ui-native-phase-4-screen-migration.md)
+
+Superseded: [FullCalendar schedule (Option A)](./archive/2026-11-30-business-panel-schedule-fullcalendar.md) → replaced by [first-party schedule calendar](./2026-11-30-business-panel-first-party-schedule-calendar.md).
