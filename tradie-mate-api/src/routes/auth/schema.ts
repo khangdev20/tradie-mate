@@ -80,12 +80,14 @@ export const logoutSchema: FastifySchema = {
 export const emailRegisterSchema: FastifySchema = {
   body: {
     type: 'object',
-    required: ['email', 'password', 'first_name', 'last_name', 'trade_type'],
+    required: ['email', 'password'],
     properties: {
       email: { type: 'string', format: 'email' },
       password: { type: 'string', minLength: 8 },
+      name: { type: 'string' },
       first_name: { type: 'string' },
       last_name: { type: 'string' },
+      phone: { type: 'string', maxLength: 32 },
       trade_type: { type: 'string' },
     }
   },
@@ -114,6 +116,25 @@ export const forgotPasswordSchema: FastifySchema = {
     required: ['email'],
     properties: {
       email: { type: 'string', format: 'email' }
+    }
+  },
+  response: {
+    200: {
+      type: 'object',
+      properties: {
+        message: { type: 'string' }
+      }
+    }
+  }
+}
+
+export const resetPasswordSchema: FastifySchema = {
+  body: {
+    type: 'object',
+    required: ['token', 'password'],
+    properties: {
+      token: { type: 'string', minLength: 1 },
+      password: { type: 'string', minLength: 8 },
     }
   },
   response: {

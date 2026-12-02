@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Wire pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121212}</style>
+</helmet>
+<div style="background: #121212">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Power out? Sparks? Call any time, day or night." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="bolt" business="Live Wire Electrical" cta="Book" divider="{{ false }}" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Switchboards · Gold Coast" title="Old fuse box?" accent="Make it safe." lede="Ceramic fuses swapped for a modern board with safety switches on every circuit. Fixed price on site, done in a day." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="line" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" heading="Recent switchboard upgrades" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about switchboard upgrades. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="band" heading="Get a price for switchboard upgrades" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,620px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Live Wire Electrical · ABN 00 000 000 000 · Electrical contractor licence 00000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#F5C400", "options": ["#F5C400", "#3DDC97", "#FF7A1A", "#7CC4FF"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3750}}'>
+var DATA = {
+ "suburbs": [
+  "Varsity Lakes",
+  "Mudgeeraba",
+  "Burleigh",
+  "Merrimac",
+  "Clear Island Waters",
+  "Mermaid Waters",
+  "Carrara",
+  "Worongary"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Switchboard upgrades"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $1,290",
+   "small": "Full switchboard upgrade"
+  },
+  {
+   "big": "1 day",
+   "small": "Typical install, power back by 4pm"
+  },
+  {
+   "big": "Certificate",
+   "small": "Compliance issued on completion"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Switchboard upgrade",
+   "note": "Up to 8 circuits with RCBOs",
+   "kind": "From",
+   "price": "$1,290"
+  },
+  {
+   "name": "Add safety switch",
+   "note": "Per circuit",
+   "kind": "From",
+   "price": "$220"
+  },
+  {
+   "name": "Meter box relocation",
+   "note": "Coordinated with your retailer",
+   "kind": "Quote",
+   "price": "On site"
+  },
+  {
+   "name": "Board inspection",
+   "note": "Written report with photos",
+   "kind": "Fixed",
+   "price": "$165"
+  }
+ ],
+ "steps": [
+  {
+   "label": "01",
+   "title": "Book an inspection",
+   "text": "We check the board and tell you what’s needed, in writing."
+  },
+  {
+   "label": "02",
+   "title": "Fixed price",
+   "text": "One price for the whole job, before we start."
+  },
+  {
+   "label": "03",
+   "title": "Install day",
+   "text": "Power off for a few hours. We tell you exactly when."
+  },
+  {
+   "label": "04",
+   "title": "Certificate",
+   "text": "Compliance certificate emailed the same day."
+  }
+ ],
+ "work": [
+  {
+   "title": "Fuse board to RCBO board",
+   "where": "Robina",
+   "tone": "#33322E"
+  },
+  {
+   "title": "Board plus EV circuit",
+   "where": "Burleigh",
+   "tone": "#33322E"
+  },
+  {
+   "title": "Meter box relocation",
+   "where": "Southport",
+   "tone": "#33322E"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Old board was a fire risk. Swapped in a day and he explained every circuit.",
+   "who": "Grace H.",
+   "job": "Switchboard"
+  },
+  {
+   "text": "The quote was the bill. No surprises.",
+   "who": "Tom A.",
+   "job": "Switchboard"
+  },
+  {
+   "text": "Showed up exactly when the tracking said.",
+   "who": "Rhonda P.",
+   "job": "Safety switches"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I need a switchboard upgrade?",
+   "a": "If you have ceramic fuses, no safety switches, or breakers that keep tripping, it’s worth an inspection."
+  },
+  {
+   "q": "How long is the power off?",
+   "a": "Usually 3 to 5 hours on install day. We plan around fridges and medical equipment."
+  },
+  {
+   "q": "Will I get a certificate?",
+   "a": "Yes, a compliance certificate is issued for every switchboard job."
+  },
+  {
+   "q": "Can you add an EV charger circuit at the same time?",
+   "a": "Yes, and it’s cheaper than doing it later."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "EV chargers",
+     "href": "/services/ev-chargers"
+    },
+    {
+     "label": "Safety switches",
+     "href": "/services/safety-switches"
+    },
+    {
+     "label": "Fault finding",
+     "href": "/services/fault-finding"
+    },
+    {
+     "label": "LED lighting",
+     "href": "/services/lighting"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Varsity Lakes",
+     "href": "/areas/varsity-lakes"
+    },
+    {
+     "label": "Mudgeeraba",
+     "href": "/areas/mudgeeraba"
+    },
+    {
+     "label": "Burleigh",
+     "href": "/areas/burleigh"
+    },
+    {
+     "label": "Merrimac",
+     "href": "/areas/merrimac"
+    },
+    {
+     "label": "Clear Island Waters",
+     "href": "/areas/clear-island-waters"
+    },
+    {
+     "label": "Mermaid Waters",
+     "href": "/areas/mermaid-waters"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/switchboards"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/robina"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#F5C400';
+    var theme = {"bg": "#121212", "surface": "#1B1B1B", "card": "#1B1B1B", "ink": "#F4F1E8", "muted": "#BDB8AC", "line": "#2E2E2E", "onBrand": "#121212", "dark": "#1B1B1B", "onDark": "#F4F1E8", "mutedDark": "#BDB8AC", "lineDark": "#2E2E2E", "cardDark": "#1F1F1F", "ok": "#9BD26A", "okDark": "#9BD26A", "font": "'Space Grotesk', system-ui, sans-serif", "display": "'Space Grotesk', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.04em", "cardR": "6px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.85, "headScale": 1.15, "align": "left", brand: brand, star: brand, starDark: brand, radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

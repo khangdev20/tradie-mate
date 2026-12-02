@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cool Air pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7FBFC}</style>
+</helmet>
+<div style="background: #F7FBFC">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Aircon died in the heat? Same-day callouts across Townsville" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5l3 2 3-2M9 19.5l3-2 3 2" business="Cool Air" word-size="{{ 22 }}" cta="Book a service" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Split systems · Townsville" title="The right size split," accent="installed in a day." lede="We size the system to the room, install it neatly and register the warranty for you." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="line" tone="surface" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" heading="Recent split system installs" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about split system installs. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Get a price for split system installs" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Cool Air Townsville · ABN 00 000 000 000 · ARC licence L000000 · QBCC 0000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0E7C86", "options": ["#0E7C86", "#0F2A33", "#2563EB", "#C2410C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4250}}'>
+var DATA = {
+ "suburbs": [
+  "Thuringowa Central",
+  "Condon",
+  "Rasmussen",
+  "Kelso",
+  "Gulliver",
+  "Heatley",
+  "Vincent",
+  "Cranbrook"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Split system installs"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $1,690",
+   "small": "2.5 kW supply and install"
+  },
+  {
+   "big": "1 day",
+   "small": "Back-to-back install"
+  },
+  {
+   "big": "5 years",
+   "small": "Manufacturer warranty"
+  }
+ ],
+ "prices": [
+  {
+   "name": "2.5 kW split",
+   "note": "Bedrooms up to 20 m²",
+   "kind": "From",
+   "price": "$1,690"
+  },
+  {
+   "name": "5 kW split",
+   "note": "Living areas up to 40 m²",
+   "kind": "From",
+   "price": "$2,290"
+  },
+  {
+   "name": "7 kW split",
+   "note": "Open plan up to 60 m²",
+   "kind": "From",
+   "price": "$2,890"
+  },
+  {
+   "name": "Old unit removal",
+   "note": "Gas recovered and recycled",
+   "kind": "Fixed",
+   "price": "$120"
+  }
+ ],
+ "steps": [
+  {
+   "label": "01",
+   "title": "Room check",
+   "text": "We measure and check the wall and power."
+  },
+  {
+   "label": "02",
+   "title": "Fixed quote",
+   "text": "One price for supply and install."
+  },
+  {
+   "label": "03",
+   "title": "Install",
+   "text": "Back-to-back in about 4 hours."
+  },
+  {
+   "label": "04",
+   "title": "Handover",
+   "text": "Warranty registered, filters explained."
+  }
+ ],
+ "work": [
+  {
+   "title": "Bedroom split",
+   "where": "Kirwan",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Living room 7 kW",
+   "where": "Douglas",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Two-room install",
+   "where": "Annandale",
+   "tone": "#24434C"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Told us a smaller unit would do the job and saved us $600.",
+   "who": "Ben H.",
+   "job": "Split install"
+  },
+  {
+   "text": "Pipe cover is neat and the outdoor unit is out of the way.",
+   "who": "Kate M.",
+   "job": "Split install"
+  },
+  {
+   "text": "In and out in half a day.",
+   "who": "Sam O.",
+   "job": "Split install"
+  }
+ ],
+ "faq": [
+  {
+   "q": "What size do I need?",
+   "a": "Roughly 1 kW per 8–10 m² in Townsville, but sun and ceiling height matter. We measure on site."
+  },
+  {
+   "q": "How long does an install take?",
+   "a": "About 4 hours for a back-to-back install."
+  },
+  {
+   "q": "Do you remove the old unit?",
+   "a": "Yes. Refrigerant is recovered and the unit is recycled."
+  },
+  {
+   "q": "Which brands do you install?",
+   "a": "Most major brands. We recommend based on your room, not commission."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Aircon servicing",
+     "href": "/services/servicing"
+    },
+    {
+     "label": "Breakdown repairs",
+     "href": "/services/repairs"
+    },
+    {
+     "label": "Ducted systems",
+     "href": "/services/ducted"
+    },
+    {
+     "label": "Gas re-charge",
+     "href": "/services/regas"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Thuringowa Central",
+     "href": "/areas/thuringowa-central"
+    },
+    {
+     "label": "Condon",
+     "href": "/areas/condon"
+    },
+    {
+     "label": "Rasmussen",
+     "href": "/areas/rasmussen"
+    },
+    {
+     "label": "Kelso",
+     "href": "/areas/kelso"
+    },
+    {
+     "label": "Gulliver",
+     "href": "/areas/gulliver"
+    },
+    {
+     "label": "Heatley",
+     "href": "/areas/heatley"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/split-system-install"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/kirwan"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#0E7C86';
+    var theme = {"bg": "#F7FBFC", "surface": "#E6F3F5", "card": "#FFFFFF", "ink": "#0F2A33", "muted": "#47626B", "line": "#DCE9EC", "onBrand": "#FFFFFF", "dark": "#0F2A33", "onDark": "#F7FBFC", "mutedDark": "#A9C6CC", "lineDark": "#24434C", "cardDark": "#1A3842", "okDark": "#7FE0B0", "font": "'Plus Jakarta Sans', system-ui, sans-serif", "display": "'Plus Jakarta Sans', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.03em", "cardR": "20px", "maxW": "1240px", "cardStyle": "outline", "density": 1.1, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '6px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

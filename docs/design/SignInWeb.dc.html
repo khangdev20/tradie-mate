@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1A1A1A;background:#FAFAF8;font-feature-settings:"tnum"}
+a,button,input{font-family:inherit}
+a{color:inherit;text-decoration:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;padding:0;background:none;color:inherit;cursor:pointer;text-align:left}
+h1,h2,p{margin:0}
+:is(a,button,input):focus-visible{outline:2px solid #1F3D2B;outline-offset:2px}
+.seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:#EEEDE8}
+.seg button{flex:1;min-height:32px;border-radius:6px;font-size:13px;font-weight:500;color:#605E58;text-align:center}
+.seg button[aria-pressed="true"]{background:#fff;color:#1A1A1A}
+.fl{display:block;font-size:13px;font-weight:500;color:#605E58;margin-bottom:6px}
+.in{display:block;width:100%;min-width:0;min-height:40px;box-sizing:border-box;border:1.5px solid transparent;border-radius:8px;background:#F3F2EE;padding:0 12px;font-size:14px;color:#1A1A1A}
+.in::placeholder{color:#686660}
+.in:focus{border-color:#2E6B45;background:#EEEDE8;outline:none}
+.in[aria-invalid="true"]{border-color:#A32B2A}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;padding:0 16px;border-radius:8px;box-sizing:border-box;font-size:14px;font-weight:500;text-align:center;white-space:nowrap}
+.bp{background:#2E6B45;color:#fff}.bp:hover{background:#1F3D2B}
+.bp[disabled]{opacity:.45;cursor:not-allowed}
+.bo{border:1px solid #C9C6BD;background:#fff;color:#1A1A1A}.bo:hover{background:#F3F2EE}
+.tx{display:inline-flex;align-items:center;min-height:32px;font-size:14px;font-weight:500;color:#2E6B45;text-decoration:underline;text-underline-offset:4px}
+.tx:hover{color:#1F3D2B}
+.mut{color:#605E58}
+.err{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#FCEBEB;color:#A32B2A;font-size:14px;line-height:20px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#FAFAF8">
+
+  <div style="position:relative;flex:5 1 480px;min-width:0;box-sizing:border-box;background:#1F3D2B;color:#F4F1E8;overflow:hidden;display:flex;flex-direction:column;padding:56px clamp(24px,5vw,72px)">
+    <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:26px 26px" aria-hidden="true"></div>
+    <div style="position:relative;display:flex;align-items:center;gap:10px">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" style="flex:none;stroke:none"><rect width="34" height="34" rx="10" fill="#2E6B45"/><rect x="5" y="12" width="24" height="10" rx="3" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="12.5" y="14.5" width="9" height="5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="17" cy="17" r="1.7" fill="#fff"/><path d="M8.5 12v2.2M25.5 12v2.2M8.5 22v-2.2M25.5 22v-2.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span style="font-size:18px;font-weight:600;letter-spacing:-0.3px">TradieMate Business</span>
+    </div>
+    <h2 style="position:relative;font-size:clamp(36px,4vw,56px);font-weight:600;letter-spacing:-2px;line-height:1.05;margin-top:72px;max-width:480px">Your website, your crew, your numbers.</h2>
+    <p style="position:relative;font-size:17px;line-height:25px;color:#A9C3B1;margin-top:20px;max-width:380px">Enquiries, quotes, schedule and payments in one place.</p>
+    <div aria-hidden="true" style="position:relative;margin-top:auto;padding-top:56px;align-self:flex-end;width:260px;transform:rotate(4deg)">
+      <svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:10px;stroke:none"><polygon points="0.0,0 21.1,10 42.1,0 63.2,10 84.2,0 105.3,10 126.3,0 147.4,10 168.4,0 189.5,10 210.5,0 231.6,10 252.6,0 273.7,10 294.7,0 315.8,10 336.8,0 357.9,10 378.9,0 400.0,10 400,10 0,10" fill="#FFFDF8"/></svg>
+      <div style="background:#FFFDF8;padding:14px 18px 12px;color:#1A1A1A">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:1px;color:#6B6962"><span>INVOICE 1042</span><span>TUE 2 DEC</span></div>
+        <div style="display:flex;align-items:baseline;font-size:14px;margin-top:9px"><span>Hot water repair</span><i style="flex:1;border-bottom:1px dotted #B9B6AC;margin:0 6px;transform:translateY(-3px)"></i><span>$286.00</span></div>
+        <div style="margin-top:11px;padding-top:10px;border-top:1px dashed #C9C6BD;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:600;letter-spacing:1px;color:#6B6962">TOTAL INCL. GST</span><span style="font-size:17px;font-weight:600">$286.00</span></div>
+      </div>
+      <svg viewBox="0 0 400 10" preserveAspectRatio="none" aria-hidden="true" style="display:block;width:100%;height:10px;stroke:none"><polygon points="0.0,10 21.1,0 42.1,10 63.2,0 84.2,10 105.3,0 126.3,10 147.4,0 168.4,10 189.5,0 210.5,10 231.6,0 252.6,10 273.7,0 294.7,10 315.8,0 336.8,10 357.9,0 378.9,10 400.0,0 400,0 0,0" fill="#FFFDF8"/></svg>
+      <div style="position:absolute;right:40px;bottom:-22px;transform:rotate(-12deg);border:2px solid #2E6B45;color:#2E6B45;background:rgba(255,253,248,.94);border-radius:8px;padding:4px 12px;font-size:14px;font-weight:700;letter-spacing:2px">PAID</div>
+    </div>
+  </div>
+
+  <main style="flex:7 1 560px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px">
+    <div style="width:100%;max-width:400px">
+      <h1 style="font-size:32px;font-weight:600;letter-spacing:-0.8px;line-height:38px">Sign in</h1>
+      <p class="mut" style="font-size:16px;line-height:23px;margin-top:8px">Use the same account as the TradieMate app.</p>
+
+      <div class="seg" role="group" aria-label="Sign-in method" style="margin-top:28px">
+        <button type="button" aria-pressed="{{ phonePressed }}" onClick="{{ pickPhone }}">Mobile number</button>
+        <button type="button" aria-pressed="{{ emailPressed }}" onClick="{{ pickEmail }}">Email</button>
+      </div>
+
+      <form onSubmit="{{ submit }}" style="display:flex;flex-direction:column;gap:16px;margin-top:24px" aria-busy="{{ busyAttr }}">
+        <sc-if value="{{ showPhone }}" hint-placeholder-val="{{ true }}">
+          <div>
+            <label class="fl" for="w-phone">Australian mobile number</label>
+            <input class="in" id="w-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0412 345 678" value="{{ phone }}" onInput="{{ typePhone }}" aria-invalid="{{ phoneInvalid }}">
+          </div>
+        </sc-if>
+        <sc-if value="{{ showCode }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <label class="fl" for="w-code">Six-digit code</label>
+            <input class="in" id="w-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" value="{{ code }}" onInput="{{ typeCode }}" aria-invalid="{{ codeInvalid }}" style="letter-spacing:6px;font-size:16px;font-weight:600">
+            <p class="mut" style="font-size:14px;line-height:20px;margin-top:8px">Enter the code sent to {{ phone }}.</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{ showEmail }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div>
+              <label class="fl" for="w-email">Email</label>
+              <input class="in" id="w-email" type="email" autocomplete="username" value="{{ email }}" onInput="{{ typeEmail }}" aria-invalid="{{ emailInvalid }}">
+            </div>
+            <div>
+              <label class="fl" for="w-pass">Password</label>
+              <input class="in" id="w-pass" type="password" autocomplete="current-password" value="{{ pass }}" onInput="{{ typePass }}" aria-invalid="{{ emailInvalid }}">
+              <a class="tx" href="ForgotPassword.dc.html" style="margin-top:4px">Forgot your password?</a>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+          <div class="err" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/></svg><span>{{ errorText }}</span></div>
+        </sc-if>
+        <sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}">
+          <p class="mut" role="status" style="font-size:14px;line-height:20px">{{ noteText }}</p>
+        </sc-if>
+
+        <button class="btn bp" type="submit" disabled="{{ busy }}" style="text-align:center">{{ primaryLabel }}</button>
+
+        <sc-if value="{{ showCode }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px">
+            <button class="tx" type="button" onClick="{{ resend }}">Send a new code</button>
+            <button class="tx" type="button" onClick="{{ changeNumber }}">Change number</button>
+          </div>
+        </sc-if>
+      </form>
+
+      <div style="display:flex;align-items:center;gap:16px;margin-top:28px;font-size:14px;color:#605E58" aria-hidden="true"><i style="flex:1;height:1px;background:#E8E6E0"></i>or<i style="flex:1;height:1px;background:#E8E6E0"></i></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+        <a class="btn" href="#" aria-label="Continue with Apple" style="flex:1 1 150px;width:auto;background:#000;color:#fff"><img src="assets/logos/apple-logo.png" alt="" width="18" height="18" style="filter:invert(1)">Apple</a>
+        <a class="btn bo" href="#" aria-label="Continue with Google" style="flex:1 1 150px;width:auto"><img src="assets/logos/google-g.png" alt="" width="18" height="18">Google</a>
+      </div>
+
+      <p class="mut" style="font-size:14px;line-height:20px;margin-top:32px;padding-top:20px;border-top:1px solid #E8E6E0">New to TradieMate? Create your account in the app first, then come back here.</p>
+      <p style="font-size:13px;margin-top:12px;color:#605E58"><a href="#" style="text-decoration:underline">Terms</a> · <a href="#" style="text-decoration:underline">Privacy</a></p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { method: 'phone', step: 'enter', phone: '', code: '', email: '', pass: '', error: '', busy: false, note: '' };
+  }
+  renderVals() {
+    const s = this.state;
+    const phone = s.method === 'phone', code = phone && s.step === 'code';
+    const mobile = (v) => { const c = v.replace(/[\s()-]/g, ''); const n = c.startsWith('04') ? '+61' + c.slice(1) : c; return /^\+614\d{8}$/.test(n) ? n : null; };
+    const go = (patch) => this.setState(Object.assign({ error: '', note: '' }, patch));
+    return {
+      phonePressed: String(phone), emailPressed: String(!phone),
+      showPhone: phone && s.step === 'enter', showCode: code, showEmail: !phone,
+      phone: s.phone, code: s.code, email: s.email, pass: s.pass,
+      phoneInvalid: String(!!s.error && phone && !code), codeInvalid: String(!!s.error && code), emailInvalid: String(!!s.error && !phone),
+      hasError: !!s.error, errorText: s.error, hasNote: !!s.note, noteText: s.note,
+      busy: s.busy, busyAttr: String(s.busy),
+      primaryLabel: s.busy ? 'Please wait…' : (phone && !code ? 'Send code' : 'Sign in'),
+      pickPhone: () => go({ method: 'phone', step: 'enter', code: '' }),
+      pickEmail: () => go({ method: 'email', step: 'enter', code: '' }),
+      typePhone: (e) => this.setState({ phone: e.target.value }),
+      typeCode: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }),
+      typeEmail: (e) => this.setState({ email: e.target.value }),
+      typePass: (e) => this.setState({ pass: e.target.value }),
+      resend: () => go({ note: 'New code sent to ' + s.phone + '.' }),
+      changeNumber: () => go({ step: 'enter', code: '' }),
+      submit: (e) => {
+        e.preventDefault();
+        if (phone && !code) {
+          if (!mobile(s.phone)) { go({ error: 'Enter an Australian mobile number, such as 0412 345 678.' }); return; }
+          go({ step: 'code', note: 'Code sent to ' + s.phone + '.' });
+        } else if (code) {
+          if (!/^\d{6}$/.test(s.code) || s.code === '000000') { go({ error: 'That code didn’t work. Check it or send a new code.' }); return; }
+          go({ busy: true, note: 'Signed in. Taking you to your control panel…' });
+        } else {
+          if (!/^\S+@\S+\.\S+$/.test(s.email.trim()) || s.pass.length < 8) { go({ error: 'That email and password didn’t work. Check them and try again.' }); return; }
+          go({ busy: true, note: 'Signed in. Taking you to your control panel…' });
+        }
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

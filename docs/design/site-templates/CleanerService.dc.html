@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spruce pack — Service</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF8FF}</style>
+</helmet>
+<div style="background: #FBF8FF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out? Bond cleans booked within 48 hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" business="Spruce" word-size="{{ 24 }}" divider="{{ false }}" cta="Get a price" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="End-of-lease · Canberra" title="Bond back," accent="or we come back." lede="A full end-of-lease clean to the agent’s checklist. If they flag anything within 72 hours, we fix it free." primary="Get a fixed quote" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Options and prices" intro="All prices include GST. You get a fixed price before any work starts." items="{{prices}}" hint-size="100%,520px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="cards" tone="base" heading="How it works" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" heading="Recent bond cleaning" sub="Photos from finished jobs" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="What customers say" rating="4.9" count="24 reviews for this service" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Common questions" intro="Straight answers about bond cleaning. Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F1EAFB" job-types="{{jobTypes}}" heading="Get a price for bond cleaning" intro="Tell us a little about the job and your suburb." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Spruce Cleaning · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#6D3FC0", "options": ["#6D3FC0", "#0E7C86", "#C2185B", "#2A1F3D"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 4350}}'>
+var DATA = {
+ "suburbs": [
+  "Turner",
+  "Reid",
+  "Ainslie",
+  "Dickson",
+  "Acton",
+  "City",
+  "Campbell",
+  "O’Connor"
+ ],
+ "jobTypes": [
+  "Bond clean",
+  "Regular clean",
+  "Deep clean",
+  "Carpets"
+ ],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "Bond cleaning"
+  }
+ ],
+ "facts": [
+  {
+   "big": "From $420",
+   "small": "2-bedroom unit"
+  },
+  {
+   "big": "4–6 hrs",
+   "small": "Two cleaners"
+  },
+  {
+   "big": "72 hr",
+   "small": "Bond-back guarantee"
+  }
+ ],
+ "prices": [
+  {
+   "name": "1-bed unit",
+   "note": "Oven, windows inside",
+   "kind": "From",
+   "price": "$320"
+  },
+  {
+   "name": "2-bed unit or house",
+   "note": "Oven, windows inside",
+   "kind": "From",
+   "price": "$420"
+  },
+  {
+   "name": "3-bed house",
+   "note": "Oven, windows inside",
+   "kind": "From",
+   "price": "$540"
+  },
+  {
+   "name": "Carpet steam clean",
+   "note": "Per room add-on",
+   "kind": "From",
+   "price": "$45"
+  }
+ ],
+ "steps": [
+  {
+   "label": "Step 1",
+   "title": "Instant price",
+   "text": "Pick bedrooms, bathrooms and extras."
+  },
+  {
+   "label": "Step 2",
+   "title": "Book your day",
+   "text": "Usually within 48 hours."
+  },
+  {
+   "label": "Step 3",
+   "title": "Agent checklist",
+   "text": "We clean to the REA checklist and send photos."
+  },
+  {
+   "label": "Step 4",
+   "title": "72-hour guarantee",
+   "text": "Anything flagged, we fix free."
+  }
+ ],
+ "work": [
+  {
+   "title": "2-bed unit",
+   "where": "Braddon",
+   "tone": "#DCCFF2"
+  },
+  {
+   "title": "3-bed house",
+   "where": "Kambah",
+   "tone": "#DCCFF2"
+  },
+  {
+   "title": "Townhouse",
+   "where": "Gungahlin",
+   "tone": "#DCCFF2"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Full bond back, no questions from the agent.",
+   "who": "Zoe R.",
+   "job": "Bond clean"
+  },
+  {
+   "text": "They sent photos of every room when they finished.",
+   "who": "Luke B.",
+   "job": "Bond clean"
+  },
+  {
+   "text": "Came back the next day to redo one window. No fuss.",
+   "who": "Ella W.",
+   "job": "Bond clean"
+  }
+ ],
+ "faq": [
+  {
+   "q": "What’s included?",
+   "a": "Everything on the standard agent checklist: kitchen, oven, bathrooms, windows inside, skirting, floors."
+  },
+  {
+   "q": "Do I need to be home?",
+   "a": "No. Leave a key or code and we’ll send photos when we’re done."
+  },
+  {
+   "q": "What if the agent isn’t happy?",
+   "a": "Tell us within 72 hours and we’ll come back to fix it free."
+  },
+  {
+   "q": "Do you bring products?",
+   "a": "Yes, including eco options on request."
+  }
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Regular cleaning",
+     "href": "/services/regular"
+    },
+    {
+     "label": "Deep cleaning",
+     "href": "/services/deep"
+    },
+    {
+     "label": "Carpet steam cleaning",
+     "href": "/services/carpet"
+    },
+    {
+     "label": "Office cleaning",
+     "href": "/services/office"
+    }
+   ]
+  },
+  {
+   "title": "Areas we cover",
+   "links": [
+    {
+     "label": "Turner",
+     "href": "/areas/turner"
+    },
+    {
+     "label": "Reid",
+     "href": "/areas/reid"
+    },
+    {
+     "label": "Ainslie",
+     "href": "/areas/ainslie"
+    },
+    {
+     "label": "Dickson",
+     "href": "/areas/dickson"
+    },
+    {
+     "label": "Acton",
+     "href": "/areas/acton"
+    },
+    {
+     "label": "City",
+     "href": "/areas/city"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bond-cleaning"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/braddon"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#6D3FC0';
+    var theme = {"bg": "#FBF8FF", "surface": "#F1EAFB", "card": "#FFFFFF", "ink": "#2A1F3D", "muted": "#5C5270", "line": "#E9E1F5", "onBrand": "#FFFFFF", "dark": "#2A1F3D", "onDark": "#FBF8FF", "mutedDark": "#CFC4E3", "lineDark": "#43365C", "cardDark": "#372A50", "ok": "#2F6B12", "font": "Nunito, system-ui, sans-serif", "display": "Nunito, system-ui, sans-serif", "dWeight": "800", "dTrack": "-0.02em", "cardR": "28px", "maxW": "1240px", "cardStyle": "filled", "density": 1.2, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '8px' : shape === 'Pill' ? '999px' : '18px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

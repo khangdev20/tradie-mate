@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticky call bar (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@media (min-width: 900px){.tm-sticky{display:none !important}}
+</style>
+</helmet>
+<div class="tm-sticky" style="--d: {{t.density}}; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: {{c.bg}}; border-top: 1px solid {{c.line}}; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; gap: 8px; font-family: {{t.font}}">
+<a href="tel:{{phone}}" style="flex: 1; height: 52px; border-radius: {{t.radius}}; background: {{t.brand}}; color: {{t.onBrand}}; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call</a>
+<a href="{{bookHref}}" style="flex: 1; height: 52px; border-radius: {{t.radius}}; border: 1.5px solid {{c.ink}}; color: {{c.ink}}; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{bookLabel}}</a>
+<sc-if value="{{showSms}}" hint-placeholder-val="{{ true }}"><a href="sms:{{phone}}" aria-label="Send a text" style="width: 52px; height: 52px; border-radius: {{t.radius}}; background: {{c.card}}; border: 1px solid {{c.line}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></a></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"tone":{"editor":"enum","options":["base","dark"],"default":"base"},"phone":{"editor":"text","default":"0400 000 000"},"bookLabel":{"editor":"text","default":"Book online"},"$preview":{"width":390,"height":120}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'base');
+    return {
+      t: t, c: c,
+      phone: p.phone || '0400 000 000',
+      bookLabel: p.bookLabel || 'Book online', bookHref: p.bookHref || '/book',
+      showSms: p.sms ?? true
+    };
+  }
+}
+</script>
+</body>
+</html>

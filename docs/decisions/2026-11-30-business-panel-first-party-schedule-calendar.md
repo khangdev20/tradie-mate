@@ -4,7 +4,7 @@
 - **Date created:** 2026-11-30
 - **Status:** `STATUS: APPROVED`
 - **Scope of impact:** `tradie-mate-business/panel` (Schedule), `packages/ui` (`dash` schedule primitives), deps (`@fullcalendar/react`, `temporal-polyfill`)
-- **Supersedes:** [2026-11-30-business-panel-schedule-fullcalendar.md](2026-11-30-business-panel-schedule-fullcalendar.md) (APPROVED Option A — FullCalendar) after visual review: library chrome does not sit cleanly on TradieMate `--tm-*` / shell hierarchy.
+- **Supersedes:** [2026-11-30-business-panel-schedule-fullcalendar.md](archive/2026-11-30-business-panel-schedule-fullcalendar.md) (APPROVED Option A — FullCalendar) after visual review: library chrome does not sit cleanly on TradieMate `--tm-*` / shell hierarchy.
 - **Related design:** `docs/design/SiteSchedule.dc.html` (crew × day); product still wants a clear week schedule + unassigned panel.
 
 ---

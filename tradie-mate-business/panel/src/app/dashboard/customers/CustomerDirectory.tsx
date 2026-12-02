@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 import {
-  DashCard,
-  DataRow,
-  DataTable,
-  DetailPanel,
-  Eyebrow,
-  FilterChipCount,
-  LeaderRow,
-  SampleAction,
-  SearchInput,
-  TableScroll,
-  type Column,
   Avatar,
   ButtonLink,
-  StatusText,
+  DataRow,
+  DataTable,
+  DashboardPage,
+  DetailPanel,
+  Group,
+  GroupHeader,
+  GroupRow,
+  SampleAction,
+  SearchInput,
+  Segmented,
+  TableScroll,
+  cn,
+  type Column,
 } from "@tradiemate/ui";
 import { customers } from "../_data/customers";
 
@@ -29,8 +30,11 @@ type Customer = (typeof customers)[number];
 type Filter = keyof typeof filters;
 
 const columns: Column[] = [
-  { header: "Customer" }, { header: "Source" }, { header: "Jobs", numeric: true },
-  { header: "Spent", numeric: true }, { header: "Last job" },
+  { header: "Customer" },
+  { header: "Source", width: 84 },
+  { header: "Jobs", numeric: true, width: 40 },
+  { header: "Spent", numeric: true, width: 80 },
+  { header: "Last job", width: 84 },
 ];
 
 export function CustomerDirectory() {
@@ -43,68 +47,110 @@ export function CustomerDirectory() {
   const selected = visible.find(({ name }) => name === selection) ?? visible[0];
 
   return (
-    <>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <SearchInput type="search" label="Search customers" placeholder="Search name, suburb or phone" className="w-[285px]!" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Customer filters">
-          {(Object.keys(filters) as Filter[]).map((label) => (
-            <FilterChipCount key={label} selected={label === filter} onSelect={() => setFilter(label)}
-              count={customers.filter(filters[label]).length}>{label}</FilterChipCount>
-          ))}
-        </div>
+    <DashboardPage
+      currentHref="/dashboard/customers"
+      title="Customers"
+      actions={
+        <>
+          <SearchInput type="search" label="Search customers" placeholder="Search name, suburb or phone" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <SampleAction size="sm" variant="secondary">Export CSV</SampleAction>
+          <SampleAction size="sm" icon="plus">Add customer</SampleAction>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Customer filters"
+          className="w-fit"
+          options={(Object.keys(filters) as Filter[]).map((label) => ({
+            value: label,
+            label,
+            count: customers.filter(filters[label]).length,
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
+        <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. People from your website join here when you accept their job.</span>
       </div>
-      <div className="mt-5 flex flex-col items-start gap-6 xl:flex-row">
+      <div className="mt-3.5 flex flex-col items-start gap-4 xl:flex-row">
         <div className="w-full min-w-0 flex-1">
           <TableScroll label="Customer directory">
-            <DataTable columns={columns} label="Customers" className="min-w-[540px]">
-              {visible.map((customer) => (
-                <DataRow key={customer.name} columns={columns} selected={selected?.name === customer.name} onSelect={() => setSelection(customer.name)}
-                  cells={[
-                    <span className="flex items-center gap-3" key={customer.name}>
-                      <Avatar name={customer.name} tone="soft" size={40} />
-                      <span>
-                        <span className="block font-medium">{customer.name}</span>
-                        <span className="block text-[13px] text-tm-muted">{customer.suburb}</span>
-                        {customer.balance ? <StatusText tone="warning">{customer.balance}</StatusText> : null}
-                      </span>
-                    </span>,
-                    customer.source, customer.jobs, customer.spent ? `$${customer.spent.toLocaleString("en-AU")}` : "–", customer.last,
-                  ]} />
-              ))}
-            </DataTable>
+            <Group as="div" className="overflow-x-auto!">
+              <DataTable columns={columns} label="Customers" className="tm-rows-44 min-w-[540px]">
+                {visible.map((customer) => (
+                  <DataRow key={customer.name} columns={columns} selected={selected?.name === customer.name} onSelect={() => setSelection(customer.name)}
+                    cells={[
+                      <span className="flex min-w-0 items-center gap-2.5" key={customer.name}>
+                        <Avatar name={customer.name} tone="soft" size={28} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium leading-4">{customer.name}</span>
+                          <span className="block truncate text-[12px] leading-[15px] text-tm-os-muted">
+                            {customer.suburb}
+                            {customer.balance ? <> · <span className="font-medium text-tm-warn-text">{customer.balance}</span></> : null}
+                          </span>
+                        </span>
+                      </span>,
+                      <span className="text-tm-os-muted" key="source">{customer.source}</span>,
+                      customer.jobs,
+                      customer.spent ? `$${customer.spent.toLocaleString("en-AU")}` : "–",
+                      <span className="text-tm-os-muted" key="last">{customer.last}</span>,
+                    ]} />
+                ))}
+              </DataTable>
+            </Group>
           </TableScroll>
-          {!visible.length ? <p role="status" className="p-4 text-tm-muted">No customers match your search.</p> : null}
+          {!visible.length ? <p role="status" className="p-4 text-[13px] text-tm-os-muted">No customers match your search.</p> : null}
         </div>
-        {selected ? <DetailPanel label="Customer details"><CustomerDetails customer={selected} /></DetailPanel> : null}
+        {selected ? <DetailPanel label="Customer details" className="xl:w-[324px]!"><CustomerDetails customer={selected} /></DetailPanel> : null}
       </div>
-    </>
+    </DashboardPage>
   );
 }
 
 function CustomerDetails({ customer }: { customer: Customer }) {
   return (
-    <DashCard>
-      <div className="flex items-center gap-3">
-        <Avatar name={customer.name} size={48} tone="soft" className="bg-tm-surface!" />
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">{customer.name}</h2>
-          <p className="text-[13px] text-tm-muted">{customer.suburb} · {customer.source}</p>
+    <div className="w-full min-w-0">
+      <Group aria-label={customer.name}>
+        <div className="flex items-center gap-3 px-3.5 pt-4 pb-3">
+          <Avatar name={customer.name} size={44} tone="soft" />
+          <div className="min-w-0">
+            <h2 className="truncate text-[16px]! font-semibold leading-[22px]">{customer.name}</h2>
+            <p className="truncate text-[13px] text-tm-os-muted">{customer.suburb} · {customer.source}</p>
+          </div>
         </div>
-      </div>
-      <div className="mt-4 border-t border-dashed border-tm-hairline-strong pt-3 leading-6">
-        <p>{customer.phone}</p>
-        <p className="break-all text-tm-muted">{customer.email}</p>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <ButtonLink href="/dashboard/schedule" size="sm">New job</ButtonLink>
-        <SampleAction variant="secondary" size="sm">Send text</SampleAction>
-      </div>
-      {customer.note ? <p className="mt-4 rounded-tm-control bg-tm-surface p-3 text-[13px] text-tm-muted"><strong className="font-semibold text-tm-ink">Note.</strong> {customer.note}</p> : null}
-      <Eyebrow className="mb-1 mt-4">HISTORY</Eyebrow>
-      {customer.history.length ? customer.history.map(([date, job, status]) => (
-        <LeaderRow key={date} label={<><span className="mr-2 text-tm-muted">{date}</span>{job}</>}
-          value={<StatusText className="whitespace-nowrap text-[13px]!" tone={status.includes("owing") ? "warning" : status.includes("paid") || status === "Booked" ? "positive" : "neutral"}>{status}</StatusText>} />
-      )) : <p className="text-tm-muted">No jobs yet.</p>}
-    </DashCard>
+        <div className="flex gap-2 px-3.5 pb-3.5">
+          <ButtonLink href="/dashboard/schedule" size="sm" className="flex-1">New job</ButtonLink>
+          <SampleAction variant="secondary" size="sm" className="flex-1">Send text</SampleAction>
+        </div>
+        <div className="flex min-h-[34px] items-center gap-3 border-t border-tm-os-row-line px-3.5 py-[7px] text-[13px]">
+          <span className="w-16 shrink-0 text-tm-os-muted">Phone</span>
+          <span>{customer.phone}</span>
+        </div>
+        <div className="flex min-h-[34px] items-center gap-3 border-t border-tm-os-row-line px-3.5 py-[7px] text-[13px]">
+          <span className="w-16 shrink-0 text-tm-os-muted">Email</span>
+          <span className="min-w-0 truncate">{customer.email}</span>
+        </div>
+      </Group>
+      {customer.note ? (
+        <Group aria-label="Note" className="mt-3">
+          <div className="px-3.5 py-[7px] text-[13px]">
+            <p className="mb-0.5 text-tm-os-muted">Note</p>
+            <p className="leading-[19px]">{customer.note}</p>
+          </div>
+        </Group>
+      ) : null}
+      <Group aria-label="History" className="mt-3">
+        <GroupHeader className="h-[34px]! text-[12px]! text-tm-os-muted!">History</GroupHeader>
+        {customer.history.length ? customer.history.map(([date, job, status]) => (
+          <GroupRow key={`${date}-${job}`} className="min-h-9!">
+            <span className="w-16 shrink-0 text-tm-os-muted">{date}</span>
+            <span className="min-w-0 flex-1 truncate">{job}</span>
+            <span className={cn("shrink-0 text-[12px]", status.includes("owing") ? "text-tm-warn-text" : "text-tm-os-muted")}>{status}</span>
+          </GroupRow>
+        )) : (
+          <GroupRow className="min-h-9! text-tm-os-muted">No jobs yet.</GroupRow>
+        )}
+      </Group>
+    </div>
   );
 }

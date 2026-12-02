@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="{{anchor}}" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(80px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 34px">
+<h2 style="{{h2}}">{{heading}}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: {{gap}}">
+<sc-for list="{{items}}" as="s" hint-placeholder-count="4">
+<div style="{{itemStyle}}">
+<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ false }}"><div style="height: 180px; border-radius: 10px; background: {{s.tone}}; padding: 14px; font-size: 13px; color: #18222F">{{s.photo}}</div></sc-if>
+<span style="font-size: 15px; font-weight: 600; color: {{accent}}">{{s.label}}</span>
+<span style="font-size: 21px; font-weight: 600">{{s.title}}</span>
+<span style="font-size: 15px; line-height: 1.55; color: {{c.muted}}">{{s.text}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"items":{"editor":null},"variant":{"editor":"enum","options":["line","cards","photo"],"default":"line"},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"surface"},"heading":{"editor":"text","default":"How a job goes"},"$preview":{"width":1440,"height":440}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'surface');
+    var v = p.variant || 'line';
+    var accent = p.accentColour || t.brand;
+    var base = 'display:flex;flex-direction:column;gap:12px;';
+    var itemStyle = v === 'line' ? base + 'border-top:2px solid ' + accent + ';padding-top:18px'
+      : v === 'cards' ? base + c.cardCss + 'padding:24px'
+      : base;
+    return {
+      t: t, c: c, accent: accent, itemStyle: itemStyle, isPhoto: v === 'photo',
+      gap: v === 'cards' ? '16px' : '28px',
+      anchor: p.anchor || 'how',
+      h2: hs(t, p.headingSize || 44),
+      heading: p.heading || 'How a job goes',
+      items: p.items || [
+        { label: '01', title: 'Book online or call', text: 'Pick a time or tell us it can’t wait.' },
+        { label: '02', title: 'Live ETA by text', text: 'A link shows us on the way, with the van plate.' },
+        { label: '03', title: 'Fixed price first', text: 'We quote on site before any work starts.' },
+        { label: '04', title: 'Pay on the spot', text: 'Tap your card. The invoice lands in your inbox.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

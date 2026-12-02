@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="24/7 emergency plumbing across Brisbane" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="drop" business="Harbour Plumbing" cta="Book a plumber" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Plumber in Chermside" title="Your local plumber in" accent="Chermside." lede="We’ve done 32 jobs in Chermside since 2021, from burst pipes on Hamilton Road to full ensuites near Westfield." primary="Book in Chermside" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" heading="Recent jobs in Chermside" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Chermside say" rating="4.9" count="18 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Chermside" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="dark" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Chermside" hint-size="100%,500px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Book a plumber in Chermside" intro="We’re usually about 15 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Harbour Plumbing · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0A6FB3", "options": ["#0A6FB3", "#0B2A3C", "#0F766E", "#B4261A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3600}}'>
+var DATA = {
+ "suburbs": [
+  "Chermside West",
+  "Kedron",
+  "Aspley",
+  "Wavell Heights",
+  "Stafford",
+  "Geebung",
+  "Nundah",
+  "Gordon Park"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Chermside"
+  }
+ ],
+ "facts": [
+  {
+   "big": "32",
+   "small": "Jobs done in Chermside"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "From 18 local reviews"
+  },
+  {
+   "big": "~15 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Burst pipe under slab",
+   "where": "Chermside",
+   "tone": "#1C4057"
+  },
+  {
+   "title": "Ensuite rough-in",
+   "where": "Chermside",
+   "tone": "#1C4057"
+  },
+  {
+   "title": "Hot water heat pump",
+   "where": "Chermside West",
+   "tone": "#1C4057"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Knew the area and was here 20 minutes after I called.",
+   "who": "Lisa M.",
+   "job": "Chermside"
+  },
+  {
+   "text": "Sorted our blocked sewer before the weekend.",
+   "who": "Dean F.",
+   "job": "Chermside"
+  },
+  {
+   "text": "Clean, quick and the price didn’t change.",
+   "who": "Amy K.",
+   "job": "Chermside West"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Blocked drain clear",
+   "kind": "From",
+   "price": "$180"
+  },
+  {
+   "name": "Hot water system replace",
+   "kind": "From",
+   "price": "$1,450"
+  },
+  {
+   "name": "Leaking tap or toilet",
+   "kind": "Fixed",
+   "price": "$140"
+  }
+ ],
+ "nearbyList": [
+  "Chermside West",
+  "Kedron",
+  "Aspley",
+  "Wavell Heights",
+  "Stafford",
+  "Geebung",
+  "Nundah",
+  "Gordon Park"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Blocked drains",
+     "href": "/services/blocked-drains"
+    },
+    {
+     "label": "Leaking taps and toilets",
+     "href": "/services/leaks"
+    },
+    {
+     "label": "Gas fitting",
+     "href": "/services/gas"
+    },
+    {
+     "label": "Bathroom renovations",
+     "href": "/services/bathrooms"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Chermside West",
+     "href": "/areas/chermside-west"
+    },
+    {
+     "label": "Kedron",
+     "href": "/areas/kedron"
+    },
+    {
+     "label": "Aspley",
+     "href": "/areas/aspley"
+    },
+    {
+     "label": "Wavell Heights",
+     "href": "/areas/wavell-heights"
+    },
+    {
+     "label": "Stafford",
+     "href": "/areas/stafford"
+    },
+    {
+     "label": "Geebung",
+     "href": "/areas/geebung"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/hot-water"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/chermside"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0A6FB3';
+    var theme = {"bg": "#FFFFFF", "surface": "#F3F7FA", "card": "#FFFFFF", "ink": "#0B2A3C", "muted": "#4A5C6B", "line": "#E4EAF0", "onBrand": "#FFFFFF", "dark": "#0B2A3C", "onDark": "#FFFFFF", "mutedDark": "#B9CBD8", "lineDark": "#1C4057", "cardDark": "#1C4057", "okDark": "#5FD38D", "font": "Manrope, system-ui, sans-serif", "display": "Manrope, system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.025em", "cardR": "18px", "maxW": "1200px", "cardStyle": "outline", "density": 1.0, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

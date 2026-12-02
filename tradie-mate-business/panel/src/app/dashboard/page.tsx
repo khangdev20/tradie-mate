@@ -1,130 +1,132 @@
 import {
-  CardHeading,
-  DashCard,
-  DashboardPage,
-  DayTimeline,
-  Eyebrow,
-  Meter,
-  Photo,
-  SampleAction,
-  SearchInput,
-  TextLink,
   ButtonLink,
+  DashboardPage,
+  Group,
+  GroupHeader,
+  GroupRow,
   Icon,
-  Pill,
-  StatusText,
-  type IconName,
+  SearchInput,
+  StatBand,
+  Tag,
 } from "@tradiemate/ui";
 import { editorHref } from "./_links";
+import {
+  overviewDateLine,
+  overviewPayments,
+  overviewStats,
+  overviewTasks,
+  overviewToday,
+  overviewWebsite,
+} from "./_data/overview";
 
 export const metadata = { title: "Overview" };
 
-const today = [
-  { name: "Dave", jobs: [
-    { title: "Hot water", note: "Paddington", start: 5, length: 15 },
-    { title: "Blocked drain", note: "Milton · On site", start: 25, length: 22, current: true },
-    { title: "Tap repair", note: "Red Hill", start: 60, length: 15 },
-  ] },
-  { name: "Minh", jobs: [
-    { title: "Bathroom", note: "Ashgrove", start: 10, length: 20 },
-    { title: "Toilet", note: "8 min away", start: 40, length: 16, current: true },
-    { title: "Grease trap", note: "Waiting on reply", start: 75, length: 22, waiting: true },
-  ] },
-];
+const CHIP: Record<(typeof overviewTasks)[number]["chip"], string> = {
+  green: "bg-tm-os-tag-green-bg text-tm-forest",
+  neutral: "bg-tm-os-row-line text-tm-os-tag-neutral-text",
+  red: "bg-tm-danger-tint text-tm-danger-text",
+  amber: "bg-tm-os-tag-amber-bg text-tm-os-tag-amber-text",
+};
 
-const tasks: { title: string; detail: string; href: string; action: string; icon: IconName }[] = [
-  { title: "3 new enquiries", detail: "Sarah K. wants hot water fixed tomorrow", href: "/dashboard/enquiries", action: "Reply", icon: "message" },
-  { title: "2 jobs nobody has", detail: "Outdoor tap, Red Hill · Cooktop, Ashgrove", href: "/dashboard/schedule", action: "Give out", icon: "calendar" },
-  { title: "$860.00 overdue", detail: "Hamilton Cafe · Priya N.", href: "/dashboard/payments", action: "Remind", icon: "receipt" },
-  { title: "Minh's licence ends 16 Dec", detail: "He can upload the new one in the app", href: "/dashboard/team", action: "Nudge", icon: "document" },
-  { title: "2 reviews to reply to", detail: "Tom R. · George H.", href: "/dashboard/reviews", action: "Reply", icon: "star" },
-];
+const SUB_TONE = { positive: "text-tm-cta", warning: "text-tm-warn-text" } as const;
 
 export default function OverviewPage() {
   return (
-    <DashboardPage currentHref="/dashboard" title="Morning, Dave. Two jobs on the go." titleClassName="text-[28px]!"
-      beforeHeader={<p className="mb-1 text-[13px] text-tm-muted">Saturday 29 November</p>}
-      actions={<><SearchInput label="Search jobs, customers, invoices" placeholder="Search jobs, customers, invoices" type="search" className="w-[295px]!" readOnly /><ButtonLink href="/dashboard/schedule" icon="plus" size="sm">New job</ButtonLink></>}>
-      <div className="mt-5 grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1.25fr_minmax(242px,0.8fr)]">
-        <DashCard tone="outline" className="flex min-h-[291px] flex-col bg-tm-surface!">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Eyebrow>PAID THIS MONTH</Eyebrow>
-            <Pill tone="soft" className="bg-tm-cta-tint! text-tm-cta-tint-text!">+18% on October</Pill>
-          </div>
-          <p className="mt-3 text-[52px] font-semibold leading-none tracking-[-2px]"><span className="align-top text-[32px]">$</span>12,480</p>
-          <p className="mt-2 text-[13px] text-tm-muted">Includes GST · $3,420.00 still owed to you</p>
-          <div className="mt-auto pt-5">
-            <Meter value={92} />
-            <div className="mt-2 flex flex-wrap justify-between gap-1 text-[13px]"><span><strong className="font-semibold">$11,484</strong> is yours</span><span className="text-tm-warn-text"><strong className="font-semibold">$996</strong> keep for BAS</span></div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 border-t border-tm-hairline text-[13px]">
-              <span>Next 30 days: <strong className="font-semibold">+$9,860</strong> in · <strong className="font-semibold">$2,410</strong> out</span>
-              <TextLink href="/dashboard/insights">Insights</TextLink>
-            </div>
-          </div>
-        </DashCard>
-        <DashCard as="section" className="relative flex min-h-[291px] flex-col justify-between overflow-hidden bg-tm-ink! p-5 text-tm-surface">
-          <Photo name="drain" alt="" className="absolute! inset-0 opacity-45" />
-          <StatusText tone="positive" className="relative self-start rounded-full bg-tm-surface px-3 py-1">LIVE · Dave on site</StatusText>
-          <div className="relative">
-            <h2 className="text-[24px] font-semibold tracking-tight">Blocked kitchen drain</h2>
-            <p className="mt-1 text-tm-small">Priya N. · Milton · started 9:42 am</p>
-            <div className="mt-3 flex flex-wrap gap-2"><ButtonLink href="/dashboard/schedule" size="sm" variant="onForest">Open job</ButtonLink><SampleAction size="sm" variant="outlineOnForest">Call Dave</SampleAction></div>
-          </div>
-        </DashCard>
-        <DashCard as="section" tone="outline" className="overflow-hidden bg-tm-surface! p-0!">
-          <div className="relative">
-            <Photo name="van" alt="" className="h-[133px]" sizes="280px" />
-            <ButtonLink href="/dashboard/published" variant="onForest" size="sm" className="absolute left-3 top-3 rounded-full! px-3!" icon="externalLink">davesplumbing.com.au</ButtonLink>
-          </div>
-          <div className="p-4">
-            <h2 className="sr-only">Your website</h2>
-            <p className="flex items-baseline gap-2 text-[13px] text-tm-muted"><strong className="text-3xl font-semibold text-tm-ink">412</strong> visits · 9 booking requests</p>
-            <div className="mt-4 flex flex-wrap gap-2"><ButtonLink href={editorHref} size="sm" variant="secondary">Edit site</ButtonLink><ButtonLink href="/dashboard/traffic" size="sm" variant="secondary">Traffic</ButtonLink></div>
-          </div>
-        </DashCard>
-      </div>
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(315px,0.6fr)]">
-        <div className="min-w-0 space-y-4">
-          <DashCard as="section" tone="outline" className="bg-tm-surface! p-4">
-            <div className="flex items-center justify-between"><CardHeading>Today</CardHeading><ButtonLink href="/dashboard/schedule" size="sm" variant="secondary">Week view</ButtonLink></div>
-            <DayTimeline crews={today} now={{ label: "10:24", position: 36 }} />
-          </DashCard>
-          <section>
-            <div className="flex flex-wrap items-center justify-between gap-2"><CardHeading lead="Shows on your site">Recent work</CardHeading><ButtonLink href={editorHref} size="sm" variant="secondary">Choose photos</ButtonLink></div>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              <figure>
-                <Photo name="sink" alt="" className="h-[115px] rounded-tm-control" sizes="240px" />
-                <figcaption className="mt-1"><p className="font-medium">Kitchen sink trap</p><p className="text-[13px] text-tm-muted">Paddington · Tue</p><StatusText>Paid $180.00</StatusText></figcaption>
-              </figure>
-              <DashCard tone="outline" className="flex flex-col items-center justify-center border-dashed p-3 text-center">
-                <Icon name="camera" size={22} />
-                <TextLink href={editorHref}>Add photos from a job</TextLink>
-                <p className="text-[12px] text-tm-muted">Jobs with photos get more bookings</p>
-              </DashCard>
-              <figure>
-                <Photo name="bathroom" alt="" className="h-[115px] rounded-tm-control" sizes="240px" />
-                <figcaption className="mt-1"><p className="font-medium">Bathroom rough-in</p><p className="text-[13px] text-tm-muted">Ashgrove · Fri</p><StatusText>Paid $1,960.00</StatusText></figcaption>
-              </figure>
-            </div>
-          </section>
-        </div>
-        <DashCard as="section" tone="outline" className="bg-tm-surface! p-4">
-          <div className="flex items-center justify-between"><CardHeading>Needs you</CardHeading><Pill tone="soft" className="bg-tm-danger-tint! text-tm-danger-text!">5 things</Pill></div>
-          <ul className="mt-2 divide-y divide-tm-hairline">
-            {tasks.map((task) => (
-              <li key={task.href} className="flex items-center gap-2.5 py-2">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tm-fill"><Icon name={task.icon} size={18} /></span>
-                <div className="flex-1"><p className="font-semibold">{task.title}</p><p className="text-[13px] text-tm-muted">{task.detail}</p></div>
-                <ButtonLink href={task.href} variant="secondary" size="sm" aria-label={`${task.action}: ${task.title}`}>{task.action}</ButtonLink>
-              </li>
+    <DashboardPage
+      title="Overview"
+      actions={
+        <>
+          <SearchInput label="Search jobs, customers, invoices" placeholder="Search jobs, customers, invoices" type="search" readOnly />
+          <ButtonLink href="/dashboard/schedule" icon="plus">New job</ButtonLink>
+        </>
+      }
+    >
+      <p className="mb-3 text-[13px] text-tm-os-muted">{overviewDateLine}</p>
+      <StatBand
+        items={overviewStats.map(({ label, value, sub, subTone }) => ({
+          label,
+          value,
+          sub: subTone ? <span className={SUB_TONE[subTone]}>{sub}</span> : sub,
+        }))}
+      />
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Group aria-label="Today">
+            <GroupHeader actions={<ButtonLink href="/dashboard/schedule" size="sm" variant="secondary">Week view</ButtonLink>}>
+              Today
+            </GroupHeader>
+            {overviewToday.map((job) => (
+              <GroupRow key={`${job.time}-${job.work}`}>
+                <span className="w-14 shrink-0 text-tm-os-muted tabular-nums">{job.time}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {job.work} <span className="font-normal text-tm-os-muted">· {job.suburb}</span>
+                </span>
+                <span className="hidden w-16 shrink-0 text-tm-os-muted sm:block">{job.person}</span>
+                <span className="flex w-[132px] shrink-0 justify-end">
+                  <Tag tone={job.tone}>{job.status}</Tag>
+                </span>
+              </GroupRow>
             ))}
-          </ul>
-        </DashCard>
-      </div>
-      <div className="mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-tm-card bg-tm-ink px-4 py-2 text-tm-surface xl:ml-auto">
-        <span className="grid size-9 place-items-center rounded-lg bg-tm-cta"><Icon name="check" size={18} /></span>
-        <div><p className="font-semibold">Paid $286.00</p><p className="text-[13px]">Sarah K. · INV 1042 · by card</p></div>
-        <ButtonLink href="/dashboard/payments" variant="outlineOnForest" size="sm" aria-label="View Sarah K.’s payment">View</ButtonLink>
+          </Group>
+          <Group aria-label="Your website">
+            <GroupHeader
+              actions={
+                <>
+                  <ButtonLink href={editorHref} size="sm" variant="secondary">Edit site</ButtonLink>
+                  <ButtonLink href="/dashboard/traffic" size="sm" variant="secondary">Traffic</ButtonLink>
+                </>
+              }
+            >
+              Your website
+            </GroupHeader>
+            <GroupRow>
+              <span className="flex-1">Visits this month</span>
+              <span className="font-medium tabular-nums">{overviewWebsite.visits}</span>
+            </GroupRow>
+            <GroupRow>
+              <span className="flex-1">Booking requests</span>
+              <span className="font-medium tabular-nums">{overviewWebsite.requests}</span>
+            </GroupRow>
+            <GroupRow>
+              <span className="flex-1">Last published</span>
+              <span className="text-tm-os-muted">{overviewWebsite.published}</span>
+            </GroupRow>
+          </Group>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Group aria-label="Needs you">
+            <GroupHeader actions={<Tag tone="danger" dot={false}>5 things</Tag>}>Needs you</GroupHeader>
+            {overviewTasks.map((task) => (
+              <GroupRow key={task.href} className="min-h-[52px]!">
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-[7px] ${CHIP[task.chip]}`}>
+                  <Icon name={task.icon} size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{task.title}</span>
+                  <span className="mt-px block truncate text-[12px] text-tm-os-muted">{task.detail}</span>
+                </span>
+                <ButtonLink href={task.href} size="sm" variant="secondary" aria-label={`${task.action}: ${task.title}`}>
+                  {task.action}
+                </ButtonLink>
+              </GroupRow>
+            ))}
+          </Group>
+          <Group aria-label="Recent payments">
+            <GroupHeader actions={<ButtonLink href="/dashboard/payments" size="sm" variant="secondary">All payments</ButtonLink>}>
+              Recent payments
+            </GroupHeader>
+            {overviewPayments.map((payment) => (
+              <GroupRow key={payment.meta}>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-medium">{payment.name}</span>{" "}
+                  <span className="text-tm-os-muted">· {payment.meta}</span>
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">{payment.amount}</span>
+                <span className="w-14 shrink-0 text-right text-tm-os-muted">{payment.when}</span>
+              </GroupRow>
+            ))}
+          </Group>
+        </div>
       </div>
     </DashboardPage>
   );

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feature map — what customers see</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FAFAF8}</style>
+</helmet>
+<div style="background: #FAFAF8; color: #1A1A1A; font-family: Inter, system-ui, sans-serif">
+<div style="max-width: 1360px; margin: 0 auto; padding: 40px 32px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 820px">
+<span style="font-size: 14px; font-weight: 600; color: #2E6B45">Feature map</span>
+<h1 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Everything a customer sees on a tradie site</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #605E58">Grouped by the customer's journey. Every row maps to a section component and the pages that use it in all 12 packs. Data source says where the content comes from, so nothing is typed twice.</p>
+</div>
+<div style="overflow-x: auto; border: 1px solid #E8E6E0; border-radius: 16px; background: #FFFFFF">
+<table style="width: 100%; min-width: 1100px; border-collapse: collapse; font-size: 14px; line-height: 1.45">
+<thead>
+<tr style="text-align: left; background: #EDECEA">
+<th scope="col" style="padding: 12px 16px; font-weight: 600; width: 190px">Feature</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600">Why customers care</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600; width: 170px">Component</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600; width: 190px">Pages</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600; width: 200px">Data source</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600; width: 80px">Phase</th>
+</tr>
+</thead>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<tbody>
+<tr><th colspan="6" scope="colgroup" style="text-align: left; padding: 14px 16px 8px; font-size: 13px; font-weight: 600; color: #2E6B45; border-top: 1px solid #E8E6E0">{{g.title}}</th></tr>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5">
+<tr style="border-top: 1px solid #F0EFEB; vertical-align: top">
+<td style="padding: 10px 16px; font-weight: 600">{{r.f}}</td>
+<td style="padding: 10px 16px; color: #45443F">{{r.why}}</td>
+<td style="padding: 10px 16px"><code style="font-size: 13px; background: #F3F2EE; padding: 2px 6px; border-radius: 6px">{{r.c}}</code></td>
+<td style="padding: 10px 16px; color: #45443F">{{r.p}}</td>
+<td style="padding: 10px 16px; color: #45443F">{{r.d}}</td>
+<td style="padding: 10px 16px"><span style="{{r.pill}}">{{r.ph}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</sc-for>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; color: #605E58">Quote and Track pages are private links sent by SMS: noindex, no navigation to them from the public site. Thank-you is noindex too.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2150}}'>
+var G = [
+ ['1. Find and trust', [
+  ['Emergency bar', 'Urgent jobs see at once that you come out now', 'EmergencyBar', 'All public pages', 'Site settings toggle', 'MVP'],
+  ['Hero with clear offer', 'Know in 3 seconds what you do and where', 'Hero', 'Home, Service, Suburb', 'Tradie copy + profile', 'MVP'],
+  ['Checked licences and insurance', 'Proof you are legit, with the check date', 'Licences · TrustBar', 'Home, Service, Quote', 'Core: trade_documents (verified only)', 'MVP'],
+  ['Reviews and rating', 'Social proof from real, finished jobs', 'Reviews', 'Home, Service, Suburb', 'Core: reviews (read-only)', 'MVP'],
+  ['Recent work and before/after', 'See the quality before calling', 'RecentWork · BeforeAfter', 'Home, Service, Suburb', 'Core: job photos', 'MVP'],
+  ['Project case studies', 'Builders: scope, time and budget of real jobs', 'Projects', 'Home (construction packs)', 'Tradie picks jobs + photos', 'V1'],
+  ['About, owner and crew', 'Who is coming into my home', 'About', 'Home', 'Profile + team members', 'V1'],
+  ['Guarantee', 'Less risk in saying yes', 'Guarantee', 'Home', 'Site settings', 'V1']
+ ]],
+ ['2. Decide', [
+  ['Services and prices', 'Ballpark cost before calling, GST included', 'PriceList', 'Home, Service, Suburb', 'Core: services price book', 'MVP'],
+  ['How it works', 'Know what happens and when', 'Steps', 'Home, Service', 'Pack default, editable', 'MVP'],
+  ['FAQ', 'Answers to the usual worries', 'Faq', 'Service, Book', 'Tradie copy', 'V1'],
+  ['Service area and suburb check', 'Do you come to me?', 'ServiceArea · Hero local', 'Home, Suburb', 'Profile service radius', 'MVP'],
+  ['Offers', 'Pensioner or first-job discounts', 'Offer', 'Home', 'Site settings, start/end date', 'V1'],
+  ['Payment options and stages', 'Card on site, pay later, or progress payments', 'PaymentOptions', 'Home, Book', 'Site settings', 'V1']
+ ]],
+ ['3. Contact and book', [
+  ['Click to call, text, sticky bar', 'One tap from any page on a phone', 'StickyCallBar · ContactDetails', 'All public pages', 'Profile phone', 'MVP'],
+  ['Quote request with photos', 'Explain the problem without a call', 'QuoteForm', 'Home, Service, Suburb, Contact', 'Website Enquiries table', 'MVP'],
+  ['Online booking with windows', 'Book a 2-hour window at 10pm', 'Booking', 'Book', 'Core: schedule availability', 'V1'],
+  ['Opening hours and contact', 'When can I reach you', 'ContactDetails', 'Contact', 'Profile hours', 'MVP'],
+  ['Thank-you and next steps', 'Reassurance the request landed', 'ThankYou', 'Thanks (noindex)', 'Enquiry record', 'MVP']
+ ]],
+ ['4. Approve and pay', [
+  ['Online quote, accept and sign', 'Approve from the couch, choose extras', 'QuoteView', 'Quote (private link)', 'Core: quotes, integer cents, GST 10%', 'V1'],
+  ['Deposit and invoice payment', 'Pay by card without a call', 'QuoteView · BookPay', 'Quote, Home', 'Stripe, paid to the business', 'V1']
+ ]],
+ ['5. On the day and after', [
+  ['Live tracking', 'No waiting at home all day', 'TrackLive', 'Track (private link), Home promo', 'Core: tracking_sessions + Firestore', 'V1'],
+  ['Related links', 'Find other services and nearby areas', 'LinkGrid', 'Service, Suburb', 'Generated from site data', 'V1'],
+  ['Legal and ABN footer', 'Privacy, terms, complaints, ABN, licence no.', 'SiteFooter', 'All pages', 'Profile + platform policies', 'MVP']
+ ]]
+];
+class Component extends DCLogic {
+  renderVals() {
+    var pill = function (ph) {
+      var c = ph === 'MVP' ? ['#E3F1D6', '#2F6B12'] : ['#FCEBCF', '#7A4A06'];
+      return 'display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:' + c[0] + ';color:' + c[1];
+    };
+    return {
+      groups: G.map(function (g) {
+        return { title: g[0], rows: g[1].map(function (r) { return { f: r[0], why: r[1], c: r[2], p: r[3], d: r[4], ph: r[5], pill: pill(r[5]) }; }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

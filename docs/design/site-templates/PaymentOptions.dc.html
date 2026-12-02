@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section id="pay" style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(72px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="{{h2}}">{{heading}}</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: {{c.muted}}">{{intro}}</p>
+</div>
+<sc-if value="{{isMethods}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 2 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+<sc-for list="{{methods}}" as="m" hint-placeholder-count="4">
+<div style="{{c.cardCss}} padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 17px; font-weight: 600">{{m.title}}</span>
+<span style="font-size: 15px; line-height: 1.5; color: {{c.muted}}">{{m.text}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isStages}}" hint-placeholder-val="{{ false }}">
+<ol style="flex: 2 1 560px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 1px solid {{c.line}}">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) 80px; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid {{c.line}}">
+<span style="width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid {{t.brand}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; font-weight: 700">{{s.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">{{s.title}}</span><span style="font-size: 14px; color: {{c.muted}}">{{s.text}}</span></span>
+<span style="font-family: {{t.display}}; font-size: 22px; font-weight: 700; text-align: right">{{s.pct}}</span>
+</li>
+</sc-for>
+</ol>
+</sc-if>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"methods":{"editor":null},"stages":{"editor":null},"variant":{"editor":"enum","options":["methods","stages"],"default":"methods"},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"base"},"heading":{"editor":"text","default":"Easy ways to pay"},"$preview":{"width":1440,"height":440}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'base');
+    var v = p.variant || 'methods';
+    return {
+      t: t, c: c, isMethods: v === 'methods', isStages: v === 'stages',
+      h2: hs(t, p.headingSize || 36),
+      heading: p.heading || (v === 'stages' ? 'Pay as the job progresses' : 'Easy ways to pay'),
+      intro: p.intro || (v === 'stages' ? 'You only pay for work that’s done. Each stage is invoiced when it’s finished and checked with you.' : 'Every invoice includes GST and lands in your inbox the moment we finish.'),
+      methods: p.methods || [
+        { title: 'Tap your card on site', text: 'Visa, Mastercard and Amex, straight from our phone.' },
+        { title: 'Apple Pay and Google Pay', text: 'Pay the invoice link from your phone.' },
+        { title: 'Bank transfer', text: 'Account details are on every invoice.' },
+        { title: 'Pay over time', text: '[Payment plan provider] for jobs over $1,000, subject to approval.' }
+      ],
+      stages: p.stages || [
+        { n: '1', title: 'Deposit', text: 'On signing, to book materials and the crew', pct: '10%' },
+        { n: '2', title: 'Base', text: 'Footings and slab poured', pct: '20%' },
+        { n: '3', title: 'Frame', text: 'Frame up and inspected', pct: '25%' },
+        { n: '4', title: 'Lock-up', text: 'Roof, windows and doors on', pct: '25%' },
+        { n: '5', title: 'Completion', text: 'Final walk-through and handover', pct: '20%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

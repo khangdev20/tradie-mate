@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thank you</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+
+<sc-if value="{{isBand}}" hint-placeholder-val="{{ false }}">
+<div style="background: {{band.bg}}; color: {{band.ink}}">
+<div style="max-width: {{t.maxW}}; margin: 0 auto; padding: calc(64px * var(--d, 1)) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px">
+<div style="width: 88px; height: 88px; border-radius: 50%; background: {{band.chip}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="{{band.chipInk}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+</div>
+<div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 12px">
+<h1 style="{{h1}}">{{heading}}</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.55; color: {{band.muted}}; max-width: 640px">{{message}}</p>
+</div>
+<a href="tel:{{phone}}" style="{{bandBtn}}">Call {{phone}}</a>
+</div>
+</div>
+</sc-if>
+
+<div style="max-width: {{wrapW}}; margin: 0 auto; padding: calc(72px * var(--d, 1)) 32px calc(88px * var(--d, 1)); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; flex-direction: {{dir}}">
+<div style="flex: {{mainFlex}}; display: flex; flex-direction: column; gap: 22px; align-items: {{items}}; text-align: {{align}}">
+<sc-if value="{{notBand}}" hint-placeholder-val="{{ true }}">
+<div style="width: 64px; height: 64px; border-radius: 50%; background: {{t.brand}}; display: flex; align-items: center; justify-content: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{t.onBrand}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+</div>
+<h1 style="{{h1}}">{{heading}}</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.55; color: {{c.muted}}; max-width: 560px">{{message}}</p>
+</sc-if>
+<sc-if value="{{isBand}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0; font-size: 22px; font-weight: 700">What happens next</h2></sc-if>
+<ol style="margin: 8px 0 0; padding: 0; list-style: none; display: {{stepsDisplay}}; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); flex-direction: column; gap: 14px; text-align: left; width: 100%">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+<li style="display: flex; gap: 14px; align-items: flex-start">
+<span style="width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid {{t.brand}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0">{{s.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; padding-top: 4px"><span style="font-size: 17px; font-weight: 600">{{s.title}}</span><span style="font-size: 15px; color: {{c.muted}}">{{s.text}}</span></span>
+</li>
+</sc-for>
+</ol>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px; justify-content: {{items}}">
+<sc-if value="{{notBand}}" hint-placeholder-val="{{ true }}"><a href="tel:{{phone}}" style="{{b1}}">Call {{phone}}</a></sc-if>
+<a href="/" style="{{b2}}">Back to home</a>
+</div>
+</div>
+<aside aria-label="Your request" style="flex: {{asideFlex}}; width: {{asideW}}; {{c.cardCss}} padding: 8px 24px 20px; box-sizing: border-box">
+<h2 style="margin: 16px 0 4px; font-size: 18px; font-weight: 600">Your request</h2>
+<sc-for list="{{summary}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid {{c.line}}; font-size: 15px"><span style="color: {{c.muted}}">{{r.label}}</span><span style="font-weight: 600; text-align: right">{{r.value}}</span></div>
+</sc-for>
+<span style="display: block; padding-top: 14px; font-size: 13px; color: {{c.muted}}">{{note}}</span>
+</aside>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"steps":{"editor":null},"summary":{"editor":null},"variant":{"editor":"enum","options":["split","centered","band"],"default":"split"},"tone":{"editor":"enum","options":["base","surface","dark"],"default":"base"},"heading":{"editor":"text","default":"Thanks, we&#39;ve got your request"},"$preview":{"width":1440,"height":760}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+class Component extends DCLogic {
+  renderVals() {
+    var p = this.props;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var tone = p.tone || 'base';
+    var c = tones(t, tone);
+    var v = p.variant || 'split';
+    var centered = v === 'centered', isBand = v === 'band';
+    var bandTone = p.bandTone || 'dark';
+    var bc = tones(t, bandTone);
+    return {
+      t: t, c: c, isBand: isBand, notBand: !isBand,
+      h1: hs(t, p.headingSize || (isBand ? 56 : 48)),
+      heading: p.heading || 'Thanks, we’ve got your request',
+      message: p.message || 'We’ll text you within 2 hours in business hours with a time or a fixed quote.',
+      phone: p.phone || '0400 000 000',
+      band: { bg: bc.bg, ink: bc.ink, muted: bandTone === 'brand' ? bc.ink : bc.muted, chip: bandTone === 'brand' ? t.dark : t.brand, chipInk: bandTone === 'brand' ? t.onDark : t.onBrand },
+      bandBtn: btn(t, bc, bandTone, bandTone === 'brand' ? 'primary' : 'solid'),
+      b1: btn(t, c, tone, 'primary'), b2: btn(t, c, tone, 'outline'),
+      wrapW: centered ? '760px' : t.maxW,
+      dir: centered ? 'column' : 'row', items: centered ? 'center' : 'flex-start', align: centered ? 'center' : 'left',
+      mainFlex: centered ? 'none' : '1 1 480px', asideFlex: centered ? 'none' : '1 1 340px', asideW: centered ? '100%' : 'auto',
+      stepsDisplay: isBand ? 'grid' : 'flex',
+      steps: p.steps || [
+        { n: '1', title: 'We read your request', text: 'Photos help us bring the right parts.' },
+        { n: '2', title: 'You get a text', text: 'With a time that suits, or a fixed price.' },
+        { n: '3', title: 'Live ETA on the day', text: 'A link shows us on the way, with the van plate.' }
+      ],
+      summary: p.summary || [{ label: 'Job', value: 'Blocked drain' }, { label: 'Suburb', value: 'Chermside' }, { label: 'Preferred time', value: 'Tomorrow morning' }, { label: 'Reference', value: 'ENQ-0412' }],
+      note: p.note || 'A copy has been sent to your mobile.'
+    };
+  }
+}
+</script>
+</body>
+</html>

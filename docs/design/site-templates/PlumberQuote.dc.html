@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour pack — Quote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="24/7 emergency plumbing across Brisbane" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="drop" business="Harbour Plumbing" cta="Book a plumber" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="QuoteView" theme="{{theme}}" tone="surface" business="Harbour Plumbing" quote-no="Q-0187" title="Heat pump hot water upgrade" customer="Sarah K." site="Chermside QLD" valid-until="13 Dec 2026" phone="0400 000 000" deposit-pct="{{ 10 }}" items="{{items}}" options="{{options}}" variant="card" hint-size="100%,1200px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="base" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Harbour Plumbing · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0A6FB3", "options": ["#0A6FB3", "#0B2A3C", "#0F766E", "#B4261A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1550}}'>
+var DATA = {
+ "items": [
+  {
+   "desc": "Heat pump hot water, 270 L",
+   "kind": "Parts",
+   "qty": 1,
+   "unitCents": 329000
+  },
+  {
+   "desc": "Install and commission",
+   "kind": "Labour",
+   "qty": 3,
+   "unitCents": 13500
+  },
+  {
+   "desc": "Remove and recycle old unit",
+   "kind": "Labour",
+   "qty": 1,
+   "unitCents": 9000
+  },
+  {
+   "desc": "Valves, fittings and pipework",
+   "kind": "Parts",
+   "qty": 1,
+   "unitCents": 18500
+  }
+ ],
+ "options": [
+  {
+   "desc": "Tempering valve upgrade",
+   "cents": 16000
+  },
+  {
+   "desc": "5-year extended warranty",
+   "cents": 22000
+  }
+ ],
+ "trust": [
+  "Licensed",
+  "Insured",
+  "Fixed prices"
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/hot-water"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/chermside"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0A6FB3';
+    var theme = {"bg": "#FFFFFF", "surface": "#F3F7FA", "card": "#FFFFFF", "ink": "#0B2A3C", "muted": "#4A5C6B", "line": "#E4EAF0", "onBrand": "#FFFFFF", "dark": "#0B2A3C", "onDark": "#FFFFFF", "mutedDark": "#B9CBD8", "lineDark": "#1C4057", "cardDark": "#1C4057", "okDark": "#5FD38D", "font": "Manrope, system-ui, sans-serif", "display": "Manrope, system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.025em", "cardR": "18px", "maxW": "1200px", "cardStyle": "outline", "density": 1.0, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -6,5 +6,6 @@ export const AppConfig = {
   stripePublishableKey: Config.STRIPE_PUBLISHABLE_KEY || '',
   mapboxAccessToken:   Config.MAPBOX_ACCESS_TOKEN || '',
   sentryDsn:           Config.SENTRY_DSN || '',
+  webUrl:              (Config.WEB_APP_URL || 'https://tradiemate.com.au').replace(/\/+$/, ''),
   environment:         Config.NODE_ENV ?? 'development',
 }

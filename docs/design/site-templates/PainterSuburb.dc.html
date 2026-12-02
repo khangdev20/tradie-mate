@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fresh Coat pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF7F2}</style>
+</helmet>
+<div style="background: #FBF7F2">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out this week? End-of-lease repaints, Saturdays too." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="swatch" business="Fresh Coat Painting Co." word-size="{{ 22 }}" divider="{{ false }}" cta="Free colour quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Painter in Box Hill" title="Your local painter in" accent="Box Hill." lede="36 homes painted in Box Hill since 2020, from Edwardian weatherboards to new townhouses near the station." primary="Book in Box Hill" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="pairs" tone="dark" heading="Recent jobs in Box Hill" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Box Hill say" rating="4.9" count="20 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Box Hill" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="dark" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Box Hill" hint-size="100%,500px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F2D8C9" job-types="{{jobTypes}}" heading="Book a painter in Box Hill" intro="We’re usually about 20 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Fresh Coat Painting Co. · ABN 00 000 000 000 · VBA registered painter" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C23D27", "options": ["#C23D27", "#1D1B4B", "#2F5D50", "#7B3FA0"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3650}}'>
+var DATA = {
+ "suburbs": [
+  "Box Hill North",
+  "Box Hill South",
+  "Blackburn",
+  "Mont Albert",
+  "Surrey Hills",
+  "Doncaster",
+  "Burwood",
+  "Mitcham"
+ ],
+ "jobTypes": [
+  "Interior",
+  "Exterior",
+  "Roof",
+  "Fences and decks"
+ ],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Box Hill"
+  }
+ ],
+ "facts": [
+  {
+   "big": "36",
+   "small": "Jobs done in Box Hill"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "From 20 local reviews"
+  },
+  {
+   "big": "~20 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Open-plan living",
+   "where": "Walls: Soft Clay · Ceiling: Bright White",
+   "tone": "#F2D8C9"
+  },
+  {
+   "title": "Edwardian weatherboard",
+   "where": "Body: Deep Fern · Trim: Cream",
+   "tone": "#5F8C7A"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Third house they’ve painted on our street, and it shows.",
+   "who": "Helen C.",
+   "job": "Box Hill"
+  },
+  {
+   "text": "Floors covered, furniture back, not a drop anywhere.",
+   "who": "Dan O.",
+   "job": "Box Hill"
+  },
+  {
+   "text": "Got our bond back in full.",
+   "who": "Sam V.",
+   "job": "Box Hill North"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Bedroom repaint",
+   "kind": "From",
+   "price": "$690"
+  },
+  {
+   "name": "Whole interior, 3-bed",
+   "kind": "From",
+   "price": "$7,900"
+  },
+  {
+   "name": "House exterior",
+   "kind": "From",
+   "price": "$9,500"
+  }
+ ],
+ "nearbyList": [
+  "Box Hill North",
+  "Box Hill South",
+  "Blackburn",
+  "Mont Albert",
+  "Surrey Hills",
+  "Doncaster",
+  "Burwood",
+  "Mitcham"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Interior painting",
+     "href": "/services/interior"
+    },
+    {
+     "label": "Feature walls",
+     "href": "/services/feature-walls"
+    },
+    {
+     "label": "End-of-lease",
+     "href": "/services/end-of-lease"
+    },
+    {
+     "label": "Roof painting",
+     "href": "/services/roofs"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Box Hill North",
+     "href": "/areas/box-hill-north"
+    },
+    {
+     "label": "Box Hill South",
+     "href": "/areas/box-hill-south"
+    },
+    {
+     "label": "Blackburn",
+     "href": "/areas/blackburn"
+    },
+    {
+     "label": "Mont Albert",
+     "href": "/areas/mont-albert"
+    },
+    {
+     "label": "Surrey Hills",
+     "href": "/areas/surrey-hills"
+    },
+    {
+     "label": "Doncaster",
+     "href": "/areas/doncaster"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/exterior"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/box-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#C23D27';
+    var theme = {"bg": "#FBF7F2", "surface": "#F2D8C9", "card": "#FFFFFF", "ink": "#1D1B4B", "muted": "#4D4A75", "line": "#E8E0D6", "onBrand": "#FFFFFF", "dark": "#1D1B4B", "onDark": "#FBF7F2", "mutedDark": "#C9C6E6", "lineDark": "#34326A", "cardDark": "#2A2860", "ok": "#4E8A1E", "font": "'Bricolage Grotesque', system-ui, sans-serif", "display": "'Bricolage Grotesque', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.04em", "cardR": "24px", "maxW": "1240px", "cardStyle": "filled", "density": 1.0, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '16px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Wire — electrician template</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121212}</style>
+</helmet>
+<div style="background: #121212">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Power out? Sparks? Call any time, day or night." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="bolt" business="Live Wire Electrical" cta="Book" divider="{{ false }}" links="{{nav}}" hint-size="100%,82px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="statement" title="Sparkies who show up" accent="when they say." lede="Switchboards, safety switches, EV chargers and fault finding across the Gold Coast. You get a live ETA by text and a fixed price before we start." primary="Get a price" secondary="Call 0400 000 000" title-size="{{ 92 }}" hint-size="100%,520px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="stats" tone="base" items="{{trust}}" hint-size="100%,110px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="grid" heading="What we do" heading-size="{{ 44 }}" intro="Prices from, before any extras. You get a fixed price on site." note="All prices include GST." items="{{prices}}" hint-size="100%,620px"></dc-import>
+<dc-import name="Steps" theme="{{theme}}" variant="line" tone="surface" heading="How a job goes" items="{{steps}}" hint-size="100%,420px"></dc-import>
+<dc-import name="BeforeAfter" theme="{{theme}}" tone="base" text="An old ceramic fuse board swapped for a new switchboard with safety switches on every circuit." before-label="Before: ceramic fuses" after-label="After: new switchboard" before-tone="#3A332A" after-tone="#4A4639" handle-colour="#F5C400" handle-ink="#121212" hint-size="100%,560px"></dc-import>
+<dc-import name="Licences" theme="{{theme}}" variant="rows" heading="Checked documents" items="{{docs}}" hint-size="100%,340px"></dc-import>
+<dc-import name="About" theme="{{theme}}" heading="Sparkies who pick up the phone" owner="Jake Ellis" role="Owner and licensed electrician" story="Born on the Coast, licensed since 2011. Two vans, three sparkies, and a promise to show up inside the window we give you." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="4.9 ★" rating="4.9" count="212 reviews on finished jobs" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="promo" tone="surface" tradie="Jake Ellis" plate="LVW 220" jobs="3,050 jobs done" eta="12 min" hint-size="100%,640px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="band" heading="Tell us what's wrong." heading-size="{{ 52 }}" intro="We cover these suburbs. Outside them? Ask anyway." suburbs="{{suburbs}}" message-label="The job" hint-size="100%,620px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Live Wire Electrical · ABN 00 000 000 000 · Electrical contractor licence 00000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#F5C400","options":["#F5C400","#3DDC97","#FF7A1A","#7CC4FF"],"section":"Whole site style"},"buttonShape":{"editor":"enum","options":["Square","Rounded","Pill"],"default":"Square","section":"Whole site style"},"emergency":{"editor":"boolean","default":true,"section":"Whole site style"},"$preview":{"width":1440,"height":4850}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#F5C400';
+    var theme = {
+      density: 0.85, headScale: 1.15, cardStyle: 'heavy', align: 'left',
+      bg: '#121212', surface: '#1B1B1B', card: '#1B1B1B', ink: '#F4F1E8', muted: '#BDB8AC', line: '#2E2E2E',
+      brand: brand, onBrand: '#121212',
+      dark: '#1B1B1B', onDark: '#F4F1E8', mutedDark: '#BDB8AC', lineDark: '#2E2E2E', cardDark: '#1F1F1F',
+      ok: '#9BD26A', okDark: '#9BD26A', star: brand, starDark: brand,
+      font: "'Space Grotesk', system-ui, sans-serif", display: "'Space Grotesk', system-ui, sans-serif", dWeight: '700', dTrack: '-0.04em',
+      radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '12px', cardR: '6px', maxW: '1240px'
+    };
+    return {
+      theme: theme,
+      aboutStats: [{"big": "15 yrs", "small": "licensed"}, {"big": "3,050", "small": "jobs done"}, {"big": "4.9 ★", "small": "average rating"}], crew: [{"name": "Jake", "role": "Owner, electrician"}, {"name": "Mia", "role": "Electrician"}, {"name": "Rhys", "role": "Apprentice"}], memberships: ["Master Electricians Australia"],
+      emergency: this.props.emergency ?? true,
+      nav: [{ label: 'Services', href: '#services' }, { label: 'How it works', href: '#how' }, { label: 'Reviews', href: '#reviews' }],
+      trust: [{ big: '24/7', small: 'Emergency callouts' }, { big: 'Licensed', small: 'Electrical contractor' }, { big: 'Insured', small: 'Public liability' }, { big: 'Fixed', small: 'Price before we start' }],
+      prices: [
+        { name: 'Switchboard upgrade', kind: 'From', price: '$1,290' },
+        { name: 'Safety switch (RCD) install', kind: 'From', price: '$220' },
+        { name: 'EV charger install', kind: 'From', price: '$1,100' },
+        { name: 'Fault finding', kind: 'Fixed', price: '$165' },
+        { name: 'LED downlights, per light', kind: 'Fixed', price: '$75' },
+        { name: 'Smoke alarm compliance', kind: 'Quote', price: 'On site' }
+      ],
+      steps: [
+        { label: '01', title: 'Book online or call', text: 'Pick a time or tell us it can’t wait.' },
+        { label: '02', title: 'Live ETA by text', text: 'A link shows us on the way, with the van plate.' },
+        { label: '03', title: 'Fixed price first', text: 'We quote on site before any work starts.' },
+        { label: '04', title: 'Pay on the spot', text: 'Tap your card. The invoice lands in your inbox.' }
+      ],
+      docs: [
+        { name: 'Electrical contractor licence', issuer: 'Electrical Safety Office QLD', date: '8 Nov 2026' },
+        { name: 'Public liability $20M', issuer: 'Insurer on file', date: '1 Oct 2026' },
+        { name: 'White Card', issuer: 'WHS general induction', date: '1 Oct 2026' }
+      ],
+      reviews: [
+        { text: 'Power out at 9pm, he was here by 10 and had it sorted in half an hour.', who: 'Mia L.', job: 'Fault finding' },
+        { text: 'Clear quote for the EV charger and a really neat install.', who: 'James W.', job: 'EV charger' },
+        { text: 'Turned up exactly when the tracking said he would.', who: 'Rhonda P.', job: 'Switchboard' }
+      ],
+      suburbs: ['Southport', 'Robina', 'Burleigh', 'Nerang', 'Varsity Lakes', 'Mermaid Beach', 'Helensvale', 'Coomera']
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -13,7 +13,8 @@ import { AuthMessage } from './AuthMessage'
 const resendCooldown = 30
 
 export const OTPScreen = ({ route, navigation }: any) => {
-  const { phone } = route.params
+  const { phone, mode = 'signIn' } = route.params as { phone: string; mode?: 'signIn' | 'attachPhone' }
+  const attach = mode === 'attachPhone'
   const { t } = useTranslation('common')
   const styles = useStyles()
   const [code, setCode] = useState('')
@@ -44,13 +45,17 @@ export const OTPScreen = ({ route, navigation }: any) => {
     setError('')
     try {
       const result = await verifyOtp(phone, value)
-      if (result.is_new_user) navigation.navigate('TradeType')
+      // A verified number moves a new account on to its trade; TradeType comes first even if the API resumes later.
+      if (attach || result.is_new_user) navigation.navigate('TradeType')
     } catch (err) {
       if (err instanceof ApiError && err.code === 'OTP_INVALID') {
         const exhausted = err.status === 429
         setError(t(exhausted ? 'auth.otpAttempts' : 'auth.otpInvalid'))
         setCode('')
         input.current?.focus()
+      } else if (err instanceof ApiError && err.code === 'PHONE_EXISTS') {
+        setError(t('auth.otpPhoneExists'))
+        setCode('')
       } else if (err instanceof ApiError && err.code === 'SECURE_STORAGE_UNAVAILABLE') {
         setError(err.message)
       } else {
@@ -74,7 +79,9 @@ export const OTPScreen = ({ route, navigation }: any) => {
       input.current?.focus()
     } catch (err) {
       const wait = err instanceof ApiError ? err.retryAfter : undefined
-      if (wait) {
+      if (err instanceof ApiError && err.code === 'PHONE_EXISTS') {
+        setError(t('auth.otpPhoneExists'))
+      } else if (wait) {
         setResendAt(Date.now() + wait * 1000)
         setError(t('auth.otpWait', { count: wait }))
       } else {
@@ -97,11 +104,11 @@ export const OTPScreen = ({ route, navigation }: any) => {
             variant="text"
             size="sm"
             style={styles.back}
-            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Phone')}
+            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Login')}
           />
           <View style={styles.header}>
             <AppText variant="title" accessibilityRole="header">{t('auth.otpHeading')}</AppText>
-            <AppText tone="muted">{t('auth.otpDescription', { phone: displayPhone })}</AppText>
+            <AppText tone="muted">{t(attach ? 'auth.otpAttachDescription' : 'auth.otpDescription', { phone: displayPhone })}</AppText>
           </View>
           <TextField
             ref={input}

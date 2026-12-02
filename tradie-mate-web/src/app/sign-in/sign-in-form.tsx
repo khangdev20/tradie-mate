@@ -1,7 +1,8 @@
 'use client'
 
+import { Button, DashInput, Icon, Segmented } from '@tradiemate/ui'
+import Image from 'next/image'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import styles from './sign-in.module.css'
 
 type SocialProvider = 'google' | 'apple'
 const providerOrigins: Record<SocialProvider, string> = {
@@ -125,54 +126,149 @@ export function SignInForm({ coreAuthUrl, callbackUrl, errorUrl, providerFailed 
     setError('')
   }
 
+  const errorId = error ? 'sign-in-error' : undefined
+  const primaryLabel = busy ? 'Please wait…' : method === 'phone' && !sentTo ? 'Send code' : 'Sign in'
+
   return (
     <>
-      <div className={styles.methods} role="group" aria-label="Sign-in method">
-        <button type="button" aria-pressed={method === 'phone'} onClick={() => changeMethod('phone')} disabled={busy}>Mobile number</button>
-        <button type="button" aria-pressed={method === 'email'} onClick={() => changeMethod('email')} disabled={busy}>Email</button>
-      </div>
-      <form method="post" onSubmit={submit} aria-busy={busy} className={styles.form}>
+      <Segmented
+        label="Sign-in method"
+        className="mt-7"
+        options={[
+          { value: 'phone', label: 'Mobile number' },
+          { value: 'email', label: 'Email' },
+        ]}
+        value={method}
+        onChange={busy ? undefined : changeMethod}
+      />
+
+      <form method="post" onSubmit={submit} aria-busy={busy} className="mt-6 flex flex-col gap-4">
         {method === 'email' ? (
           <>
-            <label htmlFor="sign-in-email">Email</label>
-            <input id="sign-in-email" name="email" type="email" autoComplete="username" required
-              aria-describedby={error ? 'sign-in-error' : undefined} />
-            <label htmlFor="sign-in-password">Password</label>
-            <input id="sign-in-password" name="password" type="password" autoComplete="current-password" required
-              aria-describedby={error ? 'sign-in-error' : undefined} />
+            <DashInput
+              label="Email"
+              size="sm"
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={errorId}
+            />
+            <DashInput
+              label="Password"
+              size="sm"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={errorId}
+            />
+            <a
+              href="/forgot-password"
+              className="inline-flex min-h-11 items-center self-start text-sm font-medium text-tm-cta underline-offset-4 hover:underline"
+            >
+              Forgot your password?
+            </a>
           </>
         ) : sentTo ? (
-          <>
-            <label htmlFor="sign-in-code">Six-digit code</label>
-            <input id="sign-in-code" name="code" ref={codeField} inputMode="numeric" autoComplete="one-time-code"
-              pattern="[0-9]{6}" maxLength={6} required aria-describedby={error ? 'sign-in-error' : 'code-help'} />
-            <p id="code-help" className={styles.hint}>Enter the code sent to {sentTo}.</p>
-          </>
+          <DashInput
+            label="Six-digit code"
+            size="sm"
+            name="code"
+            ref={codeField}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            required
+            placeholder="000000"
+            className="tracking-[6px] text-base font-semibold"
+            hint={`Enter the code sent to ${sentTo}.`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId}
+          />
         ) : (
-          <>
-            <label htmlFor="sign-in-phone">Australian mobile number</label>
-            <input id="sign-in-phone" name="phone" type="tel" autoComplete="tel" required ref={phoneField}
-              value={phone} onChange={(event) => setPhone(event.target.value)} aria-describedby={error ? 'sign-in-error' : undefined} />
-          </>
+          <DashInput
+            label="Australian mobile number"
+            size="sm"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            required
+            ref={phoneField}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="0412 345 678"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId}
+          />
         )}
-        {error && <p className={styles.error} id="sign-in-error" role="alert">{error}</p>}
-        <p className={styles.status} role="status">{status}</p>
-        <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'Please wait…' : method === 'phone' && !sentTo ? 'Send code' : 'Sign in'}</button>
-        {method === 'phone' && sentTo && (
-          <div className={styles.methods}>
-            <button type="button" onClick={() => void sendCode(sentTo)} disabled={busy}>Send a new code</button>
-            <button type="button" disabled={busy} onClick={() => {
-              focusPhone.current = true
-              setSentTo(null)
-              setStatus('')
-              setError('')
-            }}>Change number</button>
+
+        {error ? (
+          <p id="sign-in-error" role="alert" className="flex items-start gap-2.5 rounded-xl bg-tm-danger-tint px-3.5 py-3 text-sm leading-5 text-tm-danger-text">
+            <Icon name="alert" size={18} className="mt-px shrink-0" />
+            <span>{error}</span>
+          </p>
+        ) : null}
+        <p role="status" className="text-sm leading-5 text-tm-muted empty:hidden">{status}</p>
+
+        <Button type="submit" size="sm" fullWidth loading={busy} disabled={busy}>
+          {primaryLabel}
+        </Button>
+
+        {method === 'phone' && sentTo ? (
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+            <Button type="button" variant="text" size="sm" disabled={busy} onClick={() => void sendCode(sentTo)}>
+              Send a new code
+            </Button>
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                focusPhone.current = true
+                setSentTo(null)
+                setStatus('')
+                setError('')
+              }}
+            >
+              Change number
+            </Button>
           </div>
-        )}
+        ) : null}
       </form>
-      <div className={styles.social} role="group" aria-label="Sign in with a provider">
-        <button type="button" onClick={() => social('google')} disabled={busy}>Continue with Google</button>
-        <button type="button" onClick={() => social('apple')} disabled={busy}>Continue with Apple</button>
+
+      <div className="mt-7 flex items-center gap-4 text-sm text-tm-muted" aria-hidden>
+        <i className="h-px flex-1 bg-tm-hairline" />
+        or
+        <i className="h-px flex-1 bg-tm-hairline" />
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label="Sign in with a provider">
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy}
+          onClick={() => social('apple')}
+          className="min-w-[150px] flex-1 border-0 bg-black text-white hover:bg-black/90"
+        >
+          <Image src="/landing/logos/apple-logo.png" alt="" width={18} height={18} className="invert" />
+          Apple
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => social('google')}
+          className="min-w-[150px] flex-1 bg-tm-surface"
+        >
+          <Image src="/landing/logos/google-g.png" alt="" width={18} height={18} />
+          Google
+        </Button>
       </div>
     </>
   )

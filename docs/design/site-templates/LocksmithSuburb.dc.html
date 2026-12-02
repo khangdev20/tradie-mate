@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keyline pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Locked out? 24/7, usually there within 30 minutes" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" tone="dark" mark="custom" mark-path="M15 3a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM10.8 13.2L3 21M5.5 18.5l2 2M8 16l2 2" mark-colour="#5EEAD4" business="Keyline" word-size="{{ 24 }}" cta="Call 24/7" cta-href="tel:0400000000" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Locksmith in Fitzroy" title="Your local locksmith in" accent="Fitzroy." lede="212 jobs in Fitzroy since 2020, from apartment lockouts on Brunswick Street to rekeys for new renters." primary="Book in Fitzroy" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="dark" accent-colour="#5EEAD4" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="surface" heading="Recent jobs in Fitzroy" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Fitzroy say" rating="4.9" count="48 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Fitzroy" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="chips" tone="dark" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Fitzroy" hint-size="100%,360px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Book a locksmith in Fitzroy" intro="We’re usually about 12 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Keyline Locksmiths · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0B6E66", "options": ["#0B6E66", "#0E1A2B", "#B91C1C", "#6D28D9"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3350}}'>
+var DATA = {
+ "suburbs": [
+  "Collingwood",
+  "Carlton",
+  "North Fitzroy",
+  "Abbotsford",
+  "Clifton Hill",
+  "Carlton North",
+  "East Melbourne",
+  "Brunswick East"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Fitzroy"
+  }
+ ],
+ "facts": [
+  {
+   "big": "212",
+   "small": "Jobs done in Fitzroy"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "From 48 local reviews"
+  },
+  {
+   "big": "~12 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Terrace deadlock",
+   "where": "Fitzroy",
+   "tone": "#C9D3DF"
+  },
+  {
+   "title": "Apartment lockout",
+   "where": "Fitzroy",
+   "tone": "#C9D3DF"
+  },
+  {
+   "title": "Shopfront lock change",
+   "where": "Fitzroy",
+   "tone": "#C9D3DF"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "There in 12 minutes at 2am.",
+   "who": "Kai B.",
+   "job": "Fitzroy"
+  },
+  {
+   "text": "Rekeyed the whole terrace in an hour.",
+   "who": "Megan L.",
+   "job": "Fitzroy"
+  },
+  {
+   "text": "Fair price, friendly.",
+   "who": "Dom S.",
+   "job": "Fitzroy"
+  }
+ ],
+ "prices": [
+  {
+   "name": "House lockout",
+   "kind": "Fixed",
+   "price": "$149"
+  },
+  {
+   "name": "Rekey a lock",
+   "kind": "From",
+   "price": "$65"
+  },
+  {
+   "name": "Deadlock supply and fit",
+   "kind": "From",
+   "price": "$189"
+  }
+ ],
+ "nearbyList": [
+  "Collingwood",
+  "Carlton",
+  "North Fitzroy",
+  "Abbotsford",
+  "Clifton Hill",
+  "Carlton North",
+  "East Melbourne",
+  "Brunswick East"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Lock changes",
+     "href": "/services/lock-changes"
+    },
+    {
+     "label": "Rekeying",
+     "href": "/services/rekey"
+    },
+    {
+     "label": "Car lockouts",
+     "href": "/services/car"
+    },
+    {
+     "label": "Business security",
+     "href": "/services/business"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Collingwood",
+     "href": "/areas/collingwood"
+    },
+    {
+     "label": "Carlton",
+     "href": "/areas/carlton"
+    },
+    {
+     "label": "North Fitzroy",
+     "href": "/areas/north-fitzroy"
+    },
+    {
+     "label": "Abbotsford",
+     "href": "/areas/abbotsford"
+    },
+    {
+     "label": "Clifton Hill",
+     "href": "/areas/clifton-hill"
+    },
+    {
+     "label": "Carlton North",
+     "href": "/areas/carlton-north"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/lockouts"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/fitzroy"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0B6E66';
+    var theme = {"bg": "#FFFFFF", "surface": "#EEF2F7", "card": "#FFFFFF", "ink": "#0E1A2B", "muted": "#4A5568", "line": "#E2E8F0", "onBrand": "#FFFFFF", "dark": "#0E1A2B", "onDark": "#FFFFFF", "mutedDark": "#A8B3C4", "lineDark": "#22324A", "cardDark": "#1A2940", "okDark": "#5FD38D", "font": "'IBM Plex Sans', system-ui, sans-serif", "display": "'IBM Plex Sans', system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.02em", "cardR": "10px", "maxW": "1240px", "cardStyle": "outline", "density": 0.9, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '10px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

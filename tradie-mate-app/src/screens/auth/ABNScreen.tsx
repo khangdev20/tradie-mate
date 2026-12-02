@@ -11,20 +11,35 @@ import {
   Switch,
   TouchableOpacity,
   Modal,
+  useWindowDimensions,
 } from 'react-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import { Typography } from '../../constants/typography'
 import { Spacing, Radius } from '../../constants/spacing'
-import { AppButton } from '../../components/ui/AppButton'
+import { Button } from '../../components/ds/Button'
 import { FormField } from '../../components/ui/FormField'
 import { validateABN } from '../../utils/abn'
 import { useAuthStore } from '../../store/auth.store'
-import api from '../../services/apiService'
+import api, { ApiError } from '../../services/apiService'
+
+function formatAbn(numbersOnly: string) {
+  let formatted = ''
+  if (numbersOnly.length > 0) formatted += numbersOnly.substring(0, 2)
+  if (numbersOnly.length > 2) formatted += ' ' + numbersOnly.substring(2, 5)
+  if (numbersOnly.length > 5) formatted += ' ' + numbersOnly.substring(5, 8)
+  if (numbersOnly.length > 8) formatted += ' ' + numbersOnly.substring(8, 11)
+  return formatted
+}
 
 export function ABNScreen({ route, navigation }: any) {
   const { tradeType } = route.params || { tradeType: 'OTHER' }
   const { submitOnboardingProfile, isLoading, firstName: sessionFirstName } = useAuthStore()
+  const { height: windowHeight } = useWindowDimensions()
+  // Bound the sheet with a real pixel maxHeight — percentage maxHeight + flex:1
+  // ScrollView inside RN Modal collapses body copy and footer buttons to hairlines.
+  const modalMaxHeight = Math.round(windowHeight * 0.8)
+  const modalBodyMaxHeight = Math.max(160, modalMaxHeight - 180)
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -33,7 +48,9 @@ export function ABNScreen({ route, navigation }: any) {
   const [abn, setAbn] = useState('')
   const [businessName, setBusinessName] = useState('')
   const [hasPublicLiability, setHasPublicLiability] = useState(false)
+  /** Hard block (bad checksum). Soft ABR issues use abnWarning and do not disable submit. */
   const [abnError, setAbnError] = useState<string | undefined>(undefined)
+  const [abnWarning, setAbnWarning] = useState<string | undefined>(undefined)
   const [isValidatingAbn, setIsValidatingAbn] = useState(false)
 
   // Legal Consents
@@ -43,18 +60,17 @@ export function ABNScreen({ route, navigation }: any) {
   const [activeModal, setActiveModal] = useState<'terms' | 'privacy' | 'disclaimer' | null>(null)
 
   useEffect(() => {
-    // Prefill from the current backend profile. The auth store has the name after
-    // sign-in. Read the email and phone from /tradies/me when available.
+    // /tradies/me is not a real route — prefill from onboarding status (+ session name).
     async function prefill() {
       try {
-        if (sessionFirstName) setFirstName(sessionFirstName)
-        const me: any = await api.get('/tradies/me').catch(() => null)
-        const data = me?.data ?? me
-        if (data) {
-          if (data.email) setEmail(data.email)
-          if (data.phone) setPhone(data.phone)
-          if (data.first_name || data.firstName) setFirstName(data.first_name ?? data.firstName)
-          if (data.last_name || data.lastName) setLastName(data.last_name ?? data.lastName)
+        if (sessionFirstName) setFirstName((current) => current || sessionFirstName)
+        const status: any = await api.get('/onboarding/status').catch(() => null)
+        const payload = status?.data ?? status
+        const tradie = payload?.tradie
+        if (tradie) {
+          if (tradie.first_name) setFirstName(tradie.first_name)
+          if (tradie.last_name) setLastName(tradie.last_name)
+          if (tradie.business_name) setBusinessName(tradie.business_name)
         }
       } catch (err) {
         console.warn('Prefill error:', err)
@@ -64,48 +80,41 @@ export function ABNScreen({ route, navigation }: any) {
   }, [sessionFirstName])
 
   const handleABNChange = async (text: string) => {
-    const numbersOnly = text.replace(/\D/g, '')
-    
-    // Group format: XX XXX XXX XXX
-    let formatted = ''
-    if (numbersOnly.length > 0) formatted += numbersOnly.substring(0, 2)
-    if (numbersOnly.length > 2) formatted += ' ' + numbersOnly.substring(2, 5)
-    if (numbersOnly.length > 5) formatted += ' ' + numbersOnly.substring(5, 8)
-    if (numbersOnly.length > 8) formatted += ' ' + numbersOnly.substring(8, 11)
+    const numbersOnly = text.replace(/\D/g, '').slice(0, 11)
+    setAbn(formatAbn(numbersOnly))
+    setAbnWarning(undefined)
 
-    setAbn(formatted)
-
-    if (numbersOnly.length === 11) {
-      const isValidFormat = validateABN(numbersOnly)
-      if (!isValidFormat) {
-        setAbnError('Invalid ABN format (Luhn check failed)')
-        return
-      }
+    if (numbersOnly.length !== 11) {
       setAbnError(undefined)
+      return
+    }
 
-      // Trigger backend ABN lookup verification
-      setIsValidatingAbn(true)
-      try {
-        const response = await api.post('/onboarding/abn/validate', { abn: numbersOnly }) as any
-        const res = response.data ?? response
-        if (res.valid && res.entity_name) {
-          setBusinessName(res.entity_name)
-          setAbnError(undefined)
-        } else {
-          setAbnError('ABN not found in register')
-        }
-      } catch (err: any) {
-        // Soft validation warning in case ABR is down
-        if (err.message.includes('unavailable') || err.message.includes('503')) {
-          setAbnError('ABR is offline. Please enter business name manually.')
-        } else {
-          setAbnError(err.message || 'Verification failed')
-        }
-      } finally {
-        setIsValidatingAbn(false)
+    if (!validateABN(numbersOnly)) {
+      setAbnError('Invalid ABN format (Luhn check failed)')
+      return
+    }
+    setAbnError(undefined)
+
+    // Lookup is best-effort: Luhn-valid ABNs stay submittable if ABR is down.
+    setIsValidatingAbn(true)
+    try {
+      const response = await api.post('/onboarding/abn/validate', { abn: numbersOnly }) as any
+      const res = response?.data ?? response
+      if (res?.valid && res?.entity_name) {
+        setBusinessName(res.entity_name)
+        setAbnWarning(undefined)
+      } else {
+        setAbnWarning('ABN not found in the register. Enter the business name manually to continue.')
       }
-    } else {
-      setAbnError(undefined)
+    } catch (err: unknown) {
+      const message = err instanceof ApiError || err instanceof Error ? err.message : 'Verification failed'
+      if (/unavailable|503|ABR/i.test(message)) {
+        setAbnWarning('ABR is offline. Enter the business name manually to continue.')
+      } else {
+        setAbnWarning(`${message}. Enter the business name manually to continue.`)
+      }
+    } finally {
+      setIsValidatingAbn(false)
     }
   }
 
@@ -137,7 +146,7 @@ export function ABNScreen({ route, navigation }: any) {
     }
 
     if (!termsAccepted || !privacyAccepted || !disclaimerAccepted) {
-      Alert.alert('Consents Required', 'You must agree to the Terms, Privacy Policy, and Verification Disclaimer to continue.')
+      Alert.alert('Consents Required', 'Open each Legal Agreement and tap I Accept to continue.')
       return
     }
 
@@ -159,25 +168,28 @@ export function ABNScreen({ route, navigation }: any) {
     }
   }
 
-  const cleanAbnLength = abn.replace(/\s/g, '').length
-  const isAbnValid = cleanAbnLength === 11 && !abnError
+  const cleanAbn = abn.replace(/\s/g, '')
+  const cleanAbnLength = cleanAbn.length
+  const isAbnValid = cleanAbnLength === 11 && validateABN(cleanAbn) && !abnError
+  const consentsAccepted = termsAccepted && privacyAccepted && disclaimerAccepted
 
   // Determine ABN input borders
   let abnBorderColor: string = Colors.borderStrong
   if (cleanAbnLength === 11) {
-    abnBorderColor = isAbnValid ? Colors.success : Colors.danger
+    abnBorderColor = abnError ? Colors.danger : abnWarning ? Colors.warning : Colors.success
   }
 
-  const isFormValid =
-    firstName.trim().length > 0 &&
-    lastName.trim().length > 0 &&
-    email.includes('@') &&
-    phone.trim().length > 0 &&
-    isAbnValid &&
-    businessName.trim().length > 0 &&
-    termsAccepted &&
-    privacyAccepted &&
-    disclaimerAccepted
+  const missingRequirements = [
+    !firstName.trim() && 'First name',
+    !lastName.trim() && 'Last name',
+    !email.includes('@') && 'Email',
+    !phone.trim() && 'Mobile number',
+    !isAbnValid && 'Valid ABN',
+    !businessName.trim() && 'Business name',
+    !consentsAccepted && 'Accept Terms, Privacy, and Disclaimer',
+  ].filter(Boolean) as string[]
+
+  const isFormValid = missingRequirements.length === 0
 
   const handleBack = () => {
     if (navigation && navigation.canGoBack()) {
@@ -253,6 +265,12 @@ export function ABNScreen({ route, navigation }: any) {
               error={abnError}
               style={{ borderColor: abnBorderColor, borderWidth: cleanAbnLength === 11 ? 1 : 0.5 }}
             />
+            {!!abnWarning && !abnError && (
+              <Text style={styles.abnWarning} accessibilityRole="text">{abnWarning}</Text>
+            )}
+            {isValidatingAbn && (
+              <Text style={styles.abnHint} accessibilityRole="text">Checking ABN with the business register…</Text>
+            )}
 
             <FormField
               label="Business/Entity Name"
@@ -282,11 +300,18 @@ export function ABNScreen({ route, navigation }: any) {
               </Text>
             </View>
 
-            {/* Legal Consents Checkboxes */}
+            {/* Legal Consents — open each sheet and tap I Accept (checkbox alone does not count). */}
             <View style={styles.consentSection}>
               <Text style={styles.consentHeader}>Legal Agreements</Text>
+              <Text style={styles.consentHint}>Open each document and tap I Accept.</Text>
               
-              <TouchableOpacity style={styles.consentRow} onPress={() => setActiveModal('terms')}>
+              <TouchableOpacity
+                style={styles.consentRow}
+                onPress={() => setActiveModal('terms')}
+                accessibilityRole="button"
+                accessibilityState={{ checked: termsAccepted }}
+                accessibilityLabel="Terms of Service"
+              >
                 <MaterialCommunityIcons 
                   name={termsAccepted ? "checkbox-marked" : "checkbox-blank-outline"} 
                   size={24} 
@@ -295,7 +320,13 @@ export function ABNScreen({ route, navigation }: any) {
                 <Text style={styles.consentText}>I accept the <Text style={styles.linkText}>Terms of Service</Text></Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.consentRow} onPress={() => setActiveModal('privacy')}>
+              <TouchableOpacity
+                style={styles.consentRow}
+                onPress={() => setActiveModal('privacy')}
+                accessibilityRole="button"
+                accessibilityState={{ checked: privacyAccepted }}
+                accessibilityLabel="Privacy Policy"
+              >
                 <MaterialCommunityIcons 
                   name={privacyAccepted ? "checkbox-marked" : "checkbox-blank-outline"} 
                   size={24} 
@@ -304,7 +335,13 @@ export function ABNScreen({ route, navigation }: any) {
                 <Text style={styles.consentText}>I agree to the <Text style={styles.linkText}>Privacy Policy</Text></Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.consentRow} onPress={() => setActiveModal('disclaimer')}>
+              <TouchableOpacity
+                style={styles.consentRow}
+                onPress={() => setActiveModal('disclaimer')}
+                accessibilityRole="button"
+                accessibilityState={{ checked: disclaimerAccepted }}
+                accessibilityLabel="Identity and License Verification Disclaimer"
+              >
                 <MaterialCommunityIcons 
                   name={disclaimerAccepted ? "checkbox-marked" : "checkbox-blank-outline"} 
                   size={24} 
@@ -314,13 +351,20 @@ export function ABNScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
-            <AppButton
-              title="Activate Profile"
+            {missingRequirements.length > 0 && (
+              <Text style={styles.missingHint} accessibilityLiveRegion="polite">
+                Still needed: {missingRequirements.join(', ')}
+              </Text>
+            )}
+
+            <Button
+              label="Activate Profile"
               onPress={handleRegister}
               variant="primary"
-              size="large"
-              loading={isLoading || isValidatingAbn}
-              disabled={!isFormValid || isLoading || isValidatingAbn}
+              size="lg"
+              fullWidth
+              loading={isLoading}
+              disabled={!isFormValid || isLoading}
               style={styles.button}
             />
           </View>
@@ -334,19 +378,29 @@ export function ABNScreen({ route, navigation }: any) {
         onRequestClose={() => setActiveModal(null)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, { maxHeight: modalMaxHeight }]} accessibilityViewIsModal>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+              <Text style={styles.modalTitle} accessibilityRole="header">
                 {activeModal === 'terms' && 'Terms of Service'}
                 {activeModal === 'privacy' && 'Privacy Policy'}
                 {activeModal === 'disclaimer' && 'Verification Disclaimer'}
               </Text>
-              <TouchableOpacity onPress={() => setActiveModal(null)} style={styles.modalCloseButton}>
+              <TouchableOpacity
+                onPress={() => setActiveModal(null)}
+                style={styles.modalCloseButton}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
                 <MaterialCommunityIcons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.modalContent} contentContainerStyle={styles.modalScrollContent}>
+            <ScrollView
+              style={{ maxHeight: modalBodyMaxHeight }}
+              contentContainerStyle={styles.modalScrollContent}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+            >
               {activeModal === 'terms' && (
                 <>
                   <Text style={styles.modalSectionTitle}>Welcome to TradieMate</Text>
@@ -441,30 +495,34 @@ export function ABNScreen({ route, navigation }: any) {
             </ScrollView>
 
             <View style={styles.modalFooter}>
-              <AppButton
-                title="Decline"
-                variant="outline"
-                size="medium"
-                style={styles.modalDeclineButton}
-                onPress={() => {
-                  if (activeModal === 'terms') setTermsAccepted(false)
-                  else if (activeModal === 'privacy') setPrivacyAccepted(false)
-                  else if (activeModal === 'disclaimer') setDisclaimerAccepted(false)
-                  setActiveModal(null)
-                }}
-              />
-              <AppButton
-                title="I Accept"
-                variant="primary"
-                size="medium"
-                style={styles.modalAcceptButton}
-                onPress={() => {
-                  if (activeModal === 'terms') setTermsAccepted(true)
-                  else if (activeModal === 'privacy') setPrivacyAccepted(true)
-                  else if (activeModal === 'disclaimer') setDisclaimerAccepted(true)
-                  setActiveModal(null)
-                }}
-              />
+              <View style={styles.modalFooterAction}>
+                <Button
+                  label="Decline"
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  onPress={() => {
+                    if (activeModal === 'terms') setTermsAccepted(false)
+                    else if (activeModal === 'privacy') setPrivacyAccepted(false)
+                    else if (activeModal === 'disclaimer') setDisclaimerAccepted(false)
+                    setActiveModal(null)
+                  }}
+                />
+              </View>
+              <View style={styles.modalFooterAction}>
+                <Button
+                  label="I Accept"
+                  variant="primary"
+                  size="sm"
+                  fullWidth
+                  onPress={() => {
+                    if (activeModal === 'terms') setTermsAccepted(true)
+                    else if (activeModal === 'privacy') setPrivacyAccepted(true)
+                    else if (activeModal === 'disclaimer') setDisclaimerAccepted(true)
+                    setActiveModal(null)
+                  }}
+                />
+              </View>
             </View>
           </View>
         </View>
@@ -540,6 +598,21 @@ const styles = StyleSheet.create({
     color: Colors.cta,
     fontFamily: Typography.fontFamily,
   },
+  abnWarning: {
+    marginTop: -Spacing.xs,
+    marginBottom: Spacing.sm,
+    fontSize: Typography.sizes.micro,
+    lineHeight: 18,
+    color: Colors.warning,
+    fontFamily: Typography.fontFamily,
+  },
+  abnHint: {
+    marginTop: -Spacing.xs,
+    marginBottom: Spacing.sm,
+    fontSize: Typography.sizes.micro,
+    color: Colors.textMuted,
+    fontFamily: Typography.fontFamily,
+  },
   consentSection: {
     marginVertical: Spacing.md,
     borderTopWidth: 0.5,
@@ -551,6 +624,12 @@ const styles = StyleSheet.create({
     fontWeight: Typography.weights.medium,
     color: Colors.textPrimary,
     fontFamily: Typography.fontFamily,
+    marginBottom: Spacing.xs,
+  },
+  consentHint: {
+    fontSize: Typography.sizes.micro,
+    color: Colors.textMuted,
+    fontFamily: Typography.fontFamily,
     marginBottom: Spacing.sm,
   },
   consentRow: {
@@ -561,6 +640,7 @@ const styles = StyleSheet.create({
     minHeight: 44, // Touch target guideline
   },
   consentText: {
+    flex: 1,
     marginLeft: Spacing.md,
     fontSize: Typography.sizes.label,
     color: Colors.textPrimary,
@@ -569,6 +649,13 @@ const styles = StyleSheet.create({
   linkText: {
     color: Colors.cta,
     fontWeight: Typography.weights.medium,
+  },
+  missingHint: {
+    marginTop: Spacing.sm,
+    fontSize: Typography.sizes.micro,
+    lineHeight: 18,
+    color: Colors.textMuted,
+    fontFamily: Typography.fontFamily,
   },
   button: {
     marginTop: Spacing.md,
@@ -585,7 +672,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.elevated,
     borderRadius: Radius.lg,
     width: '100%',
-    maxHeight: '80%',
     padding: Spacing.lg,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -603,20 +689,23 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   modalTitle: {
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: Spacing.sm,
     fontSize: Typography.sizes.title,
     fontWeight: Typography.weights.semiBold,
     color: Colors.textPrimary,
     fontFamily: Typography.fontFamily,
   },
   modalCloseButton: {
-    padding: Spacing.xs,
-  },
-  modalContent: {
-    flex: 1,
-    marginBottom: Spacing.lg,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalScrollContent: {
     paddingRight: Spacing.xs,
+    paddingBottom: Spacing.sm,
   },
   modalSectionTitle: {
     fontSize: Typography.sizes.label,
@@ -628,25 +717,22 @@ const styles = StyleSheet.create({
   },
   modalText: {
     fontSize: Typography.sizes.body,
-    lineHeight: 20,
+    lineHeight: 22,
     color: Colors.textPrimary,
     fontFamily: Typography.fontFamily,
     marginBottom: Spacing.sm,
   },
   modalFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'stretch',
+    gap: Spacing.sm,
     borderTopWidth: 0.5,
     borderTopColor: Colors.border,
     paddingTop: Spacing.md,
+    marginTop: Spacing.md,
   },
-  modalDeclineButton: {
+  modalFooterAction: {
     flex: 1,
-    marginRight: Spacing.sm,
-  },
-  modalAcceptButton: {
-    flex: 1,
-    marginLeft: Spacing.sm,
   },
   backButton: {
     width: 40,

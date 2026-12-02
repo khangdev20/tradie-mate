@@ -1,0 +1,1446 @@
+{
+"v": 3,
+"attachments": {},
+"boards": {
+"About.dc.html": {
+"h": 600,
+"page": "components",
+"title": "About · owner, crew, memberships",
+"w": 1440,
+"x": 3040,
+"y": 4720
+},
+"BeforeAfter.dc.html": {
+"h": 560,
+"is_interactive": true,
+"page": "components",
+"title": "Before and after",
+"w": 1440,
+"x": 1520,
+"y": 1104
+},
+"BookPay.dc.html": {
+"h": 400,
+"page": "components",
+"title": "Book and pay",
+"w": 1440,
+"x": 1520,
+"y": 2364
+},
+"Booking.dc.html": {
+"h": 760,
+"is_interactive": true,
+"page": "components",
+"title": "Online booking · service, day, arrival window",
+"w": 1440,
+"x": 0,
+"y": 4550
+},
+"BricklayerBook.dc.html": {
+"expand": "fill",
+"h": 2300,
+"is_interactive": true,
+"page": "templates",
+"title": "Heritage Brick · Book · /book",
+"w": 1440,
+"x": 16720,
+"y": 24050
+},
+"BricklayerContact.dc.html": {
+"expand": "fill",
+"h": 1750,
+"page": "templates",
+"title": "Heritage Brick · Contact · /contact",
+"w": 1440,
+"x": 16720,
+"y": 19450
+},
+"BricklayerHome.dc.html": {
+"expand": "fill",
+"h": 6050,
+"page": "templates",
+"title": "12 · Bricklayer · Heritage",
+"w": 1440,
+"x": 16720,
+"y": 3000
+},
+"BricklayerQuote.dc.html": {
+"expand": "fill",
+"h": 1800,
+"is_interactive": true,
+"page": "templates",
+"title": "Heritage Brick · Quote · /q/[token]",
+"w": 1440,
+"x": 16720,
+"y": 27600
+},
+"BricklayerService.dc.html": {
+"expand": "fill",
+"h": 4250,
+"page": "templates",
+"title": "Heritage Brick · Service · /services/repointing",
+"w": 1440,
+"x": 16720,
+"y": 9650
+},
+"BricklayerSuburb.dc.html": {
+"expand": "fill",
+"h": 3800,
+"page": "templates",
+"title": "Heritage Brick · Suburb · /areas/soldiers-hill",
+"w": 1440,
+"x": 16720,
+"y": 14850
+},
+"BricklayerThanks.dc.html": {
+"expand": "fill",
+"h": 1000,
+"page": "templates",
+"title": "Heritage Brick · Thanks · /thanks",
+"w": 1440,
+"x": 16720,
+"y": 21950
+},
+"BricklayerTrack.dc.html": {
+"expand": "fill",
+"h": 1300,
+"page": "templates",
+"title": "Heritage Brick · Track · /track/[token]",
+"w": 1440,
+"x": 16720,
+"y": 30150
+},
+"Carpenter.dc.html": {
+"expand": "fill",
+"h": 5650,
+"is_interactive": true,
+"page": "templates",
+"title": "03 · Carpenter · Photo first",
+"w": 1440,
+"x": 3040,
+"y": 3000
+},
+"CarpenterBook.dc.html": {
+"expand": "fill",
+"h": 2900,
+"is_interactive": true,
+"page": "templates",
+"title": "Grain · Book · /book",
+"w": 1440,
+"x": 3040,
+"y": 24050
+},
+"CarpenterContact.dc.html": {
+"expand": "fill",
+"h": 1800,
+"page": "templates",
+"title": "Grain · Contact · /contact",
+"w": 1440,
+"x": 3040,
+"y": 19450
+},
+"CarpenterQuote.dc.html": {
+"expand": "fill",
+"h": 1900,
+"is_interactive": true,
+"page": "templates",
+"title": "Grain · Quote · /q/[token]",
+"w": 1440,
+"x": 3040,
+"y": 27600
+},
+"CarpenterService.dc.html": {
+"expand": "fill",
+"h": 4500,
+"page": "templates",
+"title": "Grain · Service · /services/decks",
+"w": 1440,
+"x": 3040,
+"y": 9650
+},
+"CarpenterSuburb.dc.html": {
+"expand": "fill",
+"h": 4000,
+"page": "templates",
+"title": "Grain · Suburb · /areas/buderim",
+"w": 1440,
+"x": 3040,
+"y": 14850
+},
+"CarpenterThanks.dc.html": {
+"expand": "fill",
+"h": 1450,
+"page": "templates",
+"title": "Grain · Thanks · /thanks",
+"w": 1440,
+"x": 3040,
+"y": 21950
+},
+"CarpenterTrack.dc.html": {
+"expand": "fill",
+"h": 1400,
+"page": "templates",
+"title": "Grain · Track · /track/[token]",
+"w": 1440,
+"x": 3040,
+"y": 30150
+},
+"CleanerBook.dc.html": {
+"expand": "fill",
+"h": 2900,
+"is_interactive": true,
+"page": "templates",
+"title": "Spruce · Book · /book",
+"w": 1440,
+"x": 15200,
+"y": 24050
+},
+"CleanerContact.dc.html": {
+"expand": "fill",
+"h": 1850,
+"page": "templates",
+"title": "Spruce · Contact · /contact",
+"w": 1440,
+"x": 15200,
+"y": 19450
+},
+"CleanerHome.dc.html": {
+"expand": "fill",
+"h": 5400,
+"is_interactive": true,
+"page": "templates",
+"title": "11 · Cleaner · Soft and friendly",
+"w": 1440,
+"x": 15200,
+"y": 3000
+},
+"CleanerQuote.dc.html": {
+"expand": "fill",
+"h": 1600,
+"is_interactive": true,
+"page": "templates",
+"title": "Spruce · Quote · /q/[token]",
+"w": 1440,
+"x": 15200,
+"y": 27600
+},
+"CleanerService.dc.html": {
+"expand": "fill",
+"h": 4350,
+"page": "templates",
+"title": "Spruce · Service · /services/bond-cleaning",
+"w": 1440,
+"x": 15200,
+"y": 9650
+},
+"CleanerSuburb.dc.html": {
+"expand": "fill",
+"h": 3900,
+"page": "templates",
+"title": "Spruce · Suburb · /areas/braddon",
+"w": 1440,
+"x": 15200,
+"y": 14850
+},
+"CleanerThanks.dc.html": {
+"expand": "fill",
+"h": 1500,
+"page": "templates",
+"title": "Spruce · Thanks · /thanks",
+"w": 1440,
+"x": 15200,
+"y": 21950
+},
+"CleanerTrack.dc.html": {
+"expand": "fill",
+"h": 1350,
+"page": "templates",
+"title": "Spruce · Track · /track/[token]",
+"w": 1440,
+"x": 15200,
+"y": 30150
+},
+"ConcreterBook.dc.html": {
+"expand": "fill",
+"h": 2500,
+"is_interactive": true,
+"page": "templates",
+"title": "Slab Co. · Book · /book",
+"w": 1440,
+"x": 12160,
+"y": 24050
+},
+"ConcreterContact.dc.html": {
+"expand": "fill",
+"h": 1450,
+"page": "templates",
+"title": "Slab Co. · Contact · /contact",
+"w": 1440,
+"x": 12160,
+"y": 19450
+},
+"ConcreterHome.dc.html": {
+"expand": "fill",
+"h": 4900,
+"page": "templates",
+"title": "09 · Concreter · Brutalist",
+"w": 1440,
+"x": 12160,
+"y": 3000
+},
+"ConcreterQuote.dc.html": {
+"expand": "fill",
+"h": 1650,
+"is_interactive": true,
+"page": "templates",
+"title": "Slab Co. · Quote · /q/[token]",
+"w": 1440,
+"x": 12160,
+"y": 27600
+},
+"ConcreterService.dc.html": {
+"expand": "fill",
+"h": 3700,
+"page": "templates",
+"title": "Slab Co. · Service · /services/driveways",
+"w": 1440,
+"x": 12160,
+"y": 9650
+},
+"ConcreterSuburb.dc.html": {
+"expand": "fill",
+"h": 3150,
+"page": "templates",
+"title": "Slab Co. · Suburb · /areas/highton",
+"w": 1440,
+"x": 12160,
+"y": 14850
+},
+"ConcreterThanks.dc.html": {
+"expand": "fill",
+"h": 1150,
+"page": "templates",
+"title": "Slab Co. · Thanks · /thanks",
+"w": 1440,
+"x": 12160,
+"y": 21950
+},
+"ConcreterTrack.dc.html": {
+"expand": "fill",
+"h": 1300,
+"page": "templates",
+"title": "Slab Co. · Track · /track/[token]",
+"w": 1440,
+"x": 12160,
+"y": 30150
+},
+"ContactDetails.dc.html": {
+"h": 460,
+"page": "components",
+"title": "Contact details",
+"w": 1440,
+"x": 3040,
+"y": 3220
+},
+"Electrician.dc.html": {
+"expand": "fill",
+"h": 4850,
+"is_interactive": true,
+"page": "templates",
+"title": "02 · Electrician · Bold night",
+"w": 1440,
+"x": 1520,
+"y": 3000
+},
+"ElectricianBook.dc.html": {
+"expand": "fill",
+"h": 2600,
+"is_interactive": true,
+"page": "templates",
+"title": "Live Wire · Book · /book",
+"w": 1440,
+"x": 1520,
+"y": 24050
+},
+"ElectricianContact.dc.html": {
+"expand": "fill",
+"h": 1550,
+"page": "templates",
+"title": "Live Wire · Contact · /contact",
+"w": 1440,
+"x": 1520,
+"y": 19450
+},
+"ElectricianQuote.dc.html": {
+"expand": "fill",
+"h": 1700,
+"is_interactive": true,
+"page": "templates",
+"title": "Live Wire · Quote · /q/[token]",
+"w": 1440,
+"x": 1520,
+"y": 27600
+},
+"ElectricianService.dc.html": {
+"expand": "fill",
+"h": 3750,
+"page": "templates",
+"title": "Live Wire · Service · /services/switchboards",
+"w": 1440,
+"x": 1520,
+"y": 9650
+},
+"ElectricianSuburb.dc.html": {
+"expand": "fill",
+"h": 3200,
+"page": "templates",
+"title": "Live Wire · Suburb · /areas/robina",
+"w": 1440,
+"x": 1520,
+"y": 14850
+},
+"ElectricianThanks.dc.html": {
+"expand": "fill",
+"h": 1200,
+"page": "templates",
+"title": "Live Wire · Thanks · /thanks",
+"w": 1440,
+"x": 1520,
+"y": 21950
+},
+"ElectricianTrack.dc.html": {
+"expand": "fill",
+"h": 1350,
+"page": "templates",
+"title": "Live Wire · Track · /track/[token]",
+"w": 1440,
+"x": 1520,
+"y": 30150
+},
+"EmergencyBar.dc.html": {
+"h": 44,
+"page": "components",
+"title": "Emergency bar",
+"w": 1440,
+"x": 0,
+"y": 0
+},
+"Faq.dc.html": {
+"h": 460,
+"page": "components",
+"title": "FAQ",
+"w": 1440,
+"x": 0,
+"y": 3220
+},
+"Features.dc.html": {
+"expand": "fill",
+"h": 2150,
+"page": "templates",
+"title": "Feature map · what customers see",
+"w": 1440,
+"x": 2600,
+"y": 0
+},
+"Guarantee.dc.html": {
+"h": 300,
+"page": "components",
+"title": "Guarantee",
+"w": 1440,
+"x": 1520,
+"y": 1864
+},
+"Hero.dc.html": {
+"h": 660,
+"is_interactive": true,
+"page": "components",
+"title": "Hero · 7 variants (incl. page + breadcrumb)",
+"w": 1440,
+"x": 3040,
+"y": 0
+},
+"HvacBook.dc.html": {
+"expand": "fill",
+"h": 2350,
+"is_interactive": true,
+"page": "templates",
+"title": "Cool Air · Book · /book",
+"w": 1440,
+"x": 9120,
+"y": 24050
+},
+"HvacContact.dc.html": {
+"expand": "fill",
+"h": 1800,
+"page": "templates",
+"title": "Cool Air · Contact · /contact",
+"w": 1440,
+"x": 9120,
+"y": 19450
+},
+"HvacHome.dc.html": {
+"expand": "fill",
+"h": 5650,
+"page": "templates",
+"title": "07 · Air conditioning · Fresh air",
+"w": 1440,
+"x": 9120,
+"y": 3000
+},
+"HvacQuote.dc.html": {
+"expand": "fill",
+"h": 1600,
+"is_interactive": true,
+"page": "templates",
+"title": "Cool Air · Quote · /q/[token]",
+"w": 1440,
+"x": 9120,
+"y": 27600
+},
+"HvacService.dc.html": {
+"expand": "fill",
+"h": 4250,
+"page": "templates",
+"title": "Cool Air · Service · /services/split-system-install",
+"w": 1440,
+"x": 9120,
+"y": 9650
+},
+"HvacSuburb.dc.html": {
+"expand": "fill",
+"h": 3800,
+"page": "templates",
+"title": "Cool Air · Suburb · /areas/kirwan",
+"w": 1440,
+"x": 9120,
+"y": 14850
+},
+"HvacThanks.dc.html": {
+"expand": "fill",
+"h": 1050,
+"page": "templates",
+"title": "Cool Air · Thanks · /thanks",
+"w": 1440,
+"x": 9120,
+"y": 21950
+},
+"HvacTrack.dc.html": {
+"expand": "fill",
+"h": 1500,
+"page": "templates",
+"title": "Cool Air · Track · /track/[token]",
+"w": 1440,
+"x": 9120,
+"y": 30150
+},
+"Landscaper.dc.html": {
+"expand": "fill",
+"h": 6000,
+"is_interactive": true,
+"page": "templates",
+"title": "05 · Landscaper · Local services",
+"w": 1440,
+"x": 6080,
+"y": 3000
+},
+"LandscaperBook.dc.html": {
+"expand": "fill",
+"h": 2400,
+"is_interactive": true,
+"page": "templates",
+"title": "Greenway · Book · /book",
+"w": 1440,
+"x": 6080,
+"y": 24050
+},
+"LandscaperContact.dc.html": {
+"expand": "fill",
+"h": 1800,
+"page": "templates",
+"title": "Greenway · Contact · /contact",
+"w": 1440,
+"x": 6080,
+"y": 19450
+},
+"LandscaperQuote.dc.html": {
+"expand": "fill",
+"h": 1600,
+"is_interactive": true,
+"page": "templates",
+"title": "Greenway · Quote · /q/[token]",
+"w": 1440,
+"x": 6080,
+"y": 27600
+},
+"LandscaperService.dc.html": {
+"expand": "fill",
+"h": 4300,
+"page": "templates",
+"title": "Greenway · Service · /services/turf",
+"w": 1440,
+"x": 6080,
+"y": 9650
+},
+"LandscaperSuburb.dc.html": {
+"expand": "fill",
+"h": 3850,
+"page": "templates",
+"title": "Greenway · Suburb · /areas/joondalup",
+"w": 1440,
+"x": 6080,
+"y": 14850
+},
+"LandscaperThanks.dc.html": {
+"expand": "fill",
+"h": 1400,
+"page": "templates",
+"title": "Greenway · Thanks · /thanks",
+"w": 1440,
+"x": 6080,
+"y": 21950
+},
+"LandscaperTrack.dc.html": {
+"expand": "fill",
+"h": 1350,
+"page": "templates",
+"title": "Greenway · Track · /track/[token]",
+"w": 1440,
+"x": 6080,
+"y": 30150
+},
+"Licences.dc.html": {
+"h": 380,
+"page": "components",
+"title": "Licences and insurance · cards / rows",
+"w": 1440,
+"x": 0,
+"y": 1184
+},
+"LinkGrid.dc.html": {
+"h": 300,
+"page": "components",
+"title": "Related links · internal linking",
+"w": 1440,
+"x": 1520,
+"y": 3220
+},
+"LocksmithBook.dc.html": {
+"expand": "fill",
+"h": 2150,
+"is_interactive": true,
+"page": "templates",
+"title": "Keyline · Book · /book",
+"w": 1440,
+"x": 13680,
+"y": 24050
+},
+"LocksmithContact.dc.html": {
+"expand": "fill",
+"h": 1700,
+"page": "templates",
+"title": "Keyline · Contact · /contact",
+"w": 1440,
+"x": 13680,
+"y": 19450
+},
+"LocksmithHome.dc.html": {
+"expand": "fill",
+"h": 4200,
+"page": "templates",
+"title": "10 · Locksmith · Night shift",
+"w": 1440,
+"x": 13680,
+"y": 3000
+},
+"LocksmithQuote.dc.html": {
+"expand": "fill",
+"h": 1500,
+"is_interactive": true,
+"page": "templates",
+"title": "Keyline · Quote · /q/[token]",
+"w": 1440,
+"x": 13680,
+"y": 27600
+},
+"LocksmithService.dc.html": {
+"expand": "fill",
+"h": 4100,
+"page": "templates",
+"title": "Keyline · Service · /services/lockouts",
+"w": 1440,
+"x": 13680,
+"y": 9650
+},
+"LocksmithSuburb.dc.html": {
+"expand": "fill",
+"h": 3350,
+"page": "templates",
+"title": "Keyline · Suburb · /areas/fitzroy",
+"w": 1440,
+"x": 13680,
+"y": 14850
+},
+"LocksmithThanks.dc.html": {
+"expand": "fill",
+"h": 1250,
+"page": "templates",
+"title": "Keyline · Thanks · /thanks",
+"w": 1440,
+"x": 13680,
+"y": 21950
+},
+"LocksmithTrack.dc.html": {
+"expand": "fill",
+"h": 1400,
+"page": "templates",
+"title": "Keyline · Track · /track/[token]",
+"w": 1440,
+"x": 13680,
+"y": 30150
+},
+"Main.dc.html": {
+"expand": "fill",
+"h": 2400,
+"is_interactive": true,
+"page": "templates",
+"title": "Template library (chọn mẫu)",
+"w": 1440,
+"x": 0,
+"y": 0
+},
+"Offer.dc.html": {
+"h": 150,
+"page": "components",
+"title": "Offer banner",
+"w": 1440,
+"x": 0,
+"y": 4200
+},
+"Painter.dc.html": {
+"expand": "fill",
+"h": 4550,
+"page": "templates",
+"title": "04 · Painter · Colour studio",
+"w": 1440,
+"x": 4560,
+"y": 3000
+},
+"PainterBook.dc.html": {
+"expand": "fill",
+"h": 2200,
+"is_interactive": true,
+"page": "templates",
+"title": "Fresh Coat · Book · /book",
+"w": 1440,
+"x": 4560,
+"y": 24050
+},
+"PainterContact.dc.html": {
+"expand": "fill",
+"h": 1650,
+"page": "templates",
+"title": "Fresh Coat · Contact · /contact",
+"w": 1440,
+"x": 4560,
+"y": 19450
+},
+"PainterQuote.dc.html": {
+"expand": "fill",
+"h": 1500,
+"is_interactive": true,
+"page": "templates",
+"title": "Fresh Coat · Quote · /q/[token]",
+"w": 1440,
+"x": 4560,
+"y": 27600
+},
+"PainterService.dc.html": {
+"expand": "fill",
+"h": 4100,
+"page": "templates",
+"title": "Fresh Coat · Service · /services/exterior",
+"w": 1440,
+"x": 4560,
+"y": 9650
+},
+"PainterSuburb.dc.html": {
+"expand": "fill",
+"h": 3650,
+"page": "templates",
+"title": "Fresh Coat · Suburb · /areas/box-hill",
+"w": 1440,
+"x": 4560,
+"y": 14850
+},
+"PainterThanks.dc.html": {
+"expand": "fill",
+"h": 1200,
+"page": "templates",
+"title": "Fresh Coat · Thanks · /thanks",
+"w": 1440,
+"x": 4560,
+"y": 21950
+},
+"PainterTrack.dc.html": {
+"expand": "fill",
+"h": 1400,
+"page": "templates",
+"title": "Fresh Coat · Track · /track/[token]",
+"w": 1440,
+"x": 4560,
+"y": 30150
+},
+"PaymentOptions.dc.html": {
+"h": 440,
+"page": "components",
+"title": "Payment options · methods / progress stages",
+"w": 1440,
+"x": 0,
+"y": 5510
+},
+"Plumber.dc.html": {
+"expand": "fill",
+"h": 4700,
+"page": "templates",
+"title": "01 · Plumber · Clean",
+"w": 1440,
+"x": 0,
+"y": 3000
+},
+"PlumberBook.dc.html": {
+"expand": "fill",
+"h": 2250,
+"is_interactive": true,
+"page": "templates",
+"title": "Harbour · Book · /book",
+"w": 1440,
+"x": 0,
+"y": 24050
+},
+"PlumberContact.dc.html": {
+"expand": "fill",
+"h": 1700,
+"page": "templates",
+"title": "Harbour · Contact · /contact",
+"w": 1440,
+"x": 0,
+"y": 19450
+},
+"PlumberQuote.dc.html": {
+"expand": "fill",
+"h": 1550,
+"is_interactive": true,
+"page": "templates",
+"title": "Harbour · Quote · /q/[token]",
+"w": 1440,
+"x": 0,
+"y": 27600
+},
+"PlumberService.dc.html": {
+"expand": "fill",
+"h": 4050,
+"page": "templates",
+"title": "Harbour · Service · /services/hot-water",
+"w": 1440,
+"x": 0,
+"y": 9650
+},
+"PlumberSuburb.dc.html": {
+"expand": "fill",
+"h": 3600,
+"page": "templates",
+"title": "Harbour · Suburb · /areas/chermside",
+"w": 1440,
+"x": 0,
+"y": 14850
+},
+"PlumberThanks.dc.html": {
+"expand": "fill",
+"h": 950,
+"page": "templates",
+"title": "Harbour · Thanks · /thanks",
+"w": 1440,
+"x": 0,
+"y": 21950
+},
+"PlumberTrack.dc.html": {
+"expand": "fill",
+"h": 1300,
+"page": "templates",
+"title": "Harbour · Track · /track/[token]",
+"w": 1440,
+"x": 0,
+"y": 30150
+},
+"PriceList.dc.html": {
+"h": 620,
+"page": "components",
+"title": "Price list · rows / grid / tiles",
+"w": 1440,
+"x": 1520,
+"y": 284
+},
+"Projects.dc.html": {
+"h": 760,
+"page": "components",
+"title": "Projects · case studies for construction",
+"w": 1440,
+"x": 3040,
+"y": 5520
+},
+"QuoteForm.dc.html": {
+"h": 700,
+"page": "components",
+"title": "Quote request · card / band / panel",
+"w": 1440,
+"x": 3040,
+"y": 2320
+},
+"QuoteView.dc.html": {
+"h": 1200,
+"is_interactive": true,
+"page": "components",
+"title": "Online quote · options, GST, sign, deposit",
+"w": 1440,
+"x": 1520,
+"y": 4620
+},
+"RecentWork.dc.html": {
+"h": 560,
+"page": "components",
+"title": "Recent work · grid / mosaic / pairs",
+"w": 1440,
+"x": 3040,
+"y": 860
+},
+"Reviews.dc.html": {
+"h": 500,
+"page": "components",
+"title": "Reviews · cards / feature / score",
+"w": 1440,
+"x": 3040,
+"y": 1620
+},
+"Roofer.dc.html": {
+"expand": "fill",
+"h": 4050,
+"page": "templates",
+"title": "06 · Roofer · Trust first",
+"w": 1440,
+"x": 7600,
+"y": 3000
+},
+"RooferBook.dc.html": {
+"expand": "fill",
+"h": 2600,
+"is_interactive": true,
+"page": "templates",
+"title": "Summit · Book · /book",
+"w": 1440,
+"x": 7600,
+"y": 24050
+},
+"RooferContact.dc.html": {
+"expand": "fill",
+"h": 1600,
+"page": "templates",
+"title": "Summit · Contact · /contact",
+"w": 1440,
+"x": 7600,
+"y": 19450
+},
+"RooferQuote.dc.html": {
+"expand": "fill",
+"h": 1700,
+"is_interactive": true,
+"page": "templates",
+"title": "Summit · Quote · /q/[token]",
+"w": 1440,
+"x": 7600,
+"y": 27600
+},
+"RooferService.dc.html": {
+"expand": "fill",
+"h": 4000,
+"page": "templates",
+"title": "Summit · Service · /services/restoration",
+"w": 1440,
+"x": 7600,
+"y": 9650
+},
+"RooferSuburb.dc.html": {
+"expand": "fill",
+"h": 3250,
+"page": "templates",
+"title": "Summit · Suburb · /areas/castle-hill",
+"w": 1440,
+"x": 7600,
+"y": 14850
+},
+"RooferThanks.dc.html": {
+"expand": "fill",
+"h": 1200,
+"page": "templates",
+"title": "Summit · Thanks · /thanks",
+"w": 1440,
+"x": 7600,
+"y": 21950
+},
+"RooferTrack.dc.html": {
+"expand": "fill",
+"h": 1350,
+"page": "templates",
+"title": "Summit · Track · /track/[token]",
+"w": 1440,
+"x": 7600,
+"y": 30150
+},
+"ServiceArea.dc.html": {
+"h": 520,
+"page": "components",
+"title": "Suburbs I cover · map / chips",
+"w": 1440,
+"x": 0,
+"y": 1764
+},
+"SiteFooter.dc.html": {
+"h": 110,
+"page": "components",
+"title": "Footer",
+"w": 1440,
+"x": 0,
+"y": 2484
+},
+"SiteHeader.dc.html": {
+"h": 84,
+"page": "components",
+"title": "Header · 7 logo marks incl. custom",
+"w": 1440,
+"x": 1520,
+"y": 0
+},
+"Steps.dc.html": {
+"h": 440,
+"page": "components",
+"title": "Steps · line / cards / photo",
+"w": 1440,
+"x": 0,
+"y": 544
+},
+"StickyCallBar.dc.html": {
+"h": 120,
+"page": "components",
+"title": "Sticky Call/Book bar · mobile only",
+"w": 390,
+"x": 0,
+"y": 3880
+},
+"ThankYou.dc.html": {
+"h": 760,
+"page": "components",
+"title": "Thank you",
+"w": 1440,
+"x": 1520,
+"y": 3720
+},
+"TilerBook.dc.html": {
+"expand": "fill",
+"h": 2950,
+"is_interactive": true,
+"page": "templates",
+"title": "Grout & Co. · Book · /book",
+"w": 1440,
+"x": 10640,
+"y": 24050
+},
+"TilerContact.dc.html": {
+"expand": "fill",
+"h": 1900,
+"page": "templates",
+"title": "Grout & Co. · Contact · /contact",
+"w": 1440,
+"x": 10640,
+"y": 19450
+},
+"TilerHome.dc.html": {
+"expand": "fill",
+"h": 5650,
+"is_interactive": true,
+"page": "templates",
+"title": "08 · Tiler · Editorial",
+"w": 1440,
+"x": 10640,
+"y": 3000
+},
+"TilerQuote.dc.html": {
+"expand": "fill",
+"h": 1950,
+"is_interactive": true,
+"page": "templates",
+"title": "Grout & Co. · Quote · /q/[token]",
+"w": 1440,
+"x": 10640,
+"y": 27600
+},
+"TilerService.dc.html": {
+"expand": "fill",
+"h": 4600,
+"page": "templates",
+"title": "Grout & Co. · Service · /services/bathrooms",
+"w": 1440,
+"x": 10640,
+"y": 9650
+},
+"TilerSuburb.dc.html": {
+"expand": "fill",
+"h": 4000,
+"page": "templates",
+"title": "Grout & Co. · Suburb · /areas/norwood",
+"w": 1440,
+"x": 10640,
+"y": 14850
+},
+"TilerThanks.dc.html": {
+"expand": "fill",
+"h": 1500,
+"page": "templates",
+"title": "Grout & Co. · Thanks · /thanks",
+"w": 1440,
+"x": 10640,
+"y": 21950
+},
+"TilerTrack.dc.html": {
+"expand": "fill",
+"h": 1400,
+"page": "templates",
+"title": "Grout & Co. · Track · /track/[token]",
+"w": 1440,
+"x": 10640,
+"y": 30150
+},
+"TrackLive.dc.html": {
+"h": 640,
+"page": "components",
+"title": "Live tracking · promo / live",
+"w": 1440,
+"x": 3040,
+"y": 3880
+},
+"TrustBar.dc.html": {
+"h": 100,
+"page": "components",
+"title": "Trust bar · ticks / stats / dots",
+"w": 1440,
+"x": 0,
+"y": 244
+}
+},
+"createdOnFiles": {
+"at": "2026-11-28T06:20:00Z",
+"v": 1
+},
+"designSystems": [
+{
+"artifact": "https://claude.ai/artifact/BzPBVPwwvb8SwTdEbHoKNz",
+"copiedAt": "2026-11-28T06:20:00Z",
+"namespace": "tradiemate",
+"title": "TradieMate",
+"version": "1795402149-9f83"
+}
+],
+"launch": {
+"view": "canvas"
+},
+"noteOrder": [
+"t_main",
+"t_row",
+"n_tweaks",
+"n_data",
+"t_comp",
+"n_comp",
+"t_service",
+"t_suburb",
+"t_contact",
+"t_thanks",
+"n_packs",
+"t_book",
+"t_quote",
+"t_track",
+"n_style"
+],
+"notes": {
+"n_comp": {
+"fill": "blue",
+"page": "components",
+"size": 24,
+"text": "Mỗi component nhận 3 thứ: theme (màu, font, bo góc của mẫu), tone (base / surface / dark / brand) và variant. Nội dung truyền vào bằng props. Mẫu ở trang Templates chỉ còn theme + dữ liệu + danh sách section — giống site JSON trong spec. Sửa một component là cả 6 mẫu đổi theo.",
+"w": 440,
+"x": 4560,
+"y": 0
+},
+"n_data": {
+"fill": "gray",
+"page": "templates",
+"size": 24,
+"text": "Tên doanh nghiệp, giá, review và số điện thoại đều là nội dung mẫu. Ảnh là khung giữ chỗ: khi dùng thật sẽ lấy từ ảnh job đã hoàn thành trong app.",
+"w": 420,
+"x": 1520,
+"y": 520
+},
+"n_packs": {
+"fill": "green",
+"page": "templates",
+"size": 24,
+"text": "Mỗi pack = theme + bố cục mẫu cho 8 trang: Home, Service, Suburb, Contact, Thank-you, Book, Quote, Track. File project/packs.json ghi lại cấu trúc này theo dạng Puck Data. Nội dung (giá, review, ảnh, báo giá) lấy từ profile và app, không nằm trong pack: đổi pack không mất nội dung.",
+"w": 440,
+"x": 2020,
+"y": 0
+},
+"n_tweaks": {
+"fill": "orange",
+"page": "templates",
+"size": 24,
+"text": "Mỗi mẫu có Tweaks theo spec \"Whole site style\": màu thương hiệu (khớp xe van, đồng phục), kiểu nút Square / Rounded / Pill, bật tắt thanh Emergency. Badge Licensed / Insured chỉ hiện khi giấy tờ còn hạn — trong mẫu là dữ liệu mẫu.",
+"w": 420,
+"x": 1520,
+"y": 0
+},
+"t_book": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Đặt lịch online · /book",
+"w": 240,
+"x": 0,
+"y": 23750
+},
+"t_comp": {
+"kind": "title1",
+"maxW": 4480,
+"page": "components",
+"text": "Section components · dùng chung cho mọi mẫu",
+"w": 240,
+"x": 0,
+"y": -300
+},
+"t_contact": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Trang liên hệ · /contact",
+"w": 240,
+"x": 0,
+"y": 19150
+},
+"t_main": {
+"kind": "title1",
+"maxW": 1440,
+"page": "templates",
+"text": "Thư viện mẫu website cho Tradie",
+"w": 240,
+"x": 0,
+"y": -300
+},
+"t_quote": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Xem và chấp nhận báo giá · link riêng qua SMS (noindex)",
+"w": 240,
+"x": 0,
+"y": 27300
+},
+"t_row": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Trang chủ · 12 pack",
+"w": 240,
+"x": 0,
+"y": 2700
+},
+"t_service": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Trang dịch vụ · /services/[service]",
+"w": 240,
+"x": 0,
+"y": 9350
+},
+"t_suburb": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Trang suburb · /areas/[suburb] — chỉ sinh khi có job thật",
+"w": 240,
+"x": 0,
+"y": 14550
+},
+"t_thanks": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Trang cảm ơn · /thanks (noindex)",
+"w": 240,
+"x": 0,
+"y": 21650
+},
+"t_track": {
+"kind": "title1",
+"maxW": 8000,
+"page": "templates",
+"text": "Theo dõi thợ đang tới · link riêng qua SMS (noindex)",
+"w": 240,
+"x": 0,
+"y": 29850
+},
+"n_style": {
+"x": 4140,
+"y": 0,
+"w": 460,
+"page": "templates",
+"size": "m",
+"fill": "purple",
+"text": "Mỗi pack giờ có \"tính cách\" riêng ngoài màu và font: mật độ khoảng trắng (0.8–1.3), tỉ lệ cỡ tiêu đề (1.0–1.25), kiểu card (outline / filled / heavy / paper), căn trái hay giữa, và variant riêng cho Thank-you (split / centered / band), Book (split / stacked), Quote (card / document), Track (card / map-first). Xem recipes trong packs.json."
+}
+},
+"order": [
+"Main.dc.html",
+"Features.dc.html",
+"Plumber.dc.html",
+"Electrician.dc.html",
+"Carpenter.dc.html",
+"Painter.dc.html",
+"Landscaper.dc.html",
+"Roofer.dc.html",
+"EmergencyBar.dc.html",
+"SiteHeader.dc.html",
+"Hero.dc.html",
+"TrustBar.dc.html",
+"PriceList.dc.html",
+"Steps.dc.html",
+"RecentWork.dc.html",
+"BeforeAfter.dc.html",
+"Licences.dc.html",
+"Reviews.dc.html",
+"ServiceArea.dc.html",
+"Guarantee.dc.html",
+"QuoteForm.dc.html",
+"BookPay.dc.html",
+"SiteFooter.dc.html",
+"Faq.dc.html",
+"LinkGrid.dc.html",
+"ContactDetails.dc.html",
+"ThankYou.dc.html",
+"PlumberService.dc.html",
+"PlumberSuburb.dc.html",
+"PlumberContact.dc.html",
+"PlumberThanks.dc.html",
+"ElectricianService.dc.html",
+"ElectricianSuburb.dc.html",
+"ElectricianContact.dc.html",
+"ElectricianThanks.dc.html",
+"CarpenterService.dc.html",
+"CarpenterSuburb.dc.html",
+"CarpenterContact.dc.html",
+"CarpenterThanks.dc.html",
+"PainterService.dc.html",
+"PainterSuburb.dc.html",
+"PainterContact.dc.html",
+"PainterThanks.dc.html",
+"LandscaperService.dc.html",
+"LandscaperSuburb.dc.html",
+"LandscaperContact.dc.html",
+"LandscaperThanks.dc.html",
+"RooferService.dc.html",
+"RooferSuburb.dc.html",
+"RooferContact.dc.html",
+"RooferThanks.dc.html",
+"StickyCallBar.dc.html",
+"Offer.dc.html",
+"Booking.dc.html",
+"QuoteView.dc.html",
+"TrackLive.dc.html",
+"About.dc.html",
+"PaymentOptions.dc.html",
+"Projects.dc.html",
+"HvacHome.dc.html",
+"TilerHome.dc.html",
+"ConcreterHome.dc.html",
+"LocksmithHome.dc.html",
+"CleanerHome.dc.html",
+"BricklayerHome.dc.html",
+"HvacService.dc.html",
+"TilerService.dc.html",
+"ConcreterService.dc.html",
+"LocksmithService.dc.html",
+"CleanerService.dc.html",
+"BricklayerService.dc.html",
+"HvacSuburb.dc.html",
+"TilerSuburb.dc.html",
+"ConcreterSuburb.dc.html",
+"LocksmithSuburb.dc.html",
+"CleanerSuburb.dc.html",
+"BricklayerSuburb.dc.html",
+"HvacContact.dc.html",
+"TilerContact.dc.html",
+"ConcreterContact.dc.html",
+"LocksmithContact.dc.html",
+"CleanerContact.dc.html",
+"BricklayerContact.dc.html",
+"HvacThanks.dc.html",
+"TilerThanks.dc.html",
+"ConcreterThanks.dc.html",
+"LocksmithThanks.dc.html",
+"CleanerThanks.dc.html",
+"BricklayerThanks.dc.html",
+"PlumberBook.dc.html",
+"ElectricianBook.dc.html",
+"CarpenterBook.dc.html",
+"PainterBook.dc.html",
+"LandscaperBook.dc.html",
+"RooferBook.dc.html",
+"HvacBook.dc.html",
+"TilerBook.dc.html",
+"ConcreterBook.dc.html",
+"LocksmithBook.dc.html",
+"CleanerBook.dc.html",
+"BricklayerBook.dc.html",
+"PlumberQuote.dc.html",
+"ElectricianQuote.dc.html",
+"CarpenterQuote.dc.html",
+"PainterQuote.dc.html",
+"LandscaperQuote.dc.html",
+"RooferQuote.dc.html",
+"HvacQuote.dc.html",
+"TilerQuote.dc.html",
+"ConcreterQuote.dc.html",
+"LocksmithQuote.dc.html",
+"CleanerQuote.dc.html",
+"BricklayerQuote.dc.html",
+"PlumberTrack.dc.html",
+"ElectricianTrack.dc.html",
+"CarpenterTrack.dc.html",
+"PainterTrack.dc.html",
+"LandscaperTrack.dc.html",
+"RooferTrack.dc.html",
+"HvacTrack.dc.html",
+"TilerTrack.dc.html",
+"ConcreterTrack.dc.html",
+"LocksmithTrack.dc.html",
+"CleanerTrack.dc.html",
+"BricklayerTrack.dc.html"
+],
+"pages": [
+{
+"id": "templates",
+"name": "Templates"
+},
+{
+"id": "components",
+"name": "Components"
+}
+],
+"title": "Thư viện mẫu website cho Tradie"
+}

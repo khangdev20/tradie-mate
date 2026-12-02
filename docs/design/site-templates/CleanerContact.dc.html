@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spruce pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF8FF}</style>
+</helmet>
+<div style="background: #FBF8FF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out? Bond cleans booked within 48 hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" business="Spruce" word-size="{{ 24 }}" divider="{{ false }}" cta="Get a price" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="surface" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="hello@sprucecleaning.com.au" hours="{{hours}}" area="Canberra, 18 suburbs" legal="ABN 00 000 000 000" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="panel" panel-bg="#F1EAFB" job-types="{{jobTypes}}" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,700px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Spruce Cleaning · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#6D3FC0", "options": ["#6D3FC0", "#0E7C86", "#C2185B", "#2A1F3D"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1850}}'>
+var DATA = {
+ "suburbs": [
+  "Turner",
+  "Reid",
+  "Ainslie",
+  "Dickson",
+  "Acton",
+  "City",
+  "Campbell",
+  "O’Connor"
+ ],
+ "jobTypes": [
+  "Bond clean",
+  "Regular clean",
+  "Deep clean",
+  "Carpets"
+ ],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "7am–6pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "8am–4pm"
+  },
+  {
+   "days": "Sunday",
+   "time": "Bond cleans by booking"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bond-cleaning"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/braddon"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#6D3FC0';
+    var theme = {"bg": "#FBF8FF", "surface": "#F1EAFB", "card": "#FFFFFF", "ink": "#2A1F3D", "muted": "#5C5270", "line": "#E9E1F5", "onBrand": "#FFFFFF", "dark": "#2A1F3D", "onDark": "#FBF8FF", "mutedDark": "#CFC4E3", "lineDark": "#43365C", "cardDark": "#372A50", "ok": "#2F6B12", "font": "Nunito, system-ui, sans-serif", "display": "Nunito, system-ui, sans-serif", "dWeight": "800", "dTrack": "-0.02em", "cardR": "28px", "maxW": "1240px", "cardStyle": "filled", "density": 1.2, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '8px' : shape === 'Pill' ? '999px' : '18px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

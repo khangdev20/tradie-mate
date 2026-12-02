@@ -145,6 +145,9 @@ function Catalog({
               <ListRow title="Ready for jobs" chevron onPress={() => navigation.navigate('Readiness')} />
               <ListRow title="Invite customers" chevron onPress={() => navigation.navigate('Invite')} />
               <ListRow title="Account" chevron onPress={() => navigation.navigate('Account')} />
+              <ListRow title="Settings" chevron onPress={() => navigation.navigate('Settings')} />
+              <ListRow title="Your website" chevron onPress={() => navigation.navigate('Website')} />
+              <ListRow title="Other ways to pay" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'PayOptions', initial: false })} />
               <ListRow title="Knock-off" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Knockoff', initial: false })} />
               <ListRow title="Money owed" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Backlog', initial: false })} />
               <ListRow title="Deadlines" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Deadlines', initial: false })} />

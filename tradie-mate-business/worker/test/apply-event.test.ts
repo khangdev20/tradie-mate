@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { eq } from 'drizzle-orm'
 import postgres from 'postgres'
 import * as schema from '@tradiemate/business-db/schema'
-import type { CoreEvent } from '@tradiemate/contracts'
+import { unsupportedCoreFacade, type CoreEvent } from '@tradiemate/contracts'
 import { applyEvent } from '../src/jobs/apply-event'
 import { cacheSweep, reconcile } from '../src/jobs/reconcile'
 
@@ -101,6 +101,8 @@ describe('reconcile', () => {
       async getOrgEntitlements() { return { orgId: ORG, version: 2, flags: { website: true, 'template:x': true } } },
       async createJobFromEnquiry() { throw new Error('x') },
       async startPayment() { throw new Error('x') },
+      async sendSms() { throw new Error('x') },
+      ...unsupportedCoreFacade(),
     }
     const r = await reconcile(db, core)
     expect(r.pulled).toBe(1)

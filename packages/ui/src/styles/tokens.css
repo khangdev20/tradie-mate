@@ -38,6 +38,59 @@
   /* dashboard (Site*) extras — see docs/decisions/2026-11-29-web-dashboard-component-library.md */
   --tm-sidebar-hover: #EAE8E1;
   --tm-workspace: #2F5D8A;
+
+  /* OS-style control panel (Site* boards, ADR-0033). Scoped to .tm-os;
+     the comfortable tokens above stay for web sign-in and builder screens.
+     Group label and placeholder are darkened from the board (#85827A / #8A877E)
+     to meet WCAG AA 4.5:1 — see ADR-0033 §3.3. */
+  --tm-os-canvas: #F6F5F2;
+  --tm-os-sidebar: #EFEEE9;
+  --tm-os-sidebar-line: #E1DFD8;
+  --tm-os-nav-hover: #E6E5DF;
+  --tm-os-nav-on: #DDDCD5;
+  --tm-os-nav-text: #2B2A27;
+  --tm-os-nav-icon: #6B6962;
+  --tm-os-group-label: #605E58;
+  --tm-os-line: #E4E3DE;
+  --tm-os-row-line: #EEEDE8;
+  --tm-os-row-hover: #F8F7F4;
+  --tm-os-row-on: #EEF4F0;
+  --tm-os-th-bg: #FBFAF8;
+  --tm-os-control-line: #D6D4CC;
+  --tm-os-btn-hover: #F4F3EF;
+  --tm-os-muted: #6B6962;
+  --tm-os-subtle: #8A877E;
+  --tm-os-seg-bg: #E7E6E0;
+  --tm-os-seg-text: #4A4842;
+  --tm-os-chip-on: #E1E0DA;
+  --tm-os-chip-on-line: #CFCDC5;
+  --tm-os-tag-green-bg: #E6F0E9;
+  --tm-os-tag-amber-bg: #FAF0DC;
+  --tm-os-tag-amber-text: #7A4A06;
+  --tm-os-tag-amber-dot: #B26F12;
+  --tm-os-tag-neutral-text: #4A4842;
+  --tm-os-tag-neutral-dot: #8A877E;
+  --tm-os-tag-red-dot: #A32B2A;
+  --tm-os-photo: #E3E1D9;
+  --tm-os-green-mid: #6FA07F;
+  --tm-os-ev-ok: #E8F1EB;
+  --tm-os-cell-pick: #F1F7F3;
+  --tm-os-labour: #E3A08F;
+  --tm-os-green-light: #9BC3A8;
+  --tm-os-team-warn-bg: #FCEFD6;
+  --tm-os-team-warn-text: #5C3A06;
+  --tm-domain-warn-bg: #F8E9D2;
+
+  /* Legacy panel shell (sites list, session gate, editor toolbar — routes
+     without Site* boards). Centralised here so apps hold no raw hex. */
+  --tm-shell-surface: #EDECEA;
+  --tm-shell-border-strong: #D4D1CB;
+  --tm-shell-cta-pale: #EAF3DE;
+  --tm-shell-success: #5B8E1F;
+  --tm-shell-warning-pale: #FAEEDA;
+  --tm-shell-info: #2F7EC9;
+  --tm-shell-info-pale: #E6F1FB;
+  --tm-shell-stone: #5A5955;
 }
 
 @theme inline {
@@ -72,10 +125,50 @@
   --color-tm-sidebar-hover: var(--tm-sidebar-hover);
   --color-tm-workspace: var(--tm-workspace);
 
+  --color-tm-os-canvas: var(--tm-os-canvas);
+  --color-tm-os-sidebar: var(--tm-os-sidebar);
+  --color-tm-os-sidebar-line: var(--tm-os-sidebar-line);
+  --color-tm-os-nav-hover: var(--tm-os-nav-hover);
+  --color-tm-os-nav-on: var(--tm-os-nav-on);
+  --color-tm-os-nav-text: var(--tm-os-nav-text);
+  --color-tm-os-nav-icon: var(--tm-os-nav-icon);
+  --color-tm-os-group-label: var(--tm-os-group-label);
+  --color-tm-os-line: var(--tm-os-line);
+  --color-tm-os-row-line: var(--tm-os-row-line);
+  --color-tm-os-row-hover: var(--tm-os-row-hover);
+  --color-tm-os-row-on: var(--tm-os-row-on);
+  --color-tm-os-th-bg: var(--tm-os-th-bg);
+  --color-tm-os-control-line: var(--tm-os-control-line);
+  --color-tm-os-btn-hover: var(--tm-os-btn-hover);
+  --color-tm-os-muted: var(--tm-os-muted);
+  --color-tm-os-subtle: var(--tm-os-subtle);
+  --color-tm-os-seg-bg: var(--tm-os-seg-bg);
+  --color-tm-os-seg-text: var(--tm-os-seg-text);
+  --color-tm-os-chip-on: var(--tm-os-chip-on);
+  --color-tm-os-chip-on-line: var(--tm-os-chip-on-line);
+  --color-tm-os-tag-green-bg: var(--tm-os-tag-green-bg);
+  --color-tm-os-tag-amber-bg: var(--tm-os-tag-amber-bg);
+  --color-tm-os-tag-amber-text: var(--tm-os-tag-amber-text);
+  --color-tm-os-tag-amber-dot: var(--tm-os-tag-amber-dot);
+  --color-tm-os-tag-neutral-text: var(--tm-os-tag-neutral-text);
+  --color-tm-os-tag-neutral-dot: var(--tm-os-tag-neutral-dot);
+  --color-tm-os-tag-red-dot: var(--tm-os-tag-red-dot);
+  --color-tm-os-photo: var(--tm-os-photo);
+  --color-tm-os-green-mid: var(--tm-os-green-mid);
+  --color-tm-os-ev-ok: var(--tm-os-ev-ok);
+  --color-tm-os-cell-pick: var(--tm-os-cell-pick);
+  --color-tm-os-labour: var(--tm-os-labour);
+  --color-tm-os-green-light: var(--tm-os-green-light);
+  --color-tm-os-team-warn-bg: var(--tm-os-team-warn-bg);
+  --color-tm-os-team-warn-text: var(--tm-os-team-warn-text);
+  --color-tm-domain-warn-bg: var(--tm-domain-warn-bg);
+
   --radius-tm-control: 12px;
   --radius-tm-card: 16px;
   --radius-tm-mock: 20px;
   --radius-tm-feature: 24px;
+  --radius-tm-os-card: 10px;
+  --radius-tm-os-control: 6px;
 
   --text-tm-hero: clamp(40px, 5.2vw, 64px);
   --text-tm-hero--line-height: 1.04;

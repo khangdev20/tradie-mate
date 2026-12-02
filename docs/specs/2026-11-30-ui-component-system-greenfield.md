@@ -30,7 +30,7 @@ From `design-rules.json` `rules[]` + contrast notes:
 
 1. Flat surfaces, hairline dividers; brand green (`cta`) only for primary actions and positive status.
 2. **No gradients** (except the marketing graph-paper grid, which draws lines). **No new box-shadows** (FAB may keep one shadow in dark).
-3. Touch targets **≥ 44×44** (prefer 48–56 for primary field actions). Body text ≥ 14px; absolute minimum 12px (captions/tabs only).
+3. Touch targets **≥ 44×44** where the primary pointer is touch (`pointer: coarse`), prefer 48–56 for primary field actions. Where the primary pointer is a mouse, **32–40px** controls are allowed (see ADR-0019). Body text ≥ 14px; absolute minimum 12px (captions/tabs only). Never below the WCAG 2.5.8 24px minimum.
 4. Status = **7px (or 8px) dot + text**. Never colour alone. Status text colours use `*Text` tokens, never `*Dot`.
 5. Icons: outline SVG, `currentColor`, stroke **1.75**, round caps/joins — one path catalog for app + web.
 6. Light default for panel/marketing; mobile supports **light + dark** via theme (`dark*` tokens only on dark screens).

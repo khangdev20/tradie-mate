@@ -14,10 +14,10 @@ export function InsightsPage({ currentHref, children }: { currentHref: (typeof s
   return (
     <DashboardPage currentHref={currentHref} title="Insights" lead="What is making you money, what is costing you, and what to do about it."
       actions={<Segmented label="Sample insights period" options={periods} value="Last 90 days" />}>
-      <nav aria-label="Insights sections" className="mt-5 flex flex-wrap gap-x-6 border-b border-tm-hairline">
+      <nav aria-label="Insights sections" className="tm-tabs mt-[22px] flex-wrap">
         {sections.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={href === currentHref ? "page" : undefined}
-            className={cn("inline-flex min-h-11 items-center border-b-2 px-0.5 text-tm-small", href === currentHref ? "border-tm-cta font-semibold text-tm-cta" : "border-transparent text-tm-muted hover:text-tm-ink", focusRing)}>{label}</Link>
+            className={cn("inline-flex min-h-9 items-center border-b-2 px-4 text-[14px]", href === currentHref ? "border-tm-ink font-semibold text-tm-ink" : "border-transparent text-tm-muted hover:text-tm-ink", focusRing)}>{label}</Link>
         ))}
       </nav>
       <div className="mt-5">{children}</div>

@@ -15,7 +15,12 @@ export function signInConfig() {
   const web = httpUrl(process.env.WEB_APP_URL ?? (dev ? 'http://localhost:3001' : ''))
   const panel = httpUrl(process.env.BUSINESS_PANEL_URL ?? (dev ? 'http://localhost:4200' : ''))
   if (!core || !web || !panel || core.pathname.replace(/\/$/, '') !== '/api/auth') return null
-  return { coreAuthUrl: `${core.origin}/api/auth`, webOrigin: web.origin, panelOrigin: panel.origin }
+  return {
+    coreAuthUrl: `${core.origin}/api/auth`,
+    coreApiUrl: core.origin,
+    webOrigin: web.origin,
+    panelOrigin: panel.origin,
+  }
 }
 
 export function panelDestination(raw: string | string[] | undefined, panelOrigin: string) {

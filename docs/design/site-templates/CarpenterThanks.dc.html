@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grain pack — Thanks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F6F0E6}</style>
+</helmet>
+<div style="background: #F6F0E6">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm damage to decks or doors? Weekend callouts." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="none" business="Grain &amp; Joint" word-size="{{ 28 }}" divider="{{ false }}" cta="Start a project" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="ThankYou" theme="{{theme}}" heading="Thanks, I’ll be in touch soon" message="I read every request myself and reply within one business day, usually with a time to visit and measure up." phone="0400 000 000" summary="{{summary}}" variant="centered" band-tone="dark" hint-size="100%,700px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Grain &amp; Joint Carpentry · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#9A4F24", "options": ["#9A4F24", "#3B2A1E", "#4F6B3A", "#7A3B4E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1450}}'>
+var DATA = {
+ "suburbs": [
+  "Mooloolaba",
+  "Forest Glen",
+  "Kuluin",
+  "Mountain Creek",
+  "Sippy Downs",
+  "Palmwoods",
+  "Kunda Park",
+  "Tanawha"
+ ],
+ "jobTypes": [],
+ "summary": [
+  {
+   "label": "Project",
+   "value": "New hardwood deck"
+  },
+  {
+   "label": "Suburb",
+   "value": "Buderim"
+  },
+  {
+   "label": "Photos",
+   "value": "3 attached"
+  },
+  {
+   "label": "Reference",
+   "value": "ENQ-0157"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/decks"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/buderim"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#9A4F24';
+    var theme = {"bg": "#F6F0E6", "surface": "#EDE3D4", "card": "#FFFDF9", "ink": "#3B2A1E", "muted": "#6B5442", "line": "#E2D5C4", "onBrand": "#FFFFFF", "dark": "#3B2A1E", "onDark": "#F6F0E6", "mutedDark": "#D9C9B3", "lineDark": "#5A4636", "cardDark": "#4A3628", "font": "Inter, system-ui, sans-serif", "display": "Fraunces, Georgia, serif", "dWeight": "500", "dTrack": "-0.02em", "cardR": "22px", "chipR": "999px", "maxW": "1240px", "cardStyle": "filled", "density": 1.25, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

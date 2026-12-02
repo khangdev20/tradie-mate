@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Online quote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section style="--d: {{t.density}}; background: {{c.bg}}; color: {{c.ink}}; font-family: {{t.font}}">
+<div style="max-width: 1040px; margin: 0 auto; padding: calc(48px * var(--d, 1)) 32px calc(80px * var(--d, 1)); box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{isDoc}}" hint-placeholder-val="{{ false }}">
+<div style="background: {{c.card}}; border: 1px solid {{c.line}}; border-top: 6px solid {{t.brand}}; border-bottom: 0; padding: 32px 32px 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: {{t.display}}; font-size: 26px; font-weight: {{t.dWeight}}; text-transform: {{t.dCase}}">{{business}}</span><span style="font-size: 14px; color: {{c.muted}}">{{phone}}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px"><span style="font-family: {{t.display}}; font-size: 40px; font-weight: {{t.dWeight}}; letter-spacing: 0.04em; color: {{t.brand}}">QUOTE</span><span style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; background: {{statusBg}}; color: {{statusInk}}; font-size: 13px; font-weight: 600">{{status}}</span></div>
+</div>
+<h1 style="{{h1}}">{{title}}</h1>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; border-top: 1px solid {{c.line}}; padding-top: 18px">
+<div><dt style="font-size: 12px; color: {{c.muted}}">Quote no.</dt><dd style="margin: 0; font-size: 15px; font-weight: 600">{{quoteNo}}</dd></div>
+<div><dt style="font-size: 12px; color: {{c.muted}}">Prepared for</dt><dd style="margin: 0; font-size: 15px; font-weight: 600">{{customer}}</dd></div>
+<div><dt style="font-size: 12px; color: {{c.muted}}">Site</dt><dd style="margin: 0; font-size: 15px; font-weight: 600">{{site}}</dd></div>
+<div><dt style="font-size: 12px; color: {{c.muted}}">Valid until</dt><dd style="margin: 0; font-size: 15px; font-weight: 600">{{validUntil}}</dd></div>
+</dl>
+</div>
+</sc-if>
+<sc-if value="{{notDoc}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; color: {{c.muted}}">Quote {{quoteNo}} · from {{business}}</span>
+<h1 style="{{h1}}">{{title}}</h1>
+<span style="font-size: 15px; color: {{c.muted}}">For {{customer}} · {{site}}</span>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: {{statusBg}}; color: {{statusInk}}; font-size: 14px; font-weight: 600">{{status}}</span>
+</div>
+
+</sc-if>
+<div style="{{tableCss}} overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 120px; gap: 12px; padding: 14px 24px; background: {{c.bg}}; border-bottom: 1px solid {{c.line}}; font-size: 13px; font-weight: 600; color: {{c.muted}}"><span>Item</span><span style="text-align: right">Qty</span><span style="text-align: right">Amount</span></div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 120px; gap: 12px; padding: 16px 24px; border-bottom: 1px solid {{c.line}}; font-size: 16px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{l.desc}}</span><span style="font-size: 13px; color: {{c.muted}}">{{l.kind}}</span></span>
+<span style="text-align: right">{{l.qty}}</span><span style="text-align: right; font-weight: 600">{{l.amount}}</span>
+</div>
+</sc-for>
+<sc-if value="{{hasOptions}}" hint-placeholder-val="{{ true }}">
+<fieldset style="border: 0; margin: 0; padding: 16px 24px; border-bottom: 1px solid {{c.line}}; display: flex; flex-direction: column; gap: 10px">
+<legend style="float: left; width: 100%; padding: 0 0 6px; font-size: 14px; font-weight: 600">Optional extras</legend>
+<sc-for list="{{options}}" as="o" hint-placeholder-count="2">
+<label style="min-height: 44px; display: flex; align-items: center; gap: 12px; font-size: 16px; cursor: pointer"><input type="checkbox" checked="{{o.on}}" onChange="{{o.toggle}}" style="width: 20px; height: 20px; accent-color: {{t.brand}}"><span style="flex: 1">{{o.desc}}</span><span style="font-weight: 600">+ {{o.amount}}</span></label>
+</sc-for>
+</fieldset>
+</sc-if>
+<div style="padding: 18px 24px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; font-size: 16px">
+<div style="display: flex; gap: 32px"><span style="color: {{c.muted}}">Subtotal</span><span style="min-width: 120px; text-align: right">{{subtotal}}</span></div>
+<div style="display: flex; gap: 32px"><span style="color: {{c.muted}}">GST 10%</span><span style="min-width: 120px; text-align: right">{{gst}}</span></div>
+<div style="display: flex; gap: 32px; font-size: 22px; font-weight: 700; padding-top: 6px"><span>Total inc. GST</span><span style="min-width: 120px; text-align: right">{{total}}</span></div>
+<sc-if value="{{hasDeposit}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 32px; font-size: 15px; color: {{c.muted}}"><span>Deposit to book ({{depositPct}}%)</span><span style="min-width: 120px; text-align: right; font-weight: 600; color: {{c.ink}}">{{deposit}}</span></div></sc-if>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 420px; {{c.cardCss}} padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 15px; font-weight: 600">Sign to accept</span>
+<div aria-label="Signature pad" style="height: 120px; border: 1.5px dashed {{c.line}}; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: {{c.muted}}">Sign here with your finger or mouse</div>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 15px"><input type="checkbox" checked="{{agreed}}" onChange="{{toggleAgree}}" style="width: 20px; height: 20px; accent-color: {{t.brand}}">I accept this quote and the <a href="/terms" style="color: {{c.ink}}">terms</a></label>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; justify-content: flex-end">
+<button type="button" onClick="{{accept}}" disabled="{{cantAccept}}" style="height: 56px; border: 0; border-radius: {{t.radius}}; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; opacity: {{acceptOpacity}}">{{acceptLabel}}</button>
+<a href="sms:{{phone}}" style="height: 50px; border-radius: {{t.radius}}; border: 1.5px solid {{c.ink}}; color: {{c.ink}}; text-decoration: none; font-weight: 600; display: flex; align-items: center; justify-content: center; box-sizing: border-box">Ask a question</a>
+<span style="font-size: 13px; color: {{c.muted}}">Valid until {{validUntil}}. Payments go straight to {{business}} through Stripe.</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{accepted}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="{{c.cardCss}} padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 20px; font-weight: 700">Quote accepted. Thank you!</span>
+<span style="font-size: 16px; color: {{c.muted}}">{{business}} will text you to lock in a start date. A copy of the signed quote is in your inbox.</span>
+</div>
+</sc-if>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"items":{"editor":null},"options":{"editor":null},"variant":{"editor":"enum","options":["card","document"],"default":"card"},"tone":{"editor":"enum","options":["base","surface"],"default":"surface"},"depositPct":{"editor":"int","default":10,"min":0,"max":30},"$preview":{"width":1440,"height":1200}}'>
+var DEF = {bg:'#FFFFFF',surface:'#F4F3EF',card:'#FFFFFF',ink:'#1A1A1A',muted:'#5F5E58',line:'#E4E2DC',brand:'#2E6B45',onBrand:'#FFFFFF',dark:'#1A1F1C',onDark:'#F5F4EF',mutedDark:'#B9BDB8',lineDark:'#343A36',cardDark:'#242A26',ok:'#2F6B12',okDark:'#9BD26A',star:'#8A6200',starDark:'#F5C400',font:'Inter, system-ui, sans-serif',display:'Inter, system-ui, sans-serif',dWeight:'600',dCase:'none',dTrack:'-0.02em',radius:'12px',cardR:'18px',chipR:'999px',maxW:'1240px',density:1,headScale:1,cardStyle:'outline',align:'left'};
+function tones(t, tone) {
+  var c;
+  if (tone === 'dark') c = {bg:t.dark,ink:t.onDark,muted:t.mutedDark,line:t.lineDark,card:t.cardDark,ok:t.okDark,star:t.starDark,fill:t.cardDark};
+  else if (tone === 'brand') c = {bg:t.brand,ink:t.onBrand,muted:t.onBrand,line:t.onBrand,card:t.dark,ok:t.onBrand,star:t.onBrand,fill:t.dark};
+  else { var s = tone === 'surface'; c = {bg:s?t.surface:t.bg,ink:t.ink,muted:t.muted,line:t.line,card:t.card,ok:t.ok,star:t.star,fill:s?t.card:t.surface}; }
+  var cs = t.cardStyle || 'outline';
+  c.cardCss = cs === 'filled' ? 'background:' + c.fill + ';border:0;border-radius:' + t.cardR + ';'
+    : cs === 'heavy' ? 'background:' + c.card + ';border:2px solid ' + c.ink + ';border-radius:' + t.cardR + ';'
+    : cs === 'paper' ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-top:4px solid ' + t.brand + ';border-radius:' + t.cardR + ';'
+    : 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:' + t.cardR + ';';
+  return c;
+}
+function hs(t, px) {
+  var size = Math.round(px * (t.headScale || 1));
+  return 'margin:0;font-family:' + t.display + ';font-size:' + size + 'px;line-height:1.04;font-weight:' + t.dWeight + ';letter-spacing:' + t.dTrack + ';text-transform:' + t.dCase;
+}
+function btn(t, c, tone, kind) {
+  var base = 'height:54px;padding:0 26px;border-radius:' + t.radius + ';text-decoration:none;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;font-family:inherit;cursor:pointer;';
+  if (kind === 'primary') return base + (tone === 'brand' ? 'background:' + t.dark + ';color:' + t.onDark + ';border:0' : 'background:' + t.brand + ';color:' + t.onBrand + ';border:0');
+  if (kind === 'solid') return base + 'background:' + c.ink + ';color:' + c.bg + ';border:0';
+  return base + 'background:transparent;color:' + c.ink + ';border:1.5px solid ' + c.ink;
+}
+function money(cents) {
+  var s = (Math.round(cents) / 100).toFixed(2).split('.');
+  return '$' + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1];
+}
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { off: {}, agreed: false, accepted: false }; }
+  renderVals() {
+    var p = this.props, st = this.state, self = this;
+    var t = Object.assign({}, DEF, p.theme || {});
+    var c = tones(t, p.tone || 'surface');
+    var isDoc = (p.variant || 'card') === 'document';
+    var items = p.items || [
+      { desc: 'Heat pump hot water, 270 L', kind: 'Parts', qty: 1, unitCents: 329000 },
+      { desc: 'Install and commission', kind: 'Labour', qty: 3, unitCents: 13500 },
+      { desc: 'Remove and recycle old unit', kind: 'Labour', qty: 1, unitCents: 9000 },
+      { desc: 'Valves, fittings and pipework', kind: 'Parts', qty: 1, unitCents: 18500 }
+    ];
+    var opts = (p.options || [{ desc: 'Tempering valve upgrade', cents: 16000 }, { desc: '5-year extended warranty', cents: 22000 }]).map(function (o, i) {
+      var on = !st.off[i];
+      return { desc: o.desc, amount: money(o.cents), cents: o.cents, on: on,
+        toggle: function () { var off = Object.assign({}, st.off); off[i] = on; self.setState({ off: off }); } };
+    });
+    var sub = items.reduce(function (a, l) { return a + l.qty * l.unitCents; }, 0) + opts.reduce(function (a, o) { return a + (o.on ? o.cents : 0); }, 0);
+    var gst = Math.round(sub * 0.1);
+    var total = sub + gst;
+    var pct = p.depositPct ?? 10;
+    var dep = Math.round(total * pct / 100);
+    return {
+      t: t, c: c, h1: hs(t, p.titleSize || (isDoc ? 32 : 40)), isDoc: isDoc, notDoc: !isDoc,
+      tableCss: isDoc ? 'background:' + c.card + ';border:1px solid ' + c.line + ';border-radius:0;margin-top:-20px;' : c.cardCss,
+      business: p.business || 'Harbour Plumbing', quoteNo: p.quoteNo || 'Q-0187', title: p.title || 'Heat pump hot water upgrade',
+      customer: p.customer || 'Sarah K.', site: p.site || 'Chermside QLD', validUntil: p.validUntil || '13 Dec 2026', phone: p.phone || '0400 000 000',
+      lines: items.map(function (l) { return { desc: l.desc, kind: l.kind, qty: l.qty, amount: money(l.qty * l.unitCents) }; }),
+      options: opts, hasOptions: opts.length > 0,
+      subtotal: money(sub), gst: money(gst), total: money(total),
+      hasDeposit: pct > 0, depositPct: pct, deposit: money(dep),
+      status: st.accepted ? 'Accepted' : 'Awaiting your approval',
+      statusBg: st.accepted ? '#E3F1D6' : c.card, statusInk: st.accepted ? '#2F6B12' : c.ink,
+      open: !st.accepted, accepted: st.accepted,
+      agreed: st.agreed, toggleAgree: function () { self.setState({ agreed: !st.agreed }); },
+      cantAccept: !st.agreed, acceptOpacity: st.agreed ? '1' : '0.5',
+      acceptLabel: pct > 0 ? 'Accept and pay ' + money(dep) + ' deposit' : 'Accept quote',
+      accept: function () { if (st.agreed) self.setState({ accepted: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

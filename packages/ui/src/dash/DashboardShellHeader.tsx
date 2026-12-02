@@ -182,6 +182,9 @@ interface DashboardShellHeaderProps {
   signingOut?: boolean;
   notice?: ReactNode;
   leading?: ReactNode;
+  /** OS shell (ADR-0033): no account bar — the sidebar org row links to
+   *  Settings and sign-out lives there. Only the notice strip remains. */
+  density?: "comfortable" | "os";
 }
 
 /** Full-width shell chrome: optional leading slot + team/account menu. Not a page title. */
@@ -193,7 +196,15 @@ export function DashboardShellHeader({
   signingOut,
   notice,
   leading,
+  density = "comfortable",
 }: DashboardShellHeaderProps) {
+  if (density === "os") {
+    return notice ? (
+      <p role="alert" className="shrink-0 border-b border-tm-os-line bg-tm-warn-tint px-5 py-2 text-[13px] text-tm-warn-text">
+        {notice}
+      </p>
+    ) : null;
+  }
   return (
     <header className="shrink-0 border-b border-tm-hairline-strong bg-tm-surface">
       <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-1.5 sm:px-6">

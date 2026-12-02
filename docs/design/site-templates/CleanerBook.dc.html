@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spruce pack — Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FBF8FF}</style>
+</helmet>
+<div style="background: #FBF8FF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Moving out? Bond cleans booked within 48 hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" business="Spruce" word-size="{{ 24 }}" divider="{{ false }}" cta="Get a price" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Book online" accent=" " lede="Pick a service and an arrival window. Urgent? Call 0400 000 000 instead." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="surface" hint-size="100%,300px"></dc-import>
+<dc-import name="Booking" theme="{{theme}}" tone="surface" heading="Choose a time" services="{{services}}" variant="stacked" hint-size="100%,760px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="methods" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Booking questions" intro="Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Call instead" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Spruce Cleaning · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#6D3FC0", "options": ["#6D3FC0", "#0E7C86", "#C2185B", "#2A1F3D"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 2900}}'>
+var DATA = {
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Book online"
+  }
+ ],
+ "services": [
+  {
+   "name": "Bond clean, 2-bed",
+   "duration": "4–5 hrs",
+   "price": "From $420"
+  },
+  {
+   "name": "Regular clean",
+   "duration": "3 hrs",
+   "price": "From $165"
+  },
+  {
+   "name": "Deep clean",
+   "duration": "5–6 hrs",
+   "price": "From $380"
+  },
+  {
+   "name": "Carpets only",
+   "duration": "1–2 hrs",
+   "price": "From $45/room"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I pay when I book?",
+   "a": "No. You get a fixed price on site before any work starts."
+  },
+  {
+   "q": "What if I need to change the time?",
+   "a": "Reply to the confirmation text or use the link in it, any time up to 2 hours before."
+  },
+  {
+   "q": "Will I know when you’re coming?",
+   "a": "Yes. On the day you get a text with a live map, the van plate and who’s coming."
+  },
+  {
+   "q": "Is it urgent?",
+   "a": "Call us instead. Online bookings are for the next available window."
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/bond-cleaning"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/braddon"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#6D3FC0';
+    var theme = {"bg": "#FBF8FF", "surface": "#F1EAFB", "card": "#FFFFFF", "ink": "#2A1F3D", "muted": "#5C5270", "line": "#E9E1F5", "onBrand": "#FFFFFF", "dark": "#2A1F3D", "onDark": "#FBF8FF", "mutedDark": "#CFC4E3", "lineDark": "#43365C", "cardDark": "#372A50", "ok": "#2F6B12", "font": "Nunito, system-ui, sans-serif", "display": "Nunito, system-ui, sans-serif", "dWeight": "800", "dTrack": "-0.02em", "cardR": "28px", "maxW": "1240px", "cardStyle": "filled", "density": 1.2, "headScale": 1.05, "align": "center", brand: brand,  radius: shape === 'Square' ? '8px' : shape === 'Pill' ? '999px' : '18px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

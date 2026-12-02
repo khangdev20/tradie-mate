@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenway pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F4F1E8}</style>
+</helmet>
+<div style="background: #F4F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Storm clean-ups and fallen branches, weekends included." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="leaf" business="Greenway Landscapes" word-size="{{ 22 }}" divider="{{ false }}" cta="Book a visit" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" accent-colour="#A9D18E" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="hello@greenwaylandscapes.com.au" hours="{{hours}}" area="25 km around Wanneroo" legal="ABN 00 000 000 000" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" legal="Greenway Landscapes · ABN 00 000 000 000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#1E4D2B", "options": ["#1E4D2B", "#5B4A2E", "#2D5A6B", "#6B3E1E"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1800}}'>
+var DATA = {
+ "suburbs": [
+  "Currambine",
+  "Edgewater",
+  "Connolly",
+  "Heathridge",
+  "Ocean Reef",
+  "Kinross",
+  "Beaumaris",
+  "Iluka"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "7am–4pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "7am–12pm"
+  },
+  {
+   "days": "Sunday",
+   "time": "Closed"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/turf"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/joondalup"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#1E4D2B';
+    var theme = {"bg": "#F4F1E8", "surface": "#E8E3D3", "card": "#FFFFFF", "ink": "#18301F", "muted": "#4B5E4F", "line": "#E1DCCB", "onBrand": "#FFFFFF", "dark": "#18301F", "onDark": "#F4F1E8", "mutedDark": "#C9D6C4", "lineDark": "#2C5E3A", "cardDark": "#2C5E3A", "ok": "#2F6B12", "font": "Outfit, system-ui, sans-serif", "display": "Outfit, system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.025em", "cardR": "22px", "maxW": "1240px", "cardStyle": "outline", "density": 1.2, "headScale": 1.0, "align": "center", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

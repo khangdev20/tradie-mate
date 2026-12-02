@@ -1,0 +1,315 @@
+/**
+ * Zod contracts for core internal API v2 (ADR-0036).
+ * Core validates responses; business parses what it receives.
+ */
+import { z } from 'zod'
+
+const uuid = z.string().uuid()
+const isoDateTime = z.string().datetime({ offset: true })
+const cursorLimit = z.coerce.number().int().min(1).max(100).default(25)
+
+export const smsPurposeSchema = z.enum([
+  'enquiry_reply',
+  'quote_nudge',
+  'review_request',
+  'payment_reminder',
+])
+export type SmsPurpose = z.infer<typeof smsPurposeSchema>
+
+export const createJobFromEnquiryBodySchema = z.object({
+  enquiryId: uuid,
+  customerName: z.string().min(1).max(200),
+  customerPhone: z.string().min(5).max(20),
+  customerEmail: z.string().email().optional(),
+  suburb: z.string().max(100).optional(),
+  message: z.string().min(1).max(5000),
+  photoKeys: z.array(z.string().min(1).max(512)).max(20).optional(),
+})
+
+export const createJobFromEnquiryResponseSchema = z.object({
+  jobId: uuid,
+  customerId: uuid,
+})
+
+export const sendSmsBodySchema = z.object({
+  to: z.string().min(5).max(20),
+  body: z.string().min(1).max(1600),
+  purpose: smsPurposeSchema,
+})
+
+export const sendSmsResponseSchema = z.object({
+  messageId: z.string().min(1),
+})
+
+export const startPaymentBodySchema = z.discriminatedUnion('purpose', [
+  z.object({
+    purpose: z.literal('invoice'),
+    invoiceId: uuid,
+  }),
+  z.object({
+    purpose: z.literal('template'),
+    templateId: z.string().min(1).max(120),
+    successUrl: z.string().url(),
+    cancelUrl: z.string().url(),
+    amountCents: z.number().int().positive().optional(),
+  }),
+  z.object({
+    purpose: z.literal('plan'),
+    planCode: z.string().min(1).max(64),
+    successUrl: z.string().url(),
+    cancelUrl: z.string().url(),
+  }),
+])
+
+export const startPaymentResponseSchema = z.object({
+  clientSecret: z.string().min(1).optional(),
+  url: z.string().url().optional(),
+}).refine((v) => Boolean(v.clientSecret || v.url), {
+  message: 'Either clientSecret or url is required',
+})
+
+export const cursorQuerySchema = z.object({
+  cursor: uuid.optional(),
+  limit: cursorLimit,
+})
+
+export const moneyCentsSchema = z.object({
+  amountCents: z.number().int(),
+  gstCents: z.number().int().optional(),
+  gstIncluded: z.boolean().optional(),
+})
+
+export const customerSummarySchema = z.object({
+  id: uuid,
+  name: z.string(),
+  phone: z.string(),
+  suburb: z.string().nullable(),
+  source: z.string(),
+  jobsCount: z.number().int().nonnegative(),
+  spentCents: z.number().int().nonnegative(),
+  lastJobAt: isoDateTime.nullable(),
+})
+
+export const customerDetailSchema = customerSummarySchema.extend({
+  email: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  address: z.string().nullable().optional(),
+})
+
+export const paymentsSummarySchema = z.object({
+  owedCents: z.number().int(),
+  overdueCents: z.number().int(),
+  paidThisMonthCents: z.number().int(),
+  gstCents: z.number().int(),
+  nextPayoutCents: z.number().int().nullable(),
+  nextPayoutAt: isoDateTime.nullable(),
+})
+
+export const invoiceListItemSchema = z.object({
+  id: uuid,
+  number: z.string(),
+  status: z.string(),
+  totalCents: z.number().int(),
+  gstCents: z.number().int(),
+  customerName: z.string().nullable(),
+  dueAt: isoDateTime.nullable(),
+  paidAt: isoDateTime.nullable(),
+})
+
+export const reportsSummarySchema = z.object({
+  period: z.string(),
+  revenueCents: z.number().int(),
+  jobsCount: z.number().int(),
+  averageJobCents: z.number().int(),
+  repeatRate: z.number().nullable(),
+  weeklyRevenueCents: z.array(z.number().int()),
+  basGstCollectedCents: z.number().int(),
+  basGstOnExpensesCents: z.number().int(),
+  exclusions: z.array(z.string()),
+})
+
+export const overviewSchema = z.object({
+  money: paymentsSummarySchema.extend({
+    keepForBasCents: z.number().int(),
+  }),
+  today: z.array(z.object({
+    jobId: uuid,
+    title: z.string(),
+    suburb: z.string().nullable(),
+    scheduledAt: isoDateTime.nullable(),
+    status: z.string(),
+    profileId: uuid.nullable(),
+    profileName: z.string().nullable(),
+  })),
+  needsAttention: z.array(z.object({
+    kind: z.string(),
+    id: uuid,
+    label: z.string(),
+  })),
+  recentPayments: z.array(z.object({
+    invoiceId: uuid,
+    amountCents: z.number().int(),
+    paidAt: isoDateTime,
+    customerName: z.string().nullable(),
+  })),
+})
+
+export const scheduleResponseSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  days: z.array(z.object({
+    day: z.string(),
+    people: z.array(z.object({
+      profileId: uuid,
+      name: z.string(),
+      jobs: z.array(z.object({
+        jobId: uuid,
+        title: z.string(),
+        suburb: z.string().nullable(),
+        status: z.string(),
+        scheduledAt: isoDateTime.nullable(),
+      })),
+    })),
+  })),
+  unassigned: z.array(z.object({
+    jobId: uuid,
+    title: z.string(),
+    suburb: z.string().nullable(),
+    scheduledAt: isoDateTime.nullable(),
+    status: z.string(),
+  })),
+})
+
+export const quotesSummarySchema = z.object({
+  winRate: z.number().nullable(),
+  waitingCents: z.number().int(),
+  averageReplyHours: z.number().nullable(),
+  exclusions: z.array(z.string()),
+})
+
+export const quoteListItemSchema = z.object({
+  id: uuid,
+  customerName: z.string().nullable(),
+  state: z.enum(['notOpened', 'opened', 'accepted', 'declined', 'expired']),
+  totalCents: z.number().int(),
+  openedCount: z.number().int(),
+  sentAt: isoDateTime.nullable(),
+  lastOpenedAt: isoDateTime.nullable(),
+})
+
+export const reviewsSummarySchema = z.object({
+  averageRating: z.number().nullable(),
+  count: z.number().int(),
+  needsReplyCount: z.number().int(),
+})
+
+export const reviewListItemSchema = z.object({
+  id: uuid,
+  rating: z.number().int().min(1).max(5),
+  body: z.string().nullable(),
+  customerName: z.string().nullable(),
+  reply: z.string().nullable(),
+  createdAt: isoDateTime,
+  profileId: uuid.nullable(),
+})
+
+export const dayStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+
+export const reportPeriodSchema = z.enum(['week', 'month', 'quarter', 'year'])
+export type ReportPeriod = z.infer<typeof reportPeriodSchema>
+
+export const invoiceStatusFilterSchema = z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE', 'VOID'])
+
+export const listInvoicesQuerySchema = cursorQuerySchema.extend({
+  status: invoiceStatusFilterSchema.optional(),
+})
+
+export const reportsQuerySchema = z.object({
+  period: reportPeriodSchema.default('month'),
+  from: dayStringSchema.optional(),
+})
+
+export const scheduleQuerySchema = z.object({
+  from: dayStringSchema,
+  to: dayStringSchema,
+})
+
+export const quoteStateSchema = z.enum(['notOpened', 'opened', 'accepted', 'declined', 'expired'])
+
+export const listQuotesQuerySchema = cursorQuerySchema.extend({
+  state: quoteStateSchema.optional(),
+})
+
+export const listReviewsQuerySchema = cursorQuerySchema.extend({
+  needsReply: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  profileId: uuid.optional(),
+})
+
+export const updateCustomerNotesBodySchema = z.object({
+  notes: z.string().max(5000),
+})
+
+export const assignJobBodySchema = z.object({
+  profileId: uuid,
+  day: dayStringSchema,
+})
+
+export const replyToReviewBodySchema = z.object({
+  reply: z.string().trim().min(1).max(2000),
+})
+
+export const okResponseSchema = z.object({ ok: z.literal(true) })
+
+export const nudgeQuotesResponseSchema = z.object({
+  nudged: z.number().int().nonnegative(),
+})
+
+export const remindInvoiceResponseSchema = z.object({
+  messageId: z.string().min(1),
+})
+
+export const panelProfileSchema = z.object({
+  id: uuid,
+  orgId: uuid,
+  orgName: z.string(),
+  role: z.enum(['owner', 'manager', 'tradie']),
+  displayName: z.string(),
+})
+
+export const panelContextResponseSchema = z.object({
+  profiles: z.array(panelProfileSchema),
+  /** Name of the organisation for the `profileId` query param, when it belongs to the account. */
+  orgName: z.string().nullable(),
+})
+
+export const cursorPageSchema = <T extends z.ZodTypeAny>(item: T) =>
+  z.object({
+    items: z.array(item),
+    nextCursor: uuid.nullable(),
+  })
+
+export type CreateJobFromEnquiryBody = z.infer<typeof createJobFromEnquiryBodySchema>
+export type CreateJobFromEnquiryResponse = z.infer<typeof createJobFromEnquiryResponseSchema>
+export type SendSmsBody = z.infer<typeof sendSmsBodySchema>
+export type SendSmsResponse = z.infer<typeof sendSmsResponseSchema>
+export type StartPaymentBody = z.infer<typeof startPaymentBodySchema>
+export type StartPaymentResponse = z.infer<typeof startPaymentResponseSchema>
+export type CustomerSummary = z.infer<typeof customerSummarySchema>
+export type CustomerDetail = z.infer<typeof customerDetailSchema>
+export type PaymentsSummary = z.infer<typeof paymentsSummarySchema>
+export type InvoiceListItem = z.infer<typeof invoiceListItemSchema>
+export type ReportsSummary = z.infer<typeof reportsSummarySchema>
+export type Overview = z.infer<typeof overviewSchema>
+export type ScheduleResponse = z.infer<typeof scheduleResponseSchema>
+export type QuotesSummary = z.infer<typeof quotesSummarySchema>
+export type QuoteListItem = z.infer<typeof quoteListItemSchema>
+export type ReviewsSummary = z.infer<typeof reviewsSummarySchema>
+export type ReviewListItem = z.infer<typeof reviewListItemSchema>
+export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>
+export type ReportsQuery = z.infer<typeof reportsQuerySchema>
+export type ScheduleQuery = z.infer<typeof scheduleQuerySchema>
+export type ListQuotesQuery = z.infer<typeof listQuotesQuerySchema>
+export type ListReviewsQuery = z.infer<typeof listReviewsQuerySchema>
+export type AssignJobBody = z.infer<typeof assignJobBodySchema>
+export type PanelProfile = z.infer<typeof panelProfileSchema>
+export type PanelContextResponse = z.infer<typeof panelContextResponseSchema>

@@ -16,9 +16,12 @@ interface RegisterData {
   abn?: string
 }
 
-interface EmailRegisterData extends RegisterData {
+interface EmailRegisterData extends Partial<RegisterData> {
   email: string
   password: string
+  name: string
+  /** Australian mobile, with or without +61. Verified afterwards by code (attach mode). */
+  phone: string
 }
 
 interface SignInResponse {
@@ -52,6 +55,7 @@ interface AuthState {
 
   // Actions
   sendOtp: (phone: string) => Promise<void>
+  /** With a session this attaches the number to the signed-in account (sign up). Without one it signs in. */
   verifyOtp: (phone: string, otp: string) => Promise<{
     is_new_user: boolean
     tradie_id: string | null
@@ -63,6 +67,7 @@ interface AuthState {
   loginWithEmail: (email: string, password: string) => Promise<void>
   registerWithEmail: (data: EmailRegisterData) => Promise<void>
   forgotPassword: (email: string) => Promise<void>
+  resetPassword: (token: string, password: string) => Promise<void>
 
   register: (data: RegisterData) => Promise<void>
   submitOnboardingProfile: (data: any) => Promise<void>
@@ -81,6 +86,16 @@ const unwrapApiData = <T = any>(response: any): T => {
     return response.data as T
   }
   return response as T
+}
+
+const normalisePhone = (phone: string) => (phone.startsWith('0') ? '+61' + phone.slice(1) : phone)
+
+/** OTP routes are public, so the interceptor adds no token. Attach mode sends the session on purpose. */
+function attachHeaders(): { headers: { Authorization: string } } | undefined {
+  const token = TokenStorage.getAccessToken()
+  return token && useAuthStore.getState().isAuthenticated
+    ? { headers: { Authorization: `Bearer ${token}` } }
+    : undefined
 }
 
 const signedOutState = {
@@ -184,9 +199,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     sendOtp: async (phone) => {
       set({ isLoading: true, error: null })
       try {
-        const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
-
-        await api.post('/auth/otp/send', { phone: normalised })
+        await api.post('/auth/otp/send', { phone: normalisePhone(phone) }, attachHeaders())
       } finally {
         set({ isLoading: false })
       }
@@ -195,10 +208,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
     verifyOtp: async (phone, otp) => {
       set({ isLoading: true, error: null })
       try {
-        const normalised = phone.startsWith('0') ? '+61' + phone.slice(1) : phone
-
-        const result = unwrapApiData<SignInResponse>(await api.post('/auth/otp/verify', { phone: normalised, otp }))
-        return await acceptSignIn(result, 'phone')
+        const attach = attachHeaders()
+        const result = unwrapApiData<SignInResponse>(
+          await api.post('/auth/otp/verify', { phone: normalisePhone(phone), otp }, attach),
+        )
+        // Attach keeps the account's sign-in method; acceptSignIn then refreshes onboarding and the profile.
+        return await acceptSignIn(result, attach ? get().activeProvider ?? 'email' : 'phone')
       } finally {
         set({ isLoading: false })
       }
@@ -240,7 +255,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const result = unwrapApiData<SignInResponse>(await api.post('/auth/email/login', { email, password }))
         await acceptSignIn(result, 'email')
       } catch (err: any) {
-        set({ error: err.message })
+        const limited = err instanceof ApiError && err.code === 'RATE_LIMITED'
+        const message = !limited ? err.message
+          : err.retryAfter
+            ? i18n.t('auth.tooManyTries', { ns: 'common', count: Math.max(1, Math.ceil(err.retryAfter / 60)) })
+            : i18n.t('auth.loginLockedDefault', { ns: 'common' })
+        set({ error: message })
         throw err
       } finally {
         set({ isLoading: false })
@@ -250,7 +270,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
     registerWithEmail: async (data) => {
       set({ isLoading: true, error: null })
       try {
-        const result = unwrapApiData<SignInResponse>(await api.post('/auth/email/register', data))
+        const { name, email, phone, password, first_name, last_name, trade_type } = data
+        const payload = {
+          name,
+          email,
+          phone: normalisePhone(phone),
+          password,
+          ...(first_name && { first_name }),
+          ...(last_name && { last_name }),
+          ...(trade_type && { trade_type }),
+        }
+        const result = unwrapApiData<SignInResponse>(await api.post('/auth/email/register', payload))
         await acceptSignIn(result, 'email')
       } catch (err: any) {
         set({ error: err.message })
@@ -260,12 +290,20 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
     },
 
+    // forgotPassword and resetPassword rethrow and leave `error` alone: the screens show their own messages.
     forgotPassword: async (email) => {
-      set({ isLoading: true, error: null })
+      set({ isLoading: true })
       try {
-        await api.post('/auth/email/forgot-password', { email })
-      } catch (err: any) {
-        set({ error: err.message })
+        await api.post('/auth/email/forgot-password', { email: email.trim() })
+      } finally {
+        set({ isLoading: false })
+      }
+    },
+
+    resetPassword: async (token, password) => {
+      set({ isLoading: true })
+      try {
+        await api.post('/auth/email/reset-password', { token, password })
       } finally {
         set({ isLoading: false })
       }
@@ -282,9 +320,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const payload = {
           ...data,
           legal_consent: {
-            terms_version: '2026-06-02',
-            privacy_version: '2026-06-02',
-            disclaimer_version: '2026-06-02',
+            // Must match tradie-mate-api/src/domain/legal.ts CURRENT_LEGAL_VERSIONS
+            terms_version: '2026-11-29',
+            privacy_version: '2026-11-29',
+            disclaimer_version: '2026-11-29',
             accepted_at: new Date().toISOString(),
           }
         }

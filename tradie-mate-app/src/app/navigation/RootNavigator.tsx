@@ -10,6 +10,7 @@ import { makeStyles } from '../../theme'
 import { AuthMessage } from '../../screens/auth/AuthMessage'
 import { AuthNavigator } from './AuthNavigator'
 import { AppNavigator } from './AppNavigator'
+import { linking } from './linking'
 
 const RootStack = createNativeStackNavigator()
 
@@ -50,7 +51,7 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking}>
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated && tradieId && isOnboarded ? (
           <RootStack.Screen name="App" component={AppNavigator} />

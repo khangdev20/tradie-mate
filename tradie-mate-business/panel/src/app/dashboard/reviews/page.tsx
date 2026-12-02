@@ -7,7 +7,7 @@ export default function ReviewsPage() {
   return (
     <DashboardPage currentHref="/dashboard/reviews" title="Reviews"
       lead="What customers say about the business. Reply in your own words."
-      actions={<SampleAction variant="outline" size="sm" icon="share">Share a review link</SampleAction>}>
+      actions={<SampleAction variant="secondary" size="sm">Share a review link</SampleAction>}>
       <ReviewBoard />
     </DashboardPage>
   );

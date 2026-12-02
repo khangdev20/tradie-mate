@@ -1,5 +1,6 @@
 /**
  * Same error shape as core: { error, code, details? } (ADR-0009 / spec).
+ * Core failure mapping for Facade/enquiry wiring: ADR-0036 §5.2.
  */
 
 export type ErrorCode =
@@ -10,8 +11,13 @@ export type ErrorCode =
   | 'PLAN_REQUIRED'
   | 'TEMPLATE_REQUIRED'
   | 'CORE_UNREACHABLE'
+  | 'CORE_UNAVAILABLE'
+  | 'CORE_AUTH'
   | 'VALIDATION'
   | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'RATE_LIMITED'
+  | 'INTERNAL'
 
 const STATUS: Record<ErrorCode, number> = {
   UNAUTHORIZED: 401,
@@ -21,8 +27,13 @@ const STATUS: Record<ErrorCode, number> = {
   PLAN_REQUIRED: 403,
   TEMPLATE_REQUIRED: 403,
   CORE_UNREACHABLE: 503,
+  CORE_UNAVAILABLE: 502,
+  CORE_AUTH: 502,
   VALIDATION: 422,
   NOT_FOUND: 404,
+  CONFLICT: 409,
+  RATE_LIMITED: 429,
+  INTERNAL: 500,
 }
 
 export class ApiError extends Error {
@@ -56,5 +67,32 @@ export const templateRequired = (templateId: string, priceLabel?: string) =>
   })
 export const coreUnreachable = (msg = 'Could not reach core to confirm your plan') =>
   new ApiError('CORE_UNREACHABLE', msg)
+export const coreUnavailable = (msg = 'Core is temporarily unavailable') =>
+  new ApiError('CORE_UNAVAILABLE', msg)
+export const coreAuth = (msg = 'Core rejected the service token') =>
+  new ApiError('CORE_AUTH', msg)
 export const validation = (msg: string, details?: unknown) => new ApiError('VALIDATION', msg, details)
 export const notFound = (msg = 'Not found') => new ApiError('NOT_FOUND', msg)
+export const conflict = (msg: string, details?: unknown) => new ApiError('CONFLICT', msg, details)
+export const rateLimited = (msg = 'Too many requests', details?: unknown) =>
+  new ApiError('RATE_LIMITED', msg, details)
+
+/** Map a failed core call to the Panel error shape (completion spec §5.2). */
+export function mapCoreFailure(err: unknown, fallback = 'Core request failed'): ApiError {
+  if (err instanceof ApiError) return err
+
+  const status = typeof err === 'object' && err && 'status' in err ? Number((err as { status: number }).status) : NaN
+  const code = typeof err === 'object' && err && 'code' in err ? String((err as { code?: string }).code ?? '') : ''
+  const details = typeof err === 'object' && err && 'details' in err ? (err as { details?: unknown }).details : undefined
+  const message = err instanceof Error ? err.message : fallback
+
+  if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError' || /aborted|timeout/i.test(err.message))) {
+    return coreUnavailable(message)
+  }
+  if (status === 401 || status === 403) return coreAuth(message)
+  if (status === 404) return notFound(message)
+  if (status === 409) return conflict(message, details ?? { code })
+  if (status === 422) return validation(message, details)
+  if (status >= 500 || Number.isNaN(status)) return coreUnavailable(message)
+  return coreUnavailable(message)
+}

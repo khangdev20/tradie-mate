@@ -22,6 +22,8 @@ import { PayoutSetupScreen } from './PayoutSetupScreen'
 import { ReadinessScreen } from './ReadinessScreen'
 import { InviteScreen } from './InviteScreen'
 import { AccountScreen } from './AccountScreen'
+import { WebsiteScreen } from './WebsiteScreen'
+import { SettingsScreen } from '../settings/SettingsScreen'
 import { ThemeProvider } from '../../theme'
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>()
@@ -53,6 +55,8 @@ export function ProfileNavigator() {
         <Stack.Screen name="Readiness" component={ReadinessScreen} />
         <Stack.Screen name="Invite" component={InviteScreen} />
         <Stack.Screen name="Account" component={AccountScreen} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="Website" component={WebsiteScreen} />
       </Stack.Group>
       {__DEV__ ? <Stack.Screen name="DesignCatalog" component={DesignCatalogScreen} /> : null}
       {__DEV__ ? <Stack.Screen name="Offline" component={OfflineScreen} layout={renderPrototype} /> : null}

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slab Co. pack — Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E9E8E4}</style>
+</helmet>
+<div style="background: #E9E8E4">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Booking pours for January now. Lock in your date." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M3 17l9 4 9-4M3 12l9 4 9-4M12 3l9 4-9 4-9-4z" mark-colour="#121212" business="Slab Co." word-size="{{ 26 }}" cta="Get a quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Book online" accent=" " lede="Pick a service and an arrival window. Urgent? Call 0400 000 000 instead." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" hint-size="100%,300px"></dc-import>
+<dc-import name="Booking" theme="{{theme}}" tone="surface" heading="Choose a time" services="{{services}}" variant="stacked" hint-size="100%,760px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="stages" tone="base" stages="{{stages}}" hint-size="100%,480px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Booking questions" intro="Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Call instead" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Slab Co. Concreting · ABN 00 000 000 000 · Domestic builder (concreting) registration CDB-L 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C6F432", "options": ["#C6F432", "#FFB000", "#FF5A1F", "#E9E8E4"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 2500}}'>
+var DATA = {
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Book online"
+  }
+ ],
+ "services": [
+  {
+   "name": "Site measure",
+   "duration": "45 min",
+   "price": "Free"
+  },
+  {
+   "name": "Path or patio",
+   "duration": "1–2 days",
+   "price": "From $90/m²"
+  },
+  {
+   "name": "Driveway",
+   "duration": "3–5 days",
+   "price": "From $95/m²"
+  },
+  {
+   "name": "Shed slab",
+   "duration": "2–3 days",
+   "price": "From $4,600"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I pay when I book?",
+   "a": "No. You get a fixed price on site before any work starts."
+  },
+  {
+   "q": "What if I need to change the time?",
+   "a": "Reply to the confirmation text or use the link in it, any time up to 2 hours before."
+  },
+  {
+   "q": "Will I know when you’re coming?",
+   "a": "Yes. On the day you get a text with a live map, the van plate and who’s coming."
+  },
+  {
+   "q": "Is it urgent?",
+   "a": "Call us instead. Online bookings are for the next available window."
+  }
+ ],
+ "stages": [
+  {
+   "n": "1",
+   "title": "Deposit",
+   "text": "On signing, to book the pour date",
+   "pct": "10%"
+  },
+  {
+   "n": "2",
+   "title": "Prep and formwork",
+   "text": "Excavation, base, forms and steel done",
+   "pct": "40%"
+  },
+  {
+   "n": "3",
+   "title": "Pour and finish",
+   "text": "Concrete poured, finished and cut",
+   "pct": "40%"
+  },
+  {
+   "n": "4",
+   "title": "Handover",
+   "text": "After the cure check with you",
+   "pct": "10%"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/driveways"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/highton"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#C6F432';
+    var theme = {"bg": "#E9E8E4", "surface": "#DAD8D2", "card": "#F4F3F0", "ink": "#121212", "muted": "#44423D", "line": "#BDBAB2", "onBrand": "#121212", "dark": "#121212", "onDark": "#E9E8E4", "mutedDark": "#B2B0A8", "lineDark": "#333333", "cardDark": "#1E1E1E", "star": "#121212", "font": "Archivo, system-ui, sans-serif", "display": "Archivo, system-ui, sans-serif", "dWeight": "800", "dCase": "uppercase", "dTrack": "-0.02em", "cardR": "0px", "chipR": "0px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.8, "headScale": 1.25, "align": "left", brand: brand,  radius: shape === 'Square' ? '0px' : shape === 'Pill' ? '999px' : '4px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

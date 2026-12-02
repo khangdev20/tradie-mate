@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keyline pack — Book</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Locked out? 24/7, usually there within 30 minutes" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" tone="dark" mark="custom" mark-path="M15 3a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM10.8 13.2L3 21M5.5 18.5l2 2M8 16l2 2" mark-colour="#5EEAD4" business="Keyline" word-size="{{ 24 }}" cta="Call 24/7" cta-href="tel:0400000000" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Book online" accent=" " lede="Pick a service and an arrival window. Urgent? Call 0400 000 000 instead." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" accent-colour="#5EEAD4" hint-size="100%,300px"></dc-import>
+<dc-import name="Booking" theme="{{theme}}" tone="surface" heading="Choose a time" services="{{services}}" variant="split" hint-size="100%,760px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="methods" tone="base" hint-size="100%,480px"></dc-import>
+<dc-import name="Faq" theme="{{theme}}" heading="Booking questions" intro="Anything else, just call." items="{{faq}}" hint-size="100%,440px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Call instead" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Keyline Locksmiths · ABN 00 000 000 000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0B6E66", "options": ["#0B6E66", "#0E1A2B", "#B91C1C", "#6D28D9"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 2150}}'>
+var DATA = {
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Book online"
+  }
+ ],
+ "services": [
+  {
+   "name": "Rekey locks",
+   "duration": "1 hr",
+   "price": "From $65/lock"
+  },
+  {
+   "name": "New deadlocks",
+   "duration": "1–2 hrs",
+   "price": "From $189"
+  },
+  {
+   "name": "Security check",
+   "duration": "45 min",
+   "price": "$99"
+  },
+  {
+   "name": "Lockout right now",
+   "duration": "Call us",
+   "price": "From $149"
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I pay when I book?",
+   "a": "No. You get a fixed price on site before any work starts."
+  },
+  {
+   "q": "What if I need to change the time?",
+   "a": "Reply to the confirmation text or use the link in it, any time up to 2 hours before."
+  },
+  {
+   "q": "Will I know when you’re coming?",
+   "a": "Yes. On the day you get a text with a live map, the van plate and who’s coming."
+  },
+  {
+   "q": "Is it urgent?",
+   "a": "Call us instead. Online bookings are for the next available window."
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/lockouts"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/fitzroy"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0B6E66';
+    var theme = {"bg": "#FFFFFF", "surface": "#EEF2F7", "card": "#FFFFFF", "ink": "#0E1A2B", "muted": "#4A5568", "line": "#E2E8F0", "onBrand": "#FFFFFF", "dark": "#0E1A2B", "onDark": "#FFFFFF", "mutedDark": "#A8B3C4", "lineDark": "#22324A", "cardDark": "#1A2940", "okDark": "#5FD38D", "font": "'IBM Plex Sans', system-ui, sans-serif", "display": "'IBM Plex Sans', system-ui, sans-serif", "dWeight": "600", "dTrack": "-0.02em", "cardR": "10px", "maxW": "1240px", "cardStyle": "outline", "density": 0.9, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '10px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

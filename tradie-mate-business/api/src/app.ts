@@ -12,6 +12,16 @@ import { eventsRoutes } from './routes/events'
 import { healthRoutes } from './routes/health'
 import { templatesRoutes } from './routes/templates'
 import { sitesRoutes, type QueueBuildSite } from './routes/sites'
+import { assetsRoutes } from './routes/assets'
+import { domainsRoutes } from './routes/domains'
+import { enquiriesRoutes } from './routes/enquiries'
+import { trafficRoutes } from './routes/traffic'
+import { publicRoutes } from './routes/public'
+import { docsRoutes } from './routes/docs'
+import { facadeRoutes } from './routes/facade'
+import { meRoutes } from './routes/me'
+import type { AssetSigner } from './lib/asset-signer'
+import { createStubAssetSigner } from './lib/asset-signer'
 
 export type BusinessApiError = {
   error: string
@@ -30,6 +40,7 @@ export type BuildAppOptions = {
   /** Queue and secret for enabling POST /events/core (core webhook). */
   applyEventQueue?: ApplyEventQueue
   webhookSecret?: string
+  assetSigner?: AssetSigner
   logger?: boolean
 }
 
@@ -38,8 +49,9 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   app.register(cors, {
     origin: opts.panelOrigin ? [opts.panelOrigin] : false,
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Expected-Profile-Id', 'Authorization'],
+    // DELETE needed for assets/domains (ADR-0035). PATCH reserved; not used by Native routes yet.
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Expected-Profile-Id', 'Authorization', 'Idempotency-Key', 'If-Match'],
   })
   app.addHook('onRequest', (request, reply, done) => {
     if (request.url.startsWith('/v1/')) reply.header('Cache-Control', 'no-store')
@@ -49,13 +61,21 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   // Same error shape as core: { error, code, details? }.
   app.setErrorHandler((err: FastifyError, _request, reply) => {
     if (err instanceof ApiError) {
+      if (err.code === 'RATE_LIMITED' && err.details && typeof err.details === 'object' && err.details !== null) {
+        const retry = (err.details as { retryAfterSec?: number }).retryAfterSec
+        if (retry) reply.header('Retry-After', String(retry))
+      }
       return reply.code(err.statusCode).send(err.toBody())
     }
     if (err.validation) {
       return reply.code(422).send({ error: err.message, code: 'VALIDATION', details: err.validation })
     }
     app.log.error(err)
-    return reply.code(500).send({ error: 'Internal error', code: 'INTERNAL' })
+    return reply.code(500).send({
+      error: 'Internal error',
+      code: 'INTERNAL',
+      details: process.env.NODE_ENV === 'production' ? undefined : (err as Error).message,
+    })
   })
 
   if (opts.redis) {
@@ -65,6 +85,8 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
     app.get('/health', async () => ({ status: 'ok' }))
   }
 
+  app.register(docsRoutes)
+
   // /events/core has its own Fastify registration scope, so its raw-body parser
   // leaves the other JSON routes unaffected.
   if (opts.applyEventQueue && opts.webhookSecret) {
@@ -72,10 +94,19 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   }
 
   app.register(sessionPlugin, { verifier: opts.verifier, panelOrigin: opts.panelOrigin })
-  app.get('/v1/me', (request) => app.requireSession(request, true))
   app.register(planPlugin, { db: opts.db, core: opts.core, queueApplyEvent: opts.queueApplyEvent })
-  app.register(templatesRoutes, { db: opts.db })
+  app.register(meRoutes, { core: opts.core })
+  app.register(templatesRoutes, { db: opts.db, core: opts.core, panelOrigin: opts.panelOrigin })
   app.register(sitesRoutes, { db: opts.db, queueBuildSite: opts.queueBuildSite })
+  app.register(assetsRoutes, {
+    db: opts.db,
+    assetSigner: opts.assetSigner ?? createStubAssetSigner(),
+  })
+  app.register(domainsRoutes, { db: opts.db })
+  app.register(enquiriesRoutes, { db: opts.db, core: opts.core })
+  app.register(trafficRoutes, { db: opts.db })
+  app.register(facadeRoutes, { db: opts.db, core: opts.core })
+  app.register(publicRoutes, { db: opts.db })
 
   return app
 }

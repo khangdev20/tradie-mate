@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Summit pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="brand" text="Storm damage or a leak right now? Tarp-up crews on call after hours." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" tone="dark" mark="house" mark-colour="{{brandOnDark}}" business="Summit Roofing" word-size="{{ 26 }}" cta="Free roof check" cta-href="#quote" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="dark" accent-colour="#FB923C" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="office@summitroofing.com.au" hours="{{hours}}" emergency="After-hours tarp-up for leaks and storm damage" area="Sydney Hills District" legal="ABN 00 000 000 000 · NSW contractor licence 000000C" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Summit Roofing · ABN 00 000 000 000 · NSW contractor licence 000000C" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#C2410C", "options": ["#C2410C", "#1D4ED8", "#15803D", "#B91C1C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1600}}'>
+var DATA = {
+ "suburbs": [
+  "Baulkham Hills",
+  "Cherrybrook",
+  "West Pennant Hills",
+  "Norwest",
+  "Bella Vista",
+  "Kellyville",
+  "Glenhaven",
+  "Dural"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "7am–4pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "Roof checks by booking"
+  },
+  {
+   "days": "Sunday",
+   "time": "Storm emergencies"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/restoration"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/castle-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#C2410C';
+    var theme = {"bg": "#FFFFFF", "surface": "#F2F4F6", "card": "#FFFFFF", "ink": "#18222F", "muted": "#445161", "line": "#E6E9ED", "onBrand": "#FFFFFF", "dark": "#18222F", "onDark": "#FFFFFF", "mutedDark": "#C5CED8", "lineDark": "#2C3A4C", "cardDark": "#263345", "okDark": "#9BD26A", "font": "Barlow, system-ui, sans-serif", "display": "'Barlow Condensed', Barlow, sans-serif", "dWeight": "700", "dCase": "uppercase", "dTrack": "0", "cardR": "12px", "chipR": "6px", "maxW": "1240px", "cardStyle": "heavy", "density": 0.85, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand === '#C2410C' ? '#FB923C' : '#FFFFFF',
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

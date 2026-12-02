@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heritage Brick pack — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7F1E8}</style>
+</helmet>
+<div style="background: #F7F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Leaning fence or cracked wall after the storms? Inspections this week." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M3 6h18v12H3zM3 10h18M3 14h18M9 6v4M15 10v4M9 14v4" business="Heritage Brick &amp; Stone" word-size="{{ 24 }}" cta="Book an inspection" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="split" eyebrow="Brickwork and heritage restoration · Ballarat" title="Brickwork built to" accent="outlast the house." lede="New walls, repointing and heritage restoration with lime mortar matched to the original." primary="Book an inspection" secondary="Call now" photo="Photo: repointed Victorian facade" photo-tone="#C9A58E" card-label="Restoring Ballarat brick" card-value="Since 1998" title-size="{{ 60 }}" hint-size="100%,620px"></dc-import>
+<dc-import name="TrustBar" theme="{{theme}}" variant="ticks" tone="surface" items="{{trust}}" hint-size="100%,90px"></dc-import>
+<dc-import name="Projects" theme="{{theme}}" tone="surface" items="{{projects}}" hint-size="100%,760px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="pairs" tone="dark" heading="Before and after" items="{{work}}" hint-size="100%,600px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Services and prices" intro="All prices include GST." items="{{prices}}" serif-names="{{ true }}" hint-size="100%,620px"></dc-import>
+<dc-import name="Licences" theme="{{theme}}" variant="cards" items="{{docs}}" hint-size="100%,340px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" rating="4.9" count="126 reviews" items="{{reviews}}" tone="surface" hint-size="100%,460px"></dc-import>
+<dc-import name="About" theme="{{theme}}" tone="base" heading="Three generations of Ballarat brick" owner="Tom Hargreaves" role="Owner and registered builder" story="My grandfather laid bricks on Sturt Street. We still mix lime mortar by hand for heritage jobs and hunt down reclaimed bricks to match." stats="{{aboutStats}}" crew="{{crew}}" memberships="{{memberships}}" hint-size="100%,600px"></dc-import>
+<dc-import name="PaymentOptions" theme="{{theme}}" variant="stages" tone="surface" stages="{{stages}}" hint-size="100%,480px"></dc-import>
+<dc-import name="Guarantee" theme="{{theme}}" tone="base" big="10 yr" small="{{gSmall}}" heading="Built to last, in writing" text="Every wall, fence and repoint carries a 10-year written workmanship warranty." hint-size="100%,290px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="base" photos="{{ true }}" heading="Request a quote" intro="Tell us what you need and where. We reply fast in business hours." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Heritage Brick &amp; Stone · ABN 00 000 000 000 · Domestic builder registration DB-L 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#9E2A1F", "options": ["#9E2A1F", "#2B1A14", "#5A6B3A", "#3D4F6B"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 6050}}'>
+var DATA = {
+ "suburbs": [
+  "Soldiers Hill",
+  "Lake Wendouree",
+  "Ballarat East",
+  "Ballarat Central",
+  "Black Hill",
+  "Newington",
+  "Redan",
+  "Sebastopol",
+  "Alfredton",
+  "Buninyong"
+ ],
+ "jobTypes": [],
+ "trust": [
+  "Registered builder",
+  "Heritage specialists",
+  "Lime mortar matching",
+  "Insured to $20M"
+ ],
+ "docs": [
+  {
+   "name": "Domestic builder registration",
+   "issuer": "Victoria",
+   "date": "6 Nov 2026"
+  },
+  {
+   "name": "Heritage works experience",
+   "issuer": "Council referees on request",
+   "date": "On file"
+  },
+  {
+   "name": "Public liability $20M",
+   "issuer": "Insurer on file",
+   "date": "2 Oct 2026"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Repointing",
+   "note": "Per m², lime or cement mortar",
+   "kind": "From",
+   "price": "$120"
+  },
+  {
+   "name": "New brick fence",
+   "note": "Per linear metre",
+   "kind": "From",
+   "price": "$650"
+  },
+  {
+   "name": "Chimney repair",
+   "note": "Inspection included",
+   "kind": "From",
+   "price": "$1,800"
+  },
+  {
+   "name": "Retaining wall",
+   "note": "Per m²",
+   "kind": "From",
+   "price": "$480"
+  },
+  {
+   "name": "Heritage restoration",
+   "note": "Council liaison included",
+   "kind": "Quote",
+   "price": "On site"
+  },
+  {
+   "name": "Crack inspection",
+   "note": "Written report with photos",
+   "kind": "Fixed",
+   "price": "$220"
+  }
+ ],
+ "projects": [
+  {
+   "title": "Victorian facade restoration",
+   "where": "Soldiers Hill",
+   "scope": "Lime repointing of a 1888 facade, replaced spalled bricks with reclaimed matches, rebuilt chimney.",
+   "duration": "3 weeks",
+   "budget": "$28–34k",
+   "done": "Sep 2026",
+   "tone": "#C9A58E",
+   "photo": "Photo: facade"
+  },
+  {
+   "title": "Front fence and pillars",
+   "where": "Lake Wendouree",
+   "scope": "Rebuilt a leaning 1920s fence on new footings using the original bricks and capping.",
+   "duration": "6 days",
+   "budget": "$12–15k",
+   "done": "Jul 2026",
+   "tone": "#B48D74",
+   "photo": "Photo: fence"
+  }
+ ],
+ "work": [
+  {
+   "title": "Repointing, Soldiers Hill",
+   "where": "Lime mortar, colour matched",
+   "tone": "#B48D74"
+  },
+  {
+   "title": "Chimney rebuild, Ballarat East",
+   "where": "Reclaimed bricks",
+   "tone": "#A9806A"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "You can’t tell which bricks are new. Council signed off first time.",
+   "who": "Margaret O.",
+   "job": "Heritage facade"
+  },
+  {
+   "text": "Explained lime vs cement properly and didn’t upsell.",
+   "who": "Dennis R.",
+   "job": "Repointing"
+  },
+  {
+   "text": "Fence is straight again and looks original.",
+   "who": "Kylie J.",
+   "job": "Fence rebuild"
+  }
+ ],
+ "aboutStats": [
+  {
+   "big": "28 yrs",
+   "small": "in business"
+  },
+  {
+   "big": "400+",
+   "small": "heritage jobs"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "average rating"
+  }
+ ],
+ "crew": [
+  {
+   "name": "Tom",
+   "role": "Owner"
+  },
+  {
+   "name": "Ned",
+   "role": "Bricklayer"
+  },
+  {
+   "name": "Sophie",
+   "role": "Apprentice"
+  }
+ ],
+ "memberships": [
+  "Master Builders Victoria"
+ ],
+ "stages": [
+  {
+   "n": "1",
+   "title": "Deposit",
+   "text": "On signing, to source matching bricks",
+   "pct": "10%"
+  },
+  {
+   "n": "2",
+   "title": "Demolition and footings",
+   "text": "Old work removed, footings poured",
+   "pct": "30%"
+  },
+  {
+   "n": "3",
+   "title": "Brickwork",
+   "text": "Walls laid and checked with you",
+   "pct": "40%"
+  },
+  {
+   "n": "4",
+   "title": "Completion",
+   "text": "Clean down and walk-through",
+   "pct": "20%"
+  }
+ ],
+ "gSmall": "workmanship\nwarranty",
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/repointing"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/soldiers-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#9E2A1F';
+    var theme = {"bg": "#F7F1E8", "surface": "#EFE4D3", "card": "#FFFCF7", "ink": "#2B1A14", "muted": "#6A4F42", "line": "#E3D3BF", "onBrand": "#FFFFFF", "dark": "#2B1A14", "onDark": "#F7F1E8", "mutedDark": "#D8C3AE", "lineDark": "#4A3127", "cardDark": "#3A241B", "font": "'Source Sans 3', system-ui, sans-serif", "display": "'Zilla Slab', Georgia, serif", "dWeight": "700", "dTrack": "-0.01em", "cardR": "4px", "chipR": "4px", "maxW": "1240px", "cardStyle": "paper", "density": 1.1, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '6px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ import { cn, focusRing, focusRingOnDark, onSoft } from "./cn";
 import { Icon, type IconName } from "./Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "text" | "onForest" | "outlineOnForest";
-/** xl = 56px radius 16 (marketing), lg = 56px radius 12 (forms/panels), sm = 44px radius 12 (nav/cards) */
+/** xl = 56px radius 16 (marketing), lg = 56px radius 12 (forms/panels), sm = 38px radius 8 (panel/sign-in; ≥44px on touch) */
 export type ButtonSize = "xl" | "lg" | "sm";
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -19,8 +19,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   xl: "min-h-14 px-8 rounded-[16px] text-tm-body",
   lg: "min-h-14 px-6 rounded-tm-control text-tm-body",
-  /** Dashboard / nav actions — denser than marketing lg/xl (artboard ~40–44px) */
-  sm: "min-h-10 px-3.5 rounded-[10px] text-[13px]",
+  /** Pointer-first denser control; rises to 44px on coarse pointers (ADR-0019). */
+  sm: "min-h-[38px] pointer-coarse:min-h-11 px-4 rounded-lg text-[14px]",
 };
 
 interface SharedProps {
@@ -36,7 +36,7 @@ interface SharedProps {
 function classes({ variant = "primary", size = "lg", fullWidth, className }: SharedProps) {
   const onDark = variant === "onForest" || variant === "outlineOnForest";
   return cn(
-    "inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap select-none",
+    "tm-btn inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap select-none",
     "transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed aria-disabled:opacity-45",
     VARIANT[variant],
     SIZE[size],
@@ -44,6 +44,10 @@ function classes({ variant = "primary", size = "lg", fullWidth, className }: Sha
     onDark ? focusRingOnDark : focusRing,
     className,
   );
+}
+
+function markerAttrs({ variant = "primary", size = "lg" }: Pick<SharedProps, "variant" | "size">) {
+  return { "data-variant": variant, "data-size": size } as const;
 }
 
 function Content({ icon, iconPosition = "start", children }: SharedProps) {
@@ -70,6 +74,7 @@ export function Button({ variant, size, icon, iconPosition, fullWidth, children,
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={classes({ variant, size, fullWidth, className, children })}
+      {...markerAttrs({ variant, size })}
       {...rest}
     >
       {loading ? <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" aria-hidden /> : null}
@@ -85,7 +90,7 @@ export type ButtonLinkProps = SharedProps & Omit<ComponentProps<typeof Link>, "c
 /** Looks like a button, behaves like a link (`next/link`). */
 export function ButtonLink({ variant, size, icon, iconPosition, fullWidth, children, className, ...rest }: ButtonLinkProps) {
   return (
-    <Link className={classes({ variant, size, fullWidth, className, children })} {...rest}>
+    <Link className={classes({ variant, size, fullWidth, className, children })} {...markerAttrs({ variant, size })} {...rest}>
       <Content icon={icon} iconPosition={iconPosition}>
         {children}
       </Content>
@@ -106,7 +111,7 @@ export function IconButton({ icon, appearance = "plain", className, type = "butt
     <button
       type={type}
       className={cn(
-        "inline-flex size-11 items-center justify-center rounded-tm-control text-tm-ink transition-colors",
+        "tm-icon-btn inline-flex size-11 items-center justify-center rounded-tm-control text-tm-ink transition-colors",
         appearance === "soft" ? cn("rounded-full bg-tm-fill hover:bg-tm-fill-button", onSoft) : "hover:bg-tm-fill",
         focusRing,
         className,

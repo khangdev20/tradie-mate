@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cool Air pack — Suburb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7FBFC}</style>
+</helmet>
+<div style="background: #F7FBFC">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Aircon died in the heat? Same-day callouts across Townsville" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5l3 2 3-2M9 19.5l3-2 3 2" business="Cool Air" word-size="{{ 22 }}" cta="Book a service" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" eyebrow="Aircon tech in Kirwan" title="Your local aircon tech in" accent="Kirwan." lede="58 jobs in Kirwan since 2019, from split installs near Thuringowa Drive to ducted servicing in the new estates." primary="Book in Kirwan" secondary="Call 0400 000 000" facts="{{facts}}" title-size="{{ 60 }}" tone="surface" hint-size="100%,480px"></dc-import>
+<dc-import name="RecentWork" theme="{{theme}}" variant="grid" tone="dark" heading="Recent jobs in Kirwan" sub="Real jobs, real photos" items="{{work}}" hint-size="100%,540px"></dc-import>
+<dc-import name="Reviews" theme="{{theme}}" variant="cards" heading="Neighbours in Kirwan say" rating="4.9" count="26 local reviews" items="{{reviews}}" hint-size="100%,440px"></dc-import>
+<dc-import name="PriceList" theme="{{theme}}" variant="rows" heading="Popular in Kirwan" intro="Prices include GST. Same prices across our whole service area." items="{{prices}}" hint-size="100%,440px"></dc-import>
+<dc-import name="ServiceArea" theme="{{theme}}" variant="map" tone="dark" heading="Nearby suburbs we cover" suburbs="{{nearbyList}}" map-label="Around Kirwan" hint-size="100%,500px"></dc-import>
+<dc-import name="LinkGrid" theme="{{theme}}" tone="surface" groups="{{groups}}" hint-size="100%,280px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Book a aircon tech in Kirwan" intro="We’re usually about 10 min away." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Cool Air Townsville · ABN 00 000 000 000 · ARC licence L000000 · QBCC 0000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0E7C86", "options": ["#0E7C86", "#0F2A33", "#2563EB", "#C2410C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 3800}}'>
+var DATA = {
+ "suburbs": [
+  "Thuringowa Central",
+  "Condon",
+  "Rasmussen",
+  "Kelso",
+  "Gulliver",
+  "Heatley",
+  "Vincent",
+  "Cranbrook"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas"
+  },
+  {
+   "label": "Kirwan"
+  }
+ ],
+ "facts": [
+  {
+   "big": "58",
+   "small": "Jobs done in Kirwan"
+  },
+  {
+   "big": "4.9 ★",
+   "small": "From 26 local reviews"
+  },
+  {
+   "big": "~10 min",
+   "small": "Usual travel time"
+  }
+ ],
+ "work": [
+  {
+   "title": "Bedroom split",
+   "where": "Kirwan",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Ducted service",
+   "where": "Kirwan",
+   "tone": "#24434C"
+  },
+  {
+   "title": "Breakdown repair",
+   "where": "Kirwan",
+   "tone": "#24434C"
+  }
+ ],
+ "reviews": [
+  {
+   "text": "Local and quick. Out the same afternoon.",
+   "who": "Rob T.",
+   "job": "Kirwan"
+  },
+  {
+   "text": "Serviced all three units in an hour.",
+   "who": "Amanda F.",
+   "job": "Kirwan"
+  },
+  {
+   "text": "Great price on the install.",
+   "who": "Chris J.",
+   "job": "Kirwan"
+  }
+ ],
+ "prices": [
+  {
+   "name": "Split system service",
+   "kind": "Fixed",
+   "price": "$149"
+  },
+  {
+   "name": "Breakdown diagnosis",
+   "kind": "Fixed",
+   "price": "$129"
+  },
+  {
+   "name": "2.5 kW split installed",
+   "kind": "From",
+   "price": "$1,690"
+  }
+ ],
+ "nearbyList": [
+  "Thuringowa Central",
+  "Condon",
+  "Rasmussen",
+  "Kelso",
+  "Gulliver",
+  "Heatley",
+  "Vincent",
+  "Cranbrook"
+ ],
+ "groups": [
+  {
+   "title": "Other services",
+   "links": [
+    {
+     "label": "Aircon servicing",
+     "href": "/services/servicing"
+    },
+    {
+     "label": "Breakdown repairs",
+     "href": "/services/repairs"
+    },
+    {
+     "label": "Ducted systems",
+     "href": "/services/ducted"
+    },
+    {
+     "label": "Gas re-charge",
+     "href": "/services/regas"
+    }
+   ]
+  },
+  {
+   "title": "Nearby areas",
+   "links": [
+    {
+     "label": "Thuringowa Central",
+     "href": "/areas/thuringowa-central"
+    },
+    {
+     "label": "Condon",
+     "href": "/areas/condon"
+    },
+    {
+     "label": "Rasmussen",
+     "href": "/areas/rasmussen"
+    },
+    {
+     "label": "Kelso",
+     "href": "/areas/kelso"
+    },
+    {
+     "label": "Gulliver",
+     "href": "/areas/gulliver"
+    },
+    {
+     "label": "Heatley",
+     "href": "/areas/heatley"
+    }
+   ]
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/split-system-install"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/kirwan"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#0E7C86';
+    var theme = {"bg": "#F7FBFC", "surface": "#E6F3F5", "card": "#FFFFFF", "ink": "#0F2A33", "muted": "#47626B", "line": "#DCE9EC", "onBrand": "#FFFFFF", "dark": "#0F2A33", "onDark": "#F7FBFC", "mutedDark": "#A9C6CC", "lineDark": "#24434C", "cardDark": "#1A3842", "okDark": "#7FE0B0", "font": "'Plus Jakarta Sans', system-ui, sans-serif", "display": "'Plus Jakarta Sans', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.03em", "cardR": "20px", "maxW": "1240px", "cardStyle": "outline", "density": 1.1, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '6px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

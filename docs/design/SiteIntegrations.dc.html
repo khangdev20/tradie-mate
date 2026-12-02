@@ -19,7 +19,7 @@ h1,h2,h3,p{margin:0}
 .nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;color:#605E58;box-sizing:border-box}
 .nv:hover{background:#EAE8E1}
 .nv.on{background:#fff;color:#1A1A1A;font-weight:500}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:12px;font-size:15px;font-weight:500;box-sizing:border-box;white-space:nowrap;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500;box-sizing:border-box;white-space:nowrap;text-align:center}
 .bp{background:#2E6B45;color:#fff}.bp:hover{background:#1F3D2B}
 .bs{background:#EEEDE8;color:#1A1A1A}.bs:hover{background:#E8E6E0}
 .bo{border:1px solid #C9C6BD;color:#1A1A1A}.bo:hover{background:#F3F2EE}
@@ -36,9 +36,9 @@ h1,h2,h3,p{margin:0}
 .fl{font-size:13px;color:#605E58;margin-bottom:6px}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:500}
 .seg{display:flex;background:#EEEDE8;border-radius:10px;padding:3px}
-.seg button{flex:1;min-height:40px;padding:0 14px;border-radius:8px;font-size:14px;text-align:center;color:#605E58;white-space:nowrap}
+.seg button{flex:1;min-height:32px;padding:0 14px;border-radius:8px;font-size:13px;text-align:center;color:#605E58;white-space:nowrap}
 .seg button.on{background:#fff;color:#1A1A1A;font-weight:500}
-.chp{min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;background:#EEEDE8;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.chp{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;background:#EEEDE8;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .chp.on{background:#1A1A1A;color:#fff}
 .chp span{opacity:.6;font-weight:400}
 .th{display:flex;align-items:center;gap:12px;padding:0 16px 10px;font-size:13px;color:#605E58;border-bottom:1px solid #C9C6BD}
@@ -52,16 +52,112 @@ button.tr:hover,a.tr:hover{background:#F3F2EE}
 .sw2{width:44px;height:26px;border-radius:13px;background:#C9C6BD;position:relative;flex:none;transition:background .15s}
 .sw2 i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .sw2.on{background:#2E6B45}.sw2.on i{left:21px}
+
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:18px;color:#1A1A1A;background:#F6F5F2;font-feature-settings:"tnum"}
+a,button,input{font-family:inherit}
+a{color:inherit;text-decoration:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;padding:0;background:none;color:inherit;cursor:pointer;text-align:left;font-size:inherit}
+h1,h2,h3,p{margin:0}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #2E6B45;outline-offset:2px}
+.win{width:1440px;height:900px;display:flex;overflow:hidden;background:#F6F5F2}
+.sb{width:224px;flex:none;height:900px;background:#EFEEE9;border-right:1px solid #E1DFD8;padding:12px 10px;display:flex;flex-direction:column}
+.org{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;border-radius:8px;width:100%;color:#1A1A1A}
+.org:hover{background:#E6E5DF}
+.org .av{width:24px;height:24px;border-radius:6px;background:#2F5D8A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex:none}
+.gl{font-size:11px;font-weight:600;color:#85827A;padding:14px 8px 4px}
+.nv{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;font-size:13px;color:#2B2A27}
+.nv:hover{background:#E6E5DF}
+.nv.on{background:#DDDCD5;font-weight:500}
+.nv svg{color:#6B6962;flex:none}
+.nv.on svg{color:#2E6B45}
+.nv .n{margin-left:auto;font-size:12px;color:#6B6962}
+.nv .d{margin-left:auto;width:7px;height:7px;border-radius:50%;background:#B26F12}
+.main{flex:1;min-width:0;height:900px;display:flex;flex-direction:column}
+.tb{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 20px;background:#fff;border-bottom:1px solid #E4E3DE}
+.tb h1{font-size:15px;font-weight:600;flex:1;line-height:20px}
+.btn{height:28px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid #D6D4CC;background:#fff;color:#1A1A1A}
+.btn:hover{background:#F4F3EF}
+.btn.p{background:#2E6B45;border-color:#2E6B45;color:#fff}
+.btn.p:hover{background:#1F3D2B;border-color:#1F3D2B}
+.btn.s{height:24px;padding:0 10px;font-size:12px}
+.btn.i{width:28px;padding:0}
+.fld{position:relative;display:block}
+.fld input{height:28px;width:220px;border:1px solid #D6D4CC;border-radius:6px;background:#fff;padding:0 10px 0 28px;font-size:13px;color:#1A1A1A}
+.fld input::placeholder{color:#8A877E}
+.fld input:focus{border-color:#2E6B45;box-shadow:0 0 0 3px rgba(46,107,69,.16);outline:none}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:7px;background:#E7E6E0}
+.seg button{height:24px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:500;color:#4A4842;white-space:nowrap;text-align:center}
+.seg button.on{background:#fff;color:#1A1A1A;box-shadow:0 0 0 1px #D6D4CC}
+.seg button span{color:#8A877E;font-weight:400;margin-left:4px}
+.body{flex:1;min-height:0;overflow:hidden;padding:20px 24px}
+.grp{background:#fff;border:1px solid #E4E3DE;border-radius:10px;overflow:hidden}
+.gh{display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 14px;font-size:13px;font-weight:600;border-bottom:1px solid #EEEDE8}
+.th{display:flex;align-items:center;gap:12px;height:30px;padding:0 14px;font-size:12px;color:#6B6962;border-bottom:1px solid #EEEDE8;background:#FBFAF8}
+.row{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 14px;border-bottom:1px solid #EEEDE8;font-size:13px;width:100%}
+.row:last-child{border-bottom:0}
+a.row:hover,button.row:hover{background:#F8F7F4}
+.row.on{background:#EEF4F0}
+.mut{color:#6B6962}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tg{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:10px;font-size:12px;font-weight:500;white-space:nowrap}
+.tg i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.tg.g{background:#E6F0E9;color:#1F3D2B}.tg.g i{background:#2E6B45}
+.tg.a{background:#FAF0DC;color:#7A4A06}.tg.a i{background:#B26F12}
+.tg.r{background:#FCEBEB;color:#A32B2A}.tg.r i{background:#A32B2A}
+.tg.n{background:#EEEDE8;color:#4A4842}.tg.n i{background:#8A877E}
+.ci{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+.stat{flex:1;padding:14px 16px;border-left:1px solid #EEEDE8}
+.stat:first-child{border-left:0}
+.stat .l{font-size:12px;color:#6B6962}
+.stat .v{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.4px;margin-top:2px}
+.stat .s{font-size:12px;color:#6B6962;margin-top:2px}
+@media (pointer:coarse){.btn,.seg button,.nv,.row,.fld input{min-height:44px;height:auto}}
+
+.sub{font-size:13px;color:#6B6962;margin:0 0 14px;max-width:760px;line-height:19px}
+.body .card{background:#fff!important;border:1px solid #E4E3DE;border-radius:10px!important;padding:16px!important}
+.body .c{border-radius:10px!important}
+.body .cap{font-size:11px;letter-spacing:.2px;color:#6B6962}
+.body .search{height:28px!important;width:220px!important;border:1px solid #D6D4CC!important;background:#fff!important;border-radius:6px!important;padding:0 10px 0 30px!important;font-size:13px!important}
+.body .in,.body .ta{border:1px solid #D6D4CC!important;background:#fff!important;border-radius:6px!important;font-size:13px!important}
+.body .in{height:30px!important}
+.body .chp{height:24px!important;min-height:24px!important;padding:0 10px!important;border-radius:6px!important;font-size:12px!important;background:#fff!important;border:1px solid #D6D4CC!important;color:#1A1A1A!important}
+.body .chp.on{background:#E1E0DA!important;border-color:#CFCDC5!important;font-weight:600!important}
+.body .tr{min-height:44px!important;padding-top:0!important;padding-bottom:0!important;font-size:13px!important}
+.body .th{height:30px;padding-bottom:0!important}
+.body .btn,.tb .btn{height:28px!important;min-height:28px!important;padding:0 12px!important;border-radius:6px!important;font-size:13px!important;font-weight:500!important;border:1px solid #D6D4CC!important;background:#fff!important;color:#1A1A1A!important}
+.body .btn.p,.tb .btn.p,.body .btn.bp,.tb .btn.bp{background:#2E6B45!important;border-color:#2E6B45!important;color:#fff!important}
+.body .act{min-height:24px!important;height:24px;padding:0 10px!important;border-radius:6px!important;font-size:12px!important}
+.tb .seg,.body .seg{width:auto!important;margin:0!important;display:inline-flex!important}
+.body .seg{margin:0 0 12px!important}
+.body .seg button{min-height:24px!important;height:24px;padding:0 14px!important;font-size:12px!important}
+.body input[style*="48px"],.body input[style*="44px"],.body input[style*="52px"]{height:30px!important;border:1px solid #D6D4CC!important;background:#fff!important;border-radius:6px!important;padding:0 10px!important;font-size:13px!important}
+.body svg[viewBox="0 0 400 10"]{display:none!important}
+.tb .seg button{min-height:24px!important;height:24px;padding:0 12px!important}
+.body .pill2{height:20px!important;font-size:12px!important}
+.body .nr{min-height:48px!important}
+.body [style*="border-radius:20px"],.body [style*="border-radius:18px"],.body [style*="border-radius:16px"]{border-radius:10px!important}
+.body [style*="border-radius:14px"],.body [style*="border-radius:12px"]{border-radius:8px!important}
+.body [style*="font-size:64px"]{font-size:28px!important;line-height:34px!important;letter-spacing:-.5px!important}
+.body [style*="font-size:56px"],.body [style*="font-size:48px"]{font-size:26px!important;line-height:32px!important;letter-spacing:-.5px!important}
+.body [style*="font-size:44px"],.body [style*="font-size:40px"],.body [style*="font-size:38px"],.body [style*="font-size:36px"]{font-size:24px!important;line-height:30px!important;letter-spacing:-.4px!important}
+.body [style*="font-size:34px"],.body [style*="font-size:32px"],.body [style*="font-size:30px"]{font-size:22px!important;line-height:28px!important;letter-spacing:-.3px!important}
+.body [style*="font-size:28px"],.body [style*="font-size:26px"],.body [style*="font-size:24px"]{font-size:20px!important;line-height:26px!important;letter-spacing:-.2px!important}
+.body [style*="font-size:22px"],.body [style*="font-size:20px"]{font-size:16px!important;line-height:22px!important;letter-spacing:-.1px!important}
+.body [style*="font-size:18px"],.body [style*="font-size:17px"]{font-size:15px!important;line-height:21px!important}
+.body [style*="font-size:16px"]{font-size:14px!important;line-height:20px!important}
+.body [style*="font-size:15px"],.body [style*="font-size:14px"]{font-size:13px!important;line-height:19px!important}
+.body [style*="min-height:64px"],.body [style*="min-height:60px"],.body [style*="min-height:56px"]{min-height:44px!important}
+.body [style*="min-height:48px"],.body [style*="min-height:52px"]{min-height:40px!important}
+.body [style*="height:48px"]{height:32px!important}
+.body [style*="height:44px"]{height:30px!important}
+.body h2,.body h3{font-size:14px!important;line-height:20px!important}
 </style>
 </helmet>
-<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:row;background:#FAFAF8;overflow:hidden"><aside style="width:248px;flex:none;height:900px;box-sizing:border-box;background:#F3F2EE;padding:24px 16px 16px;display:flex;flex-direction:column">
-  <div style="display:flex;align-items:center;gap:10px;padding:0 12px"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" style="flex:none;stroke:none"><rect width="34" height="34" rx="10" fill="#2E6B45"/><rect x="5" y="12" width="24" height="10" rx="3" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="12.5" y="14.5" width="9" height="5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="17" cy="17" r="1.7" fill="#fff"/><path d="M8.5 12v2.2M25.5 12v2.2M8.5 22v-2.2M25.5 22v-2.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><div><div style="font-size:16px;font-weight:600;letter-spacing:-0.2px;line-height:20px">TradieMate</div><div style="font-size:12px;color:#605E58;line-height:16px">Business</div></div></div>
-  <a href="SiteSettings.dc.html" style="display:flex;align-items:center;gap:10px;margin:16px 0 0;min-height:48px;padding:0 12px;border-radius:10px;background:#fff;box-sizing:border-box"><span style="width:28px;height:28px;border-radius:7px;background:#2F5D8A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none">DP</span><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:500;line-height:18px">Dave's Plumbing</span><span style="display:block;font-size:12px;color:#605E58;line-height:16px">3 people</span></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:#8A877E"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></a>
-  <nav aria-label="Business" style="display:flex;flex-direction:column;gap:1px;margin-top:16px;flex:1;min-height:0;overflow:hidden"><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:0px 12px 4px">RUN THE BUSINESS</div><a class="nv" href="SiteDashboard.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>Overview</a><a class="nv" href="SiteEnquiries.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>Enquiries<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">3</span></a><a class="nv" href="SiteQuotes.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M13.5 11.5h-2a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5M12 10.5v1M12 17.5v1"/></svg>Quotes<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">4</span></a><a class="nv" href="SiteSchedule.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span style="margin-left:auto;font-size:12px;font-weight:600;color:#fff;background:#2E6B45;border-radius:999px;padding:2px 8px">2</span></a><a class="nv" href="SiteCustomers.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-3.6 3.8-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/></svg>Customers</a><a class="nv" href="SitePayments.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Payments<span style="margin-left:auto;width:8px;height:8px;border-radius:50%;background:#B26F12"></span></a><a class="nv" href="SiteReviews.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Reviews</a><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:12px 12px 4px">WEBSITE</div><a class="nv" href="SiteTraffic.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>Traffic</a><a class="nv" href="SiteEditor.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg>Edit site</a><a class="nv" href="SiteDomain.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Domain</a><div style="font-size:11px;font-weight:600;letter-spacing:.8px;color:#8A877E;padding:12px 12px 4px">BUSINESS</div><a class="nv" href="SiteInsights.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Insights</a><a class="nv" href="SiteTeam.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.4 3.2-5 6.5-5s6 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.6 0 4.3 1.3 4.7 4"/></svg>Team</a><a class="nv" href="SiteReports.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a><a class="nv on" href="SiteIntegrations.dc.html" aria-current="page" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/></svg>Integrations</a><a class="nv" href="SiteSettings.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</a><a class="nv" href="SitePlan.dc.html" style="min-height:37px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg>Plan and billing</a></nav>
-  <a class="nv" href="Account.dc.html" style="min-height:40px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg>Back to the app</a>
-</aside><main style="flex:1;min-width:0;height:900px;box-sizing:border-box;overflow:hidden;padding:44px 56px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px"><div><h1 style="font-size:32px;font-weight:600;letter-spacing:-0.8px;line-height:38px">Integrations</h1><p class="mut" style="font-size:15px;line-height:22px;margin-top:6px;max-width:640px">Connect the tools the business already uses. You stay in control, and can disconnect any time.</p></div><div style="display:flex;gap:10px;align-items:center;flex:none;margin-top:2px"></div></div>
+<div class="win"><aside class="sb"><div style="display:flex;align-items:center;gap:8px;padding:4px 8px 10px"><svg width="24" height="24" viewBox="0 0 34 34" aria-hidden="true" style="flex:none;stroke:none"><rect width="34" height="34" rx="10" fill="#2E6B45"/><rect x="5" y="12" width="24" height="10" rx="3" fill="none" stroke="#fff" stroke-width="1.7"/><rect x="12.5" y="14.5" width="9" height="5" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="17" cy="17" r="1.7" fill="#fff"/><path d="M8.5 12v2.2M25.5 12v2.2M8.5 22v-2.2M25.5 22v-2.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span style="font-size:14px;font-weight:600">TradieMate</span></div><a class="org" href="SiteSettings.dc.html"><span class="av">DP</span><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:500;line-height:16px">Dave's Plumbing</span><span style="display:block;font-size:11px;color:#6B6962;line-height:14px">3 people · Brisbane</span></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:#8A877E"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></a><nav aria-label="Control panel" style="display:flex;flex-direction:column;gap:1px;margin-top:2px"><div class="gl">Run the business</div><a class="nv" href="SiteDashboard.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>Overview</a><a class="nv" href="SiteEnquiries.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>Enquiries<span class="n">3</span></a><a class="nv" href="SiteQuotes.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M13.5 11.5h-2a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5M12 10.5v1M12 17.5v1"/></svg>Quotes<span class="n">4</span></a><a class="nv" href="SiteSchedule.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span class="n">2</span></a><a class="nv" href="SiteCustomers.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.6-3.6 3.8-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/></svg>Customers</a><a class="nv" href="SitePayments.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Payments<span class="d" aria-label="Needs attention"></span></a><a class="nv" href="SiteReviews.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Reviews</a><div class="gl">Website</div><a class="nv" href="SiteTraffic.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>Traffic</a><a class="nv" href="SiteEditor.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg>Edit site</a><a class="nv" href="SiteDomain.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Domain</a><div class="gl">Business</div><a class="nv" href="SiteInsights.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Insights</a><a class="nv" href="SiteTeam.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.4 3.2-5 6.5-5s6 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.6 0 4.3 1.3 4.7 4"/></svg>Team</a><a class="nv" href="SiteReports.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a><a class="nv on" href="SiteIntegrations.dc.html" aria-current="page"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/></svg>Integrations</a><a class="nv" href="SiteSettings.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</a><a class="nv" href="SitePlan.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg>Plan and billing</a></nav><div style="flex:1"></div><a class="nv" href="Account.dc.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to the app</a></aside><main class="main"><header class="tb"><h1>Integrations</h1></header><div class="body"><p class="sub">Connect the tools the business already uses. You stay in control, and can disconnect any time.</p>
 <div id="ig" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:26px"></div>
-<div style="font-size:13px;color:#605E58;line-height:19px;margin-top:20px;max-width:640px">TradieMate only asks for the access each tool needs. Accounting tools get invoices and payments. Calendars get job times, not customer details.</div></main></div>
+<div style="font-size:13px;color:#605E58;line-height:19px;margin-top:20px;max-width:640px">TradieMate only asks for the access each tool needs. Accounting tools get invoices and payments. Calendars get job times, not customer details.</div></div></main></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {

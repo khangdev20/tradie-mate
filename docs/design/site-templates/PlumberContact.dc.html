@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour pack — Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFFFFF}</style>
+</helmet>
+<div style="background: #FFFFFF">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="24/7 emergency plumbing across Brisbane" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="drop" business="Harbour Plumbing" cta="Book a plumber" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="Hero" theme="{{theme}}" variant="page" crumbs="{{crumbs}}" title="Get in touch" accent=" " lede="Call, text or send a request. We reply fast in business hours." primary="Call 0400 000 000" secondary="" title-size="{{ 56 }}" tone="surface" hint-size="100%,300px"></dc-import>
+<dc-import name="ContactDetails" theme="{{theme}}" phone="0400 000 000" email="hello@harbourplumbing.com.au" hours="{{hours}}" emergency="24/7 emergency callouts" area="Brisbane northside, 25 km from Chermside" legal="ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,470px"></dc-import>
+<dc-import name="QuoteForm" theme="{{theme}}" variant="card" tone="surface" heading="Or send a request" intro="Add a few details and we’ll get back to you with a time or a price." suburbs="{{suburbs}}" message-label="What do you need?" button="Send request" form-title="Request a quote" hint-size="100%,680px"></dc-import>
+<dc-import name="StickyCallBar" theme="{{theme}}" phone="0400 000 000" book-label="Book online" hint-size="100%,1px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Harbour Plumbing · ABN 00 000 000 000 · QBCC 0000000" hint-size="100%,80px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0A6FB3", "options": ["#0A6FB3", "#0B2A3C", "#0F766E", "#B4261A"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Rounded", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1700}}'>
+var DATA = {
+ "suburbs": [
+  "Chermside West",
+  "Kedron",
+  "Aspley",
+  "Wavell Heights",
+  "Stafford",
+  "Geebung",
+  "Nundah",
+  "Gordon Park"
+ ],
+ "jobTypes": [],
+ "crumbs": [
+  {
+   "label": "Home",
+   "href": "/"
+  },
+  {
+   "label": "Contact"
+  }
+ ],
+ "hours": [
+  {
+   "days": "Mon–Fri",
+   "time": "7am–5pm"
+  },
+  {
+   "days": "Saturday",
+   "time": "8am–12pm"
+  },
+  {
+   "days": "Sunday",
+   "time": "Emergencies only"
+  }
+ ],
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/hot-water"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/chermside"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Rounded';
+    var brand = this.props.brand ?? '#0A6FB3';
+    var theme = {"bg": "#FFFFFF", "surface": "#F3F7FA", "card": "#FFFFFF", "ink": "#0B2A3C", "muted": "#4A5C6B", "line": "#E4EAF0", "onBrand": "#FFFFFF", "dark": "#0B2A3C", "onDark": "#FFFFFF", "mutedDark": "#B9CBD8", "lineDark": "#1C4057", "cardDark": "#1C4057", "okDark": "#5FD38D", "font": "Manrope, system-ui, sans-serif", "display": "Manrope, system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.025em", "cardR": "18px", "maxW": "1200px", "cardStyle": "outline", "density": 1.0, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '4px' : shape === 'Pill' ? '999px' : '12px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

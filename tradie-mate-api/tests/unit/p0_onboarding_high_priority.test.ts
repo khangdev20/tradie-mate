@@ -81,7 +81,7 @@ describe('P0 onboarding high-priority regressions', () => {
 
     const okReply = makeReply()
     const ok = await verifyOtpHandler(
-      { body: { phone: '+61412345678', otp: '000000' } } as any,
+      { body: { phone: '+61412345678', otp: '000000' }, headers: {}, method: 'POST' } as any,
       okReply as any,
     )
     expect(ok).toMatchObject({

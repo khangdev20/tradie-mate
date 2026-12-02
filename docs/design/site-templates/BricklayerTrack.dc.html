@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heritage Brick pack — Track</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7F1E8}</style>
+</helmet>
+<div style="background: #F7F1E8">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ false }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" align="center" text="Leaning fence or cracked wall after the storms? Inspections this week." phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M3 6h18v12H3zM3 10h18M3 14h18M9 6v4M15 10v4M9 14v4" business="Heritage Brick &amp; Stone" word-size="{{ 24 }}" cta="Book an inspection" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="live" tone="surface" tradie="Tom Hargreaves" plate="HBS 1888" jobs="400 heritage jobs" rating="4.9 ★" eta="9 min" phone="0400 000 000" hint-size="100%,1000px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Heritage Brick &amp; Stone · ABN 00 000 000 000 · Domestic builder registration DB-L 00000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#9E2A1F", "options": ["#9E2A1F", "#2B1A14", "#5A6B3A", "#3D4F6B"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Square", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": false, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1300}}'>
+var DATA = {
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/repointing"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/soldiers-hill"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Square';
+    var brand = this.props.brand ?? '#9E2A1F';
+    var theme = {"bg": "#F7F1E8", "surface": "#EFE4D3", "card": "#FFFCF7", "ink": "#2B1A14", "muted": "#6A4F42", "line": "#E3D3BF", "onBrand": "#FFFFFF", "dark": "#2B1A14", "onDark": "#F7F1E8", "mutedDark": "#D8C3AE", "lineDark": "#4A3127", "cardDark": "#3A241B", "font": "'Source Sans 3', system-ui, sans-serif", "display": "'Zilla Slab', Georgia, serif", "dWeight": "700", "dTrack": "-0.01em", "cardR": "4px", "chipR": "4px", "maxW": "1240px", "cardStyle": "paper", "density": 1.1, "headScale": 1.1, "align": "left", brand: brand,  radius: shape === 'Square' ? '2px' : shape === 'Pill' ? '999px' : '6px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? false
+    });
+  }
+}
+</script>
+</body>
+</html>

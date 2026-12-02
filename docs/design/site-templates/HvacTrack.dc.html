@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cool Air pack — Track</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F7FBFC}</style>
+</helmet>
+<div style="background: #F7FBFC">
+<sc-if value="{{emergency}}" hint-placeholder-val="{{ true }}">
+<dc-import name="EmergencyBar" theme="{{theme}}" tone="dark" text="Aircon died in the heat? Same-day callouts across Townsville" phone="0400 000 000" hint-size="100%,44px"></dc-import>
+</sc-if>
+<dc-import name="SiteHeader" theme="{{theme}}" mark="custom" mark-path="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5l3 2 3-2M9 19.5l3-2 3 2" business="Cool Air" word-size="{{ 22 }}" cta="Book a service" links="{{nav}}" hint-size="100%,84px"></dc-import>
+<dc-import name="TrackLive" theme="{{theme}}" variant="mapFirst" tone="surface" tradie="Jess Nguyen" plate="CAT 314" jobs="3,400 systems serviced" rating="4.9 ★" eta="9 min" phone="0400 000 000" hint-size="100%,1000px"></dc-import>
+<dc-import name="SiteFooter" theme="{{theme}}" tone="dark" legal="Cool Air Townsville · ABN 00 000 000 000 · ARC licence L000000 · QBCC 0000000" hint-size="100%,110px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand": {"editor": "color", "default": "#0E7C86", "options": ["#0E7C86", "#0F2A33", "#2563EB", "#C2410C"], "section": "Whole site style"}, "buttonShape": {"editor": "enum", "options": ["Square", "Rounded", "Pill"], "default": "Pill", "section": "Whole site style"}, "emergency": {"editor": "boolean", "default": true, "section": "Whole site style"}, "$preview": {"width": 1440, "height": 1500}}'>
+var DATA = {
+ "nav": [
+  {
+   "label": "Services",
+   "href": "/services/split-system-install"
+  },
+  {
+   "label": "Areas",
+   "href": "/areas/kirwan"
+  },
+  {
+   "label": "Reviews",
+   "href": "/#reviews"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ]
+};
+class Component extends DCLogic {
+  renderVals() {
+    var shape = this.props.buttonShape ?? 'Pill';
+    var brand = this.props.brand ?? '#0E7C86';
+    var theme = {"bg": "#F7FBFC", "surface": "#E6F3F5", "card": "#FFFFFF", "ink": "#0F2A33", "muted": "#47626B", "line": "#DCE9EC", "onBrand": "#FFFFFF", "dark": "#0F2A33", "onDark": "#F7FBFC", "mutedDark": "#A9C6CC", "lineDark": "#24434C", "cardDark": "#1A3842", "okDark": "#7FE0B0", "font": "'Plus Jakarta Sans', system-ui, sans-serif", "display": "'Plus Jakarta Sans', system-ui, sans-serif", "dWeight": "700", "dTrack": "-0.03em", "cardR": "20px", "maxW": "1240px", "cardStyle": "outline", "density": 1.1, "headScale": 1.0, "align": "left", brand: brand,  radius: shape === 'Square' ? '6px' : shape === 'Pill' ? '999px' : '14px'};
+    return Object.assign({}, DATA, {
+      theme: theme,
+      brandOnDark: brand,
+      emergency: this.props.emergency ?? true
+    });
+  }
+}
+</script>
+</body>
+</html>

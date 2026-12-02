@@ -1,23 +1,33 @@
 import { FastifyReply, FastifyRequest } from 'fastify'
-import { eq, and } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { auth, AUTH_DEV_MOCK_USER_ID, AUTH_SESSION_SECONDS } from '../../config/auth'
 import { sessionHeaders } from '../../middleware/auth.middleware'
 import { betterAuthRequest, forwardAuthCookies } from '../../utils/auth-request'
 import { normalizeAustralianPhone, OTP_EXPIRY_SECONDS, OTP_SEND_PATH } from '../../services/auth-otp-limiter'
+import {
+  checkLoginLimit,
+  clearLoginFailures,
+  recordLoginFailure,
+  reserveForgotPassword,
+} from '../../services/auth-login-limiter'
+import { checkPassword, passwordRuleMessage } from '../../services/password-rules'
 import { db } from '../../config/db'
 import { tradies, tradieAuthMethods } from '../../db/schema/tradies'
+import * as authSchema from '../../db/schema/better-auth'
 import { env } from '../../config/env'
 
 const DEV_OTP_PHONE = '+61412345678'
 const DEV_OTP_CODE = '000000'
+const FORGOT_PASSWORD_REPLY = { message: 'If that email exists, a reset link has been sent' }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-// Read the token and user ID from Better Auth's response (set-auth-token header and body).
-async function callBetterAuth(request: FastifyRequest, path: string, body: unknown) {
+async function callBetterAuth(request: FastifyRequest, path: string, body: unknown, keepSession = false) {
   const headers = sessionHeaders(request)
-  headers.delete('authorization')
-  headers.delete('cookie')
+  if (!keepSession) {
+    headers.delete('authorization')
+    headers.delete('cookie')
+  }
   const res = await auth.handler(betterAuthRequest(request, `/api/auth${path}`, body, headers))
   const token = res.headers.get('set-auth-token')
   const data = await res.json().catch(() => null)
@@ -45,16 +55,60 @@ function sessionResponse(token: string | null, tradie: Awaited<ReturnType<typeof
   }
 }
 
+async function optionalSessionUserId(request: FastifyRequest) {
+  const authorization = request.headers.authorization
+  const bearer = authorization?.match(/^Bearer ([^\s,]+)$/i)?.[1]
+  if (!bearer && !request.headers.cookie) return null
+  if (mocksEnabled() && bearer?.startsWith('mock-token')) return AUTH_DEV_MOCK_USER_ID
+  try {
+    const { response } = await auth.api.getSession({
+      headers: sessionHeaders(request),
+      returnHeaders: true,
+      query: { disableRefresh: true, disableCookieCache: true },
+    })
+    return response?.user?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+async function phoneTakenByOtherAccount(phone: string, exceptAuthUserId?: string | null) {
+  const users = await db.select({
+    id: authSchema.user.id,
+    verified: authSchema.user.phoneNumberVerified,
+  }).from(authSchema.user).where(eq(authSchema.user.phoneNumber, phone)).limit(2)
+
+  if (users.some((row) => row.verified && row.id !== exceptAuthUserId)) return true
+
+  const phoneOwners = await db.select({ authUserId: tradies.authUserId })
+    .from(tradies)
+    .where(eq(tradies.phone, phone))
+    .limit(2)
+  return phoneOwners.some((row) => row.authUserId !== exceptAuthUserId)
+}
+
+function resetPageRedirect() {
+  const base = env.WEB_APP_URL ?? (env.NODE_ENV !== 'production' ? 'http://localhost:3001' : undefined)
+  if (!base) throw new Error('WEB_APP_URL is required for password reset')
+  return new URL('/reset-password', base).toString()
+}
+
 // ─── OTP (phone) ──────────────────────────────────────────────────────────────
 
 export const sendOtpHandler = async (request: FastifyRequest<{ Body: { phone: string } }>, reply: FastifyReply) => {
   const phone = normalizeAustralianPhone(request.body.phone)
   if (!phone) return reply.status(400).send({ code: 'INVALID_PHONE_NUMBER', error: 'Enter a valid Australian mobile number.' })
+
+  const sessionUserId = await optionalSessionUserId(request)
+  if (sessionUserId && await phoneTakenByOtherAccount(phone, sessionUserId)) {
+    return reply.status(409).send({ code: 'PHONE_EXISTS', error: 'That mobile number already has an account.' })
+  }
+
   if (mocksEnabled() && phone === DEV_OTP_PHONE) {
     return { message: 'OTP sent (mocked)', expires_in: OTP_EXPIRY_SECONDS }
   }
 
-  const { status, data, headers } = await callBetterAuth(request, OTP_SEND_PATH, { phoneNumber: phone })
+  const { status, data, headers } = await callBetterAuth(request, OTP_SEND_PATH, { phoneNumber: phone }, Boolean(sessionUserId))
   if (status >= 400) {
     const retryAfter = headers.get('retry-after')
     if (retryAfter) reply.header('Retry-After', retryAfter)
@@ -71,31 +125,62 @@ export const verifyOtpHandler = async (request: FastifyRequest<{ Body: { phone: 
   const phone = normalizeAustralianPhone(request.body.phone)
   if (!phone) return reply.status(400).send({ code: 'INVALID_PHONE_NUMBER', error: 'Enter a valid Australian mobile number.' })
 
+  const sessionUserId = await optionalSessionUserId(request)
+  const attachMode = Boolean(sessionUserId)
+
   if (mocksEnabled() && phone === DEV_OTP_PHONE) {
     if (otp !== DEV_OTP_CODE) {
       return reply.status(401).send({ error: 'Invalid OTP', code: 'OTP_INVALID' })
+    }
+    if (attachMode) {
+      await db.update(tradies).set({
+        phone,
+        onboardingStatus: 'PHONE_VERIFIED',
+      }).where(eq(tradies.authUserId, sessionUserId!))
+      const tradie = await tradieByAuthUserId(sessionUserId!)
+      const token = request.headers.authorization?.match(/^Bearer ([^\s,]+)$/i)?.[1] ?? 'mock-token-new'
+      return sessionResponse(token, tradie, false)
     }
     const tradie = await tradieByAuthUserId(AUTH_DEV_MOCK_USER_ID)
     return sessionResponse('mock-token-new', tradie, !tradie)
   }
 
-  const { status, token, data } = await callBetterAuth(request, '/phone-number/verify', {
-    phoneNumber: phone,
-    code: otp,
-  })
+  if (attachMode && await phoneTakenByOtherAccount(phone, sessionUserId)) {
+    return reply.status(409).send({ code: 'PHONE_EXISTS', error: 'That mobile number already has an account.' })
+  }
+
+  const { status, token, data } = await callBetterAuth(
+    request,
+    '/phone-number/verify',
+    {
+      phoneNumber: phone,
+      code: otp,
+      ...(attachMode ? { updatePhoneNumber: true } : {}),
+    },
+    attachMode,
+  )
 
   if (status >= 500) {
     return reply.status(503).send({ error: 'Could not verify the code. Try again.', code: 'OTP_UNAVAILABLE' })
+  }
+  if (status === 400 && String(data?.message ?? data?.code ?? '').toLowerCase().includes('exist')) {
+    return reply.status(409).send({ code: 'PHONE_EXISTS', error: 'That mobile number already has an account.' })
   }
   if (status >= 400 || !data?.user || !token) {
     return reply.status(status === 403 || status === 429 ? 429 : 401).send({ error: data?.message || 'Invalid OTP', code: 'OTP_INVALID' })
   }
 
+  if (attachMode) {
+    await db.update(tradies).set({ phone }).where(eq(tradies.authUserId, data.user.id))
+    await db.update(tradies).set({ onboardingStatus: 'PHONE_VERIFIED' })
+      .where(and(eq(tradies.authUserId, data.user.id), eq(tradies.onboardingStatus, 'PHONE_PENDING')))
+  }
+
   const tradie = await tradieByAuthUserId(data.user.id)
   if (tradie) {
     await db.update(tradieAuthMethods)
-      .set({ lastUsedAt: new Date() })
-      .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, 'phone')))
+      .set({ lastUsedAt: new Date(), phone })
+      .where(and(eq(tradieAuthMethods.tradieId, tradie.id), eq(tradieAuthMethods.provider, attachMode ? 'email' : 'phone')))
   }
 
   return sessionResponse(token, tradie, !tradie || ['PHONE_PENDING', 'PHONE_VERIFIED'].includes(tradie.onboardingStatus))
@@ -104,12 +189,43 @@ export const verifyOtpHandler = async (request: FastifyRequest<{ Body: { phone: 
 // ─── Email + password ─────────────────────────────────────────────────────
 
 export const emailRegisterHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { email, password, first_name, last_name } = request.body as any
+  const body = request.body as {
+    email: string
+    password: string
+    name?: string
+    first_name?: string
+    last_name?: string
+    phone?: string
+    trade_type?: string
+  }
+  const email = body.email.trim().toLowerCase()
+  const password = body.password
+  const phone = body.phone ? normalizeAustralianPhone(body.phone) : null
+  if (body.phone && !phone) {
+    return reply.status(400).send({ code: 'INVALID_PHONE_NUMBER', error: 'Enter a valid Australian mobile number.' })
+  }
+
+  const failedRules = checkPassword(password, email)
+  if (failedRules.length > 0) {
+    return reply.status(422).send({
+      code: 'WEAK_PASSWORD',
+      error: passwordRuleMessage(failedRules),
+      rules: failedRules,
+    })
+  }
+
+  if (phone && await phoneTakenByOtherAccount(phone)) {
+    return reply.status(409).send({ code: 'PHONE_EXISTS', error: 'That mobile number already has an account.' })
+  }
+
+  const name = (body.name?.trim()
+    || `${body.first_name ?? ''} ${body.last_name ?? ''}`.trim()
+    || email)
 
   const { status, token, data } = await callBetterAuth(request, '/sign-up/email', {
     email,
     password,
-    name: `${first_name ?? ''} ${last_name ?? ''}`.trim() || email,
+    name,
   })
 
   if (status >= 400 || !data?.user || !token) {
@@ -119,20 +235,40 @@ export const emailRegisterHandler = async (request: FastifyRequest<any>, reply: 
     return reply.status(status || 400).send({ error: data?.message || 'Registration failed' })
   }
 
-  // The auth user trigger already provisioned the tradie. Update the trade type.
-  const { trade_type } = request.body as any
-  if (trade_type) {
-    await db.update(tradies).set({ tradeType: trade_type }).where(eq(tradies.authUserId, data.user.id))
+  // Phone is verified later via OTP attach. Keep onboarding at PHONE_PENDING.
+  const updates: Partial<typeof tradies.$inferInsert> = {
+    onboardingStatus: 'PHONE_PENDING',
   }
+  if (body.trade_type) updates.tradeType = body.trade_type as never
+  const parts = name.includes('@') ? [] : name.split(/\s+/).filter(Boolean)
+  if (parts[0]) updates.firstName = parts[0]
+  if (parts.length > 1) updates.lastName = parts.slice(1).join(' ')
+  if (body.first_name) updates.firstName = body.first_name
+  if (body.last_name) updates.lastName = body.last_name
+
+  await db.update(tradies).set(updates).where(eq(tradies.authUserId, data.user.id))
 
   const tradie = await tradieByAuthUserId(data.user.id)
   return reply.status(201).send(sessionResponse(token, tradie, true))
 }
 
 export const emailLoginHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { email, password } = request.body as any
+  const email = String((request.body as any).email ?? '').trim().toLowerCase()
+  const password = String((request.body as any).password ?? '')
+
+  let retryAfter: number
+  try {
+    retryAfter = await checkLoginLimit(email, request.ip)
+  } catch {
+    return reply.status(503).send({ code: 'AUTH_UNAVAILABLE', error: 'Sign-in is temporarily unavailable. Try again shortly.' })
+  }
+  if (retryAfter > 0) {
+    reply.header('Retry-After', String(retryAfter))
+    return reply.status(429).send({ code: 'RATE_LIMITED', error: 'Too many tries. Wait a few minutes and try again.' })
+  }
 
   if (mocksEnabled() && email === 'test@tradiemate.com' && password === 'Password123!') {
+    try { await clearLoginFailures(email) } catch { /* ignore mock cleanup */ }
     const tradie = await tradieByAuthUserId(AUTH_DEV_MOCK_USER_ID)
     return sessionResponse('mock-token-dave', tradie, false)
   }
@@ -140,7 +276,23 @@ export const emailLoginHandler = async (request: FastifyRequest<any>, reply: Fas
   const { status, token, data } = await callBetterAuth(request, '/sign-in/email', { email, password })
 
   if (status >= 400 || !data?.user || !token) {
+    let wait = 0
+    try {
+      wait = await recordLoginFailure(email, request.ip)
+    } catch {
+      return reply.status(503).send({ code: 'AUTH_UNAVAILABLE', error: 'Sign-in is temporarily unavailable. Try again shortly.' })
+    }
+    if (wait > 0) {
+      reply.header('Retry-After', String(wait))
+      return reply.status(429).send({ code: 'RATE_LIMITED', error: 'Too many tries. Wait a few minutes and try again.' })
+    }
     return reply.status(401).send({ error: 'Invalid email or password', code: 'INVALID_CREDENTIALS' })
+  }
+
+  try {
+    await clearLoginFailures(email)
+  } catch {
+    return reply.status(503).send({ code: 'AUTH_UNAVAILABLE', error: 'Sign-in is temporarily unavailable. Try again shortly.' })
   }
 
   const tradie = await tradieByAuthUserId(data.user.id)
@@ -156,13 +308,58 @@ export const emailLoginHandler = async (request: FastifyRequest<any>, reply: Fas
 }
 
 export const forgotPasswordHandler = async (request: FastifyRequest<any>, reply: FastifyReply) => {
-  const { email } = request.body as any
-  // Always return 200 to avoid revealing whether the email exists.
-  await callBetterAuth(request, '/request-password-reset', {
-    email,
-    redirectTo: 'tradiemate://auth/reset-password',
+  const email = String((request.body as any).email ?? '').trim().toLowerCase()
+
+  let retryAfter: number
+  try {
+    retryAfter = await reserveForgotPassword(email, request.ip)
+  } catch {
+    return reply.status(503).send({ code: 'AUTH_UNAVAILABLE', error: 'Password reset is temporarily unavailable. Try again shortly.' })
+  }
+  if (retryAfter > 0) {
+    reply.header('Retry-After', String(retryAfter))
+    return reply.status(429).send({ code: 'RATE_LIMITED', error: 'Too many reset requests. Try again later.' })
+  }
+
+  try {
+    await callBetterAuth(request, '/request-password-reset', {
+      email,
+      redirectTo: resetPageRedirect(),
+    })
+  } catch {
+    // Keep the reply constant even when the mailer fails after Better Auth accepts the request.
+  }
+  return FORGOT_PASSWORD_REPLY
+}
+
+export const resetPasswordHandler = async (request: FastifyRequest<{ Body: { token: string; password: string } }>, reply: FastifyReply) => {
+  const { token, password } = request.body
+
+  // Email is unknown until Better Auth accepts the token; still enforce shape rules.
+  const failedRules = checkPassword(password)
+  if (failedRules.length > 0) {
+    return reply.status(422).send({
+      code: 'WEAK_PASSWORD',
+      error: passwordRuleMessage(failedRules),
+      rules: failedRules,
+    })
+  }
+
+  const { status, data } = await callBetterAuth(request, '/reset-password', {
+    token,
+    newPassword: password,
   })
-  return { message: 'If that email exists, a reset link has been sent' }
+
+  if (status >= 400 || data?.status !== true) {
+    if (status === 429) {
+      const retryAfter = 60
+      reply.header('Retry-After', String(retryAfter))
+      return reply.status(429).send({ code: 'RATE_LIMITED', error: 'Too many reset attempts. Try again later.' })
+    }
+    return reply.status(400).send({ code: 'RESET_TOKEN_INVALID', error: 'This link has run out. Send a new one.' })
+  }
+
+  return { message: 'Password updated. Sign in with your new password.' }
 }
 
 // ─── Google / Apple ─────────────────────────────────────────────────────────
