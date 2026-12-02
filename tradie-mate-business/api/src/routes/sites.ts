@@ -1,10 +1,12 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import type { DB } from '@tradiemate/business-db'
-import { sites, siteVersions, templates } from '@tradiemate/business-db/schema'
+import { customDomains, sites, siteVersions, templates } from '@tradiemate/business-db/schema'
+import { rollbackSiteBodySchema } from '@tradiemate/contracts'
 import { parseSiteDocument, type SiteDocument, type TemplatePreset } from '@tradiemate/site-schema'
-import { notFound, validation } from '../errors'
+import { conflict, notFound, validation } from '../errors'
+import { writePanelAudit } from '../lib/audit'
 
 export type QueueBuildSite = (input: {
   orgId: string
@@ -38,7 +40,7 @@ async function loadTemplate(db: DB, templateId: string) {
   return t ?? null
 }
 
-async function loadOrgSite(db: DB, orgId: string, siteId: string) {
+export async function loadOrgSite(db: DB, orgId: string, siteId: string) {
   const [site] = await db
     .select()
     .from(sites)
@@ -47,8 +49,16 @@ async function loadOrgSite(db: DB, orgId: string, siteId: string) {
   return site ?? null
 }
 
+function parseIfMatchRevision(header: string | string[] | undefined): number | undefined {
+  if (!header) return undefined
+  const raw = Array.isArray(header) ? header[0] : header
+  const value = raw?.trim()
+  if (!value) return undefined
+  const asInt = Number.parseInt(value.replace(/^W\//, '').replaceAll('"', ''), 10)
+  return Number.isFinite(asInt) ? asInt : undefined
+}
+
 export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { db, queueBuildSite }) => {
-  // GET /v1/sites — list the org's sites
   app.get('/v1/sites', async (request) => {
     const session = await app.requireSession(request)
     const rows = await db
@@ -58,6 +68,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
         templateId: sites.templateId,
         status: sites.status,
         publishedVersionId: sites.publishedVersionId,
+        draftRevision: sites.draftRevision,
         updatedAt: sites.updatedAt,
       })
       .from(sites)
@@ -65,7 +76,43 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     return { sites: rows }
   })
 
-  // POST /v1/sites — create an org site with a starter document from the template
+  app.get('/v1/sites/:id', async (request) => {
+    const session = await app.requireSession(request)
+    const { id } = request.params as { id: string }
+    const site = await loadOrgSite(db, session.orgId, id)
+    if (!site) throw notFound('Site not found')
+
+    const [primary] = await db
+      .select({
+        hostname: customDomains.hostname,
+        status: customDomains.status,
+      })
+      .from(customDomains)
+      .where(
+        and(
+          eq(customDomains.orgId, session.orgId),
+          eq(customDomains.siteId, id),
+          eq(customDomains.isPrimary, true),
+        ),
+      )
+      .limit(1)
+
+    return {
+      id: site.id,
+      slug: site.slug,
+      templateId: site.templateId,
+      status: site.status,
+      publishedVersionId: site.publishedVersionId,
+      draftRevision: site.draftRevision,
+      updatedAt: site.updatedAt.toISOString(),
+      draft: site.draft,
+      domainSummary: {
+        primaryHostname: primary?.hostname ?? null,
+        status: primary?.status ?? null,
+      },
+    }
+  })
+
   app.post('/v1/sites', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -79,11 +126,25 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const [created] = await db
       .insert(sites)
       .values({ orgId: session.orgId, slug: body.data.slug, templateId: tpl.id, draft: doc })
-      .returning({ id: sites.id, slug: sites.slug, templateId: sites.templateId, status: sites.status })
+      .returning({
+        id: sites.id,
+        slug: sites.slug,
+        templateId: sites.templateId,
+        status: sites.status,
+        draftRevision: sites.draftRevision,
+      })
+    await writePanelAudit(db, {
+      orgId: session.orgId,
+      accountId: session.accountId,
+      profileId: session.profileId,
+      action: 'site.created',
+      entity: 'site',
+      entityId: created.id,
+      requestId: request.id,
+    })
     return created
   })
 
-  // PUT /v1/sites/:id/draft — save the draft after parsing it as v2
   app.put('/v1/sites/:id/draft', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -91,21 +152,45 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const site = await loadOrgSite(db, session.orgId, id)
     if (!site) throw notFound('Site not found')
 
+    const expected = parseIfMatchRevision(request.headers['if-match'])
+    if (expected !== undefined && expected !== site.draftRevision) {
+      throw conflict('Draft was changed in another tab', { draftRevision: site.draftRevision })
+    }
+
     let doc: SiteDocument
     try {
       doc = parseSiteDocument(request.body)
     } catch (err) {
       throw validation('Invalid site document', err instanceof Error ? err.message : err)
     }
-    await db
+
+    const nextRevision = site.draftRevision + 1
+    const updated = await db
       .update(sites)
-      .set({ draft: doc, templateId: doc.templateId })
-      .where(and(eq(sites.orgId, session.orgId), eq(sites.id, id)))
-    return { ok: true }
+      .set({ draft: doc, templateId: doc.templateId, draftRevision: nextRevision })
+      .where(
+        and(eq(sites.orgId, session.orgId), eq(sites.id, id), eq(sites.draftRevision, site.draftRevision)),
+      )
+      .returning({ draftRevision: sites.draftRevision })
+
+    if (!updated[0]) {
+      const fresh = await loadOrgSite(db, session.orgId, id)
+      throw conflict('Draft was changed in another tab', { draftRevision: fresh?.draftRevision ?? nextRevision })
+    }
+
+    await writePanelAudit(db, {
+      orgId: session.orgId,
+      accountId: session.accountId,
+      profileId: session.profileId,
+      action: 'site.draft_saved',
+      entity: 'site',
+      entityId: id,
+      changes: { draftRevision: updated[0].draftRevision },
+      requestId: request.id,
+    })
+    return { ok: true as const, draftRevision: updated[0].draftRevision }
   })
 
-  // PUT /v1/sites/:id/template — switch templates, replacing the layout and preserving content and themeOverrides.
-  // Allow switching to unpurchased paid templates for preview.
   app.put('/v1/sites/:id/template', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
@@ -121,17 +206,18 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const next: SiteDocument = parseSiteDocument({
       ...site.draft,
       templateId: tpl.id,
-      layout: tpl.preset.sections, // replace the layout
-      // keep content and themeOverrides from the previous draft
+      layout: tpl.preset.sections,
     })
-    await db
+    const nextRevision = site.draftRevision + 1
+    const [row] = await db
       .update(sites)
-      .set({ draft: next, templateId: tpl.id })
+      .set({ draft: next, templateId: tpl.id, draftRevision: nextRevision })
       .where(and(eq(sites.orgId, session.orgId), eq(sites.id, id)))
-    return { ok: true, templateId: tpl.id }
+      .returning({ draftRevision: sites.draftRevision })
+
+    return { ok: true as const, templateId: tpl.id, draftRevision: row.draftRevision }
   })
 
-  // POST /v1/sites/:id/publish — check plan flags (website and template:<id> for paid templates), create a version, and queue the build
   app.post('/v1/sites/:id/publish', async (request, reply) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     const { id } = request.params as { id: string }
@@ -140,7 +226,6 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const tpl = await loadTemplate(db, site.templateId)
     if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
 
-    // require fresh flags and block on PLAN_REQUIRED / TEMPLATE_REQUIRED / CORE_UNREACHABLE
     await app.requirePublishPlan(session.orgId, tpl.id, tpl.tier)
 
     const [{ next }] = await db
@@ -152,7 +237,13 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
 
     const [version] = await db
       .insert(siteVersions)
-      .values({ orgId: session.orgId, siteId: id, number: next, document: site.draft })
+      .values({
+        orgId: session.orgId,
+        siteId: id,
+        number: next,
+        document: site.draft,
+        publishedByProfileId: session.profileId,
+      })
       .returning({ id: siteVersions.id, number: siteVersions.number })
 
     if (queueBuildSite) {
@@ -163,7 +254,132 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
         versionNumber: version.number,
       })
     }
+
+    await writePanelAudit(db, {
+      orgId: session.orgId,
+      accountId: session.accountId,
+      profileId: session.profileId,
+      action: 'site.published',
+      entity: 'site',
+      entityId: id,
+      changes: { versionId: version.id, number: version.number },
+      requestId: request.id,
+    })
+
     reply.code(202)
-    return { versionId: version.id, number: version.number, status: 'queued' }
+    return { versionId: version.id, number: version.number, status: 'queued' as const }
+  })
+
+  /**
+   * POST /v1/sites/:id/rollback: copy an earlier version's document into a new version and queue a build.
+   * History stays append-only; the draft is left untouched so the user keeps their work in progress.
+   */
+  app.post('/v1/sites/:id/rollback', async (request, reply) => {
+    const session = await app.requireRole(request, [...WRITE_ROLES])
+    const { id } = request.params as { id: string }
+    const body = rollbackSiteBodySchema.safeParse(request.body)
+    if (!body.success) throw validation('Invalid rollback body', body.error.issues)
+
+    const site = await loadOrgSite(db, session.orgId, id)
+    if (!site) throw notFound('Site not found')
+
+    const [source] = await db
+      .select({ id: siteVersions.id, number: siteVersions.number, document: siteVersions.document, buildStatus: siteVersions.buildStatus })
+      .from(siteVersions)
+      .where(and(eq(siteVersions.orgId, session.orgId), eq(siteVersions.siteId, id), eq(siteVersions.id, body.data.versionId)))
+      .limit(1)
+    if (!source) throw notFound('Version not found')
+
+    // The old version may use a different (possibly paid) template than the site does now.
+    const tpl = await loadTemplate(db, source.document.templateId ?? site.templateId)
+    if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
+    // Same gate as publish: rolling back is a publish of older content.
+    await app.requirePublishPlan(session.orgId, tpl.id, tpl.tier)
+
+    const [{ next }] = await db
+      .select({ next: sql<number>`coalesce(max(${siteVersions.number}), 0) + 1` })
+      .from(siteVersions)
+      .where(and(eq(siteVersions.orgId, session.orgId), eq(siteVersions.siteId, id)))
+
+    const [version] = await db
+      .insert(siteVersions)
+      .values({
+        orgId: session.orgId,
+        siteId: id,
+        number: next,
+        document: source.document,
+        publishedByProfileId: session.profileId,
+      })
+      .returning({ id: siteVersions.id, number: siteVersions.number })
+
+    if (queueBuildSite) {
+      await queueBuildSite({
+        orgId: session.orgId,
+        siteId: id,
+        versionId: version.id,
+        versionNumber: version.number,
+      })
+    }
+
+    await writePanelAudit(db, {
+      orgId: session.orgId,
+      accountId: session.accountId,
+      profileId: session.profileId,
+      action: 'site.rolled_back',
+      entity: 'site',
+      entityId: id,
+      changes: { fromVersionId: source.id, fromNumber: source.number, versionId: version.id, number: version.number },
+      requestId: request.id,
+    })
+
+    reply.code(202)
+    return { versionId: version.id, number: version.number, status: 'queued' as const }
+  })
+
+  app.get('/v1/sites/:id/versions', async (request) => {
+    const session = await app.requireSession(request)
+    const { id } = request.params as { id: string }
+    const site = await loadOrgSite(db, session.orgId, id)
+    if (!site) throw notFound('Site not found')
+
+    const query = z
+      .object({
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+        cursor: z.string().uuid().optional(),
+      })
+      .safeParse(request.query)
+    if (!query.success) throw validation('Invalid query', query.error.issues)
+
+    const rows = await db
+      .select({
+        id: siteVersions.id,
+        number: siteVersions.number,
+        status: siteVersions.buildStatus,
+        createdAt: siteVersions.queuedAt,
+        builtAt: siteVersions.builtAt,
+        buildError: siteVersions.buildError,
+      })
+      .from(siteVersions)
+      .where(and(eq(siteVersions.orgId, session.orgId), eq(siteVersions.siteId, id)))
+      .orderBy(desc(siteVersions.number))
+      .limit(query.data.limit + 1)
+
+    let items = rows.map((r) => ({
+      id: r.id,
+      number: r.number,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+      builtAt: r.builtAt?.toISOString() ?? null,
+      buildError: r.buildError,
+    }))
+
+    if (query.data.cursor) {
+      const idx = items.findIndex((i) => i.id === query.data.cursor)
+      items = idx >= 0 ? items.slice(idx + 1) : items
+    }
+
+    const page = items.slice(0, query.data.limit)
+    const nextCursor = items.length > query.data.limit ? page[page.length - 1]?.id ?? null : null
+    return { items: page, nextCursor }
   })
 }

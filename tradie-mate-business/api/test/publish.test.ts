@@ -5,7 +5,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import type { SessionVerifier, BusinessSession } from '@tradiemate/auth'
-import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
+import { unsupportedCoreFacade, type CoreApiClient, type OrgEntitlements } from '@tradiemate/contracts'
 import * as schema from '@tradiemate/business-db/schema'
 import { buildApp } from '../src/app'
 
@@ -36,6 +36,8 @@ function coreWith(flags: OrgEntitlements['flags']): CoreApiClient {
     async getOrgEntitlements() { return { orgId: ORG, version: 1, flags } },
     async createJobFromEnquiry() { throw new Error('unused') },
     async startPayment() { throw new Error('unused') },
+    async sendSms() { return { messageId: 'sms_unused' } },
+    ...unsupportedCoreFacade(),
   }
 }
 
@@ -43,6 +45,8 @@ const coreDown: CoreApiClient = {
   async getOrgEntitlements() { throw new Error('core down') },
   async createJobFromEnquiry() { throw new Error('unused') },
   async startPayment() { throw new Error('unused') },
+  async sendSms() { throw new Error('unused') },
+  ...unsupportedCoreFacade(),
 }
 
 beforeAll(async () => {

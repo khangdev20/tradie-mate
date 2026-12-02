@@ -4,6 +4,7 @@ import { orgColumns } from './columns'
 import { sites } from './sites'
 
 export const enquiryStatus = pgEnum('enquiry_status', ['new', 'replied', 'quoted', 'booked', 'closed', 'spam'])
+export const enquiryKind = pgEnum('enquiry_kind', ['booking', 'quote'])
 
 export const enquiries = pgTable('enquiries', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -13,6 +14,7 @@ export const enquiries = pgTable('enquiries', {
   phone: text('phone').notNull(),
   message: text('message').notNull(),
   status: enquiryStatus('status').default('new').notNull(),
+  kind: enquiryKind('kind').default('quote').notNull(),
   email: text('email'),
   preferredTime: timestamp('preferred_time', { withTimezone: true }),
   source: text('source'),
@@ -30,6 +32,10 @@ export const enquiries = pgTable('enquiries', {
   }).onDelete('cascade'),
   unique('enquiries_org_id_id_key').on(table.orgId, table.id),
   check('enquiries_source_check', sql`${table.source} in ('search', 'direct', 'social', 'tradiemate', 'referral', 'other')`),
+  check(
+    'enquiries_closed_reason_check',
+    sql`${table.closedReason} is null or ${table.closedReason} in ('no_reply', 'spam', 'lost', 'not_interested', 'duplicate', 'other')`,
+  ),
   index('enquiries_org_id_status_created_at_idx').on(table.orgId, table.status, table.createdAt.desc()),
   index('enquiries_org_site_idx').on(table.orgId, table.siteId),
 ])

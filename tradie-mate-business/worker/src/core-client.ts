@@ -1,4 +1,4 @@
-import type { CoreApiClient, OrgEntitlements } from '@tradiemate/contracts'
+import { unsupportedCoreFacade, type CoreApiClient, type OrgEntitlements } from '@tradiemate/contracts'
 
 /** CoreApiClient for the reconciliation worker. Reads entitlements from core's internal API. */
 export function createCoreClient(coreApiUrl: string, serviceToken: string): CoreApiClient {
@@ -21,5 +21,9 @@ export function createCoreClient(coreApiUrl: string, serviceToken: string): Core
     async startPayment() {
       throw new Error('not needed at init')
     },
+    async sendSms() {
+      throw new Error('not needed at init')
+    },
+    ...unsupportedCoreFacade(),
   }
 }
