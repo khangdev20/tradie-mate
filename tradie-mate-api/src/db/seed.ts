@@ -1,49 +1,102 @@
+import { hashPassword } from 'better-auth/crypto'
+import { and, eq, inArray, sql } from 'drizzle-orm'
+import { randomUUID } from 'crypto'
 import { db } from '../config/db'
 import { subscriptionPlans, planEntitlements } from './schema/subscriptions'
 import { tradies, tradieAuthMethods } from './schema/tradies'
 import { customers } from './schema/customers'
 import { jobs } from './schema/jobs'
 import { invoices, invoiceItems, invoiceSequence } from './schema/invoices'
-import { eq, desc, inArray } from 'drizzle-orm'
-import { randomUUID } from 'crypto'
+import { user as authUsers, account as authAccounts } from './schema/better-auth'
 
-async function getOrCreateTestUser() {
-  const email = 'test@tradiemate.com'
-  const phone = '+61412345678'
+/** Local web/panel sign-in (Better Auth email + password). */
+export const SEED_TEST_EMAIL = 'test@tradiemate.com'
+export const SEED_TEST_PASSWORD = 'Password123!'
+export const SEED_TEST_PHONE = '+61412345678'
 
-  console.log('🔍 Checking if default test tradie exists in database...')
-
-  // 1. Check if the tradie already exists in database
-  let [existingTradie] = await db
-    .select()
-    .from(tradies)
-    .where(eq(tradies.email, email))
-    .limit(1)
-
-  if (existingTradie) {
-    console.log(`✓ Default test tradie found in database: ${existingTradie.firstName} ${existingTradie.lastName}`)
-    return existingTradie
+async function ensureBetterAuthCredential(authUserId: string) {
+  const passwordHash = await hashPassword(SEED_TEST_PASSWORD)
+  let [authUser] = await db.select().from(authUsers).where(eq(authUsers.id, authUserId)).limit(1)
+  if (!authUser) {
+    ;[authUser] = await db.select().from(authUsers).where(eq(authUsers.email, SEED_TEST_EMAIL)).limit(1)
   }
 
-  // 2. Generate a local auth user id (no external auth provider needed for seed).
-  //    Better Auth will own real user ids in production; the seed just needs a
-  //    stable uuid for the demo tradie.
-  const authUserId = randomUUID()
-  console.log(`🌱 Using generated auth user id for seed: ${authUserId}`)
+  if (!authUser) {
+    console.log(`🌱 Creating Better Auth user ${SEED_TEST_EMAIL}...`)
+    // Trigger provision_tradie_for_auth_user creates/links the Core tradie row.
+    ;[authUser] = await db.insert(authUsers).values({
+      id: authUserId,
+      name: 'Dave Plumber',
+      email: SEED_TEST_EMAIL,
+      emailVerified: true,
+      phoneNumber: SEED_TEST_PHONE,
+      phoneNumberVerified: true,
+    }).returning()
+  } else {
+    await db.update(authUsers).set({
+      name: 'Dave Plumber',
+      email: SEED_TEST_EMAIL,
+      emailVerified: true,
+      phoneNumber: SEED_TEST_PHONE,
+      phoneNumberVerified: true,
+      updatedAt: new Date(),
+    }).where(eq(authUsers.id, authUser.id))
+  }
 
-  // 4. Create the tradie record in database
-  console.log('🌱 Inserting default test tradie record in database...')
-  const [newTradie] = await db.insert(tradies).values({
-    authUserId: authUserId,
+  const [credential] = await db.select().from(authAccounts).where(and(
+    eq(authAccounts.userId, authUser.id),
+    eq(authAccounts.providerId, 'credential'),
+  )).limit(1)
+
+  if (credential) {
+    await db.update(authAccounts).set({
+      password: passwordHash,
+      accountId: authUser.id,
+      updatedAt: new Date(),
+    }).where(eq(authAccounts.id, credential.id))
+  } else {
+    await db.insert(authAccounts).values({
+      id: randomUUID(),
+      userId: authUser.id,
+      accountId: authUser.id,
+      providerId: 'credential',
+      password: passwordHash,
+    })
+  }
+
+  console.log(`✓ Better Auth credential ready for ${SEED_TEST_EMAIL}`)
+  return authUser
+}
+
+async function getOrCreateTestUser() {
+  console.log('🔍 Ensuring Dave Plumber test account (real Better Auth user)...')
+
+  let [existingTradie] = await db.select().from(tradies).where(eq(tradies.email, SEED_TEST_EMAIL)).limit(1)
+  const authUserId = existingTradie?.authUserId ?? randomUUID()
+  const authUser = await ensureBetterAuthCredential(authUserId)
+
+  let [tradie] = await db.select().from(tradies).where(eq(tradies.authUserId, authUser.id)).limit(1)
+  if (!tradie && existingTradie) {
+    tradie = existingTradie
+  }
+  if (!tradie) {
+    ;[tradie] = await db.select().from(tradies).where(eq(tradies.email, SEED_TEST_EMAIL)).limit(1)
+  }
+  if (!tradie) {
+    throw new Error('Failed to provision tradie for seeded Better Auth user')
+  }
+
+  const [updated] = await db.update(tradies).set({
     firstName: 'Dave',
     lastName: 'Plumber',
-    phone: phone,
-    email: email,
+    phone: SEED_TEST_PHONE,
+    email: SEED_TEST_EMAIL,
     tradeType: 'PLUMBER',
     abn: '51824753556',
     abnEntityName: 'DAVE PLUMBING PTY LTD',
     abnGstRegistered: true,
     abnVerifiedAt: new Date(),
+    emailVerifiedAt: new Date(),
     hourlyRateCents: 8500,
     calloutFeeCents: 5750,
     licenceVerified: true,
@@ -51,29 +104,35 @@ async function getOrCreateTestUser() {
     isOnboarded: true,
     isActive: true,
     hasPassword: true,
-  }).returning()
+    // Keep status past Activate Profile so resume_step is not "business".
+    onboardingStatus: 'PROFILE_SUBMITTED',
+  }).where(eq(tradies.id, tradie.id)).returning()
 
-  // 5. Create auth methods
-  console.log('🌱 Inserting auth methods for test tradie...')
   await db.insert(tradieAuthMethods).values([
     {
-      tradieId: newTradie.id,
+      tradieId: updated.id,
       provider: 'email',
-      providerId: authUserId,
-      email: email,
+      providerId: authUser.id,
+      email: SEED_TEST_EMAIL,
       isPrimary: true,
     },
     {
-      tradieId: newTradie.id,
+      tradieId: updated.id,
       provider: 'phone',
-      providerId: authUserId,
-      phone: phone,
+      providerId: authUser.id,
+      phone: SEED_TEST_PHONE,
       isPrimary: false,
-    }
-  ])
+    },
+  ]).onConflictDoNothing()
 
-  console.log(`✓ Created test tradie record for ${newTradie.firstName} ${newTradie.lastName}`)
-  return newTradie
+  // Personal org + owner profile for panel session resolution (C1).
+  await db.execute(sql`select * from public.ensure_personal_org_and_owner_profile(${updated.id}::uuid)`)
+
+  console.log(`✓ Test tradie ready: ${updated.firstName} ${updated.lastName}`)
+  console.log(`   Email    ${SEED_TEST_EMAIL}`)
+  console.log(`   Password ${SEED_TEST_PASSWORD}`)
+  console.log(`   Phone    ${SEED_TEST_PHONE}`)
+  return updated
 }
 
 
@@ -219,18 +278,12 @@ async function seed() {
       console.log(`⚠️ Tradie with phone ${targetPhone} not found.`)
     }
   } else {
-    // Get the most recently registered tradie profile
-    const [tradie] = await db
-      .select()
-      .from(tradies)
-      .orderBy(desc(tradies.createdAt))
-      .limit(1)
-    targetTradie = tradie
+    // Default: always ensure the Dave Plumber Better Auth account, then seed demo rows for it.
+    targetTradie = await getOrCreateTestUser()
   }
 
   if (!targetTradie) {
-    // Automatically create and seed the default Dave Plumber account
-    targetTradie = await getOrCreateTestUser()
+    throw new Error('No tradie available to seed demo data against')
   }
 
   if (targetTradie) {

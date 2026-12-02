@@ -1,17 +1,58 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { timingSafeEqual } from 'node:crypto'
+import type { ZodType } from 'zod'
+import {
+  assignJobBodySchema,
+  createJobFromEnquiryBodySchema,
+  createJobFromEnquiryResponseSchema,
+  cursorPageSchema,
+  cursorQuerySchema,
+  customerDetailSchema,
+  customerSummarySchema,
+  invoiceListItemSchema,
+  listInvoicesQuerySchema,
+  listQuotesQuerySchema,
+  listReviewsQuerySchema,
+  nudgeQuotesResponseSchema,
+  okResponseSchema,
+  overviewSchema,
+  panelContextResponseSchema,
+  paymentsSummarySchema,
+  quoteListItemSchema,
+  quotesSummarySchema,
+  remindInvoiceResponseSchema,
+  replyToReviewBodySchema,
+  reportsQuerySchema,
+  reportsSummarySchema,
+  reviewListItemSchema,
+  reviewsSummarySchema,
+  scheduleQuerySchema,
+  scheduleResponseSchema,
+  sendSmsBodySchema,
+  sendSmsResponseSchema,
+  startPaymentBodySchema,
+  startPaymentResponseSchema,
+  updateCustomerNotesBodySchema,
+} from '@tradiemate/contracts'
 import { env } from '../../config/env'
 import { OutboxService } from '../../services/outbox.service'
 import { auth } from '../../config/auth'
 import { findAuthAccount, sendProfileError } from '../../middleware/auth.middleware'
 import { resolveSessionProfile, SessionProfileError } from '../../services/session-profile.service'
+import { InternalOrgService, type ResolvedOrg } from '../../services/internal-org.service'
+import { InternalFacadeService } from '../../services/internal-facade.service'
+import { InternalAuditService, InternalIdempotency } from '../../services/internal-audit.service'
+import { JobFromEnquiryService } from '../../services/job-from-enquiry.service'
+import { sendTransactionalSms } from '../../services/sms.service'
+import { InternalPaymentService } from '../../services/internal-payment.service'
+import { AppError } from '../../utils/errors'
 
 /**
- * Internal API for the business service (ADR-0007).
- * Uses two layers of protection independently of user auth middleware:
- *   1. Constant-time bearer token comparison (INTERNAL_SERVICE_TOKEN).
- *   2. Optional IP/CIDR allowlist via INTERNAL_IP_ALLOWLIST.
- * Returns only flags and omits PII.
+ * Internal API for the business service (ADR-0007, ADR-0036 Internal API v2).
+ * Protections:
+ *   1. Constant-time bearer token comparison (INTERNAL_SERVICE_TOKEN / _NEXT).
+ *   2. Optional IP allowlist via INTERNAL_IP_ALLOWLIST.
+ *   3. Org-scoped routes; writes require Idempotency-Key and write audit_log.
  */
 
 function tokensMatch(a: string, b: string): boolean {
@@ -23,10 +64,88 @@ function tokensMatch(a: string, b: string): boolean {
 
 function ipAllowed(ip: string | undefined): boolean {
   const list = (env.INTERNAL_IP_ALLOWLIST ?? '').trim()
-  if (!list) return true // allowlist disabled
+  if (!list) return true
   if (!ip) return false
-  // Match IP strings directly. Advanced CIDR matching is left to the network layer or reverse proxy.
   return list.split(',').map((s) => s.trim()).includes(ip)
+}
+
+function requestIdOf(request: FastifyRequest): string {
+  const header = request.headers['x-request-id']
+  if (typeof header === 'string' && header.trim()) return header.trim().slice(0, 128)
+  return request.id
+}
+
+function actorProfileId(request: FastifyRequest): string | null {
+  const header = request.headers['x-actor-profile-id']
+  return typeof header === 'string' && /^[0-9a-f-]{36}$/i.test(header) ? header : null
+}
+
+function requireIdempotencyKey(request: FastifyRequest): string {
+  const raw = request.headers['idempotency-key']
+  const key = typeof raw === 'string' ? raw.trim() : ''
+  if (!key || key.length > 128) {
+    throw new AppError('Idempotency-Key header is required.', 422, 'VALIDATION')
+  }
+  return key
+}
+
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function requireUuid(value: string, what: string): string {
+  if (!UUID_RE.test(value)) throw new AppError(`Invalid ${what}.`, 422, 'VALIDATION')
+  return value
+}
+
+function parseOrThrow<T>(schema: ZodType<T, any, any>, input: unknown, what: string): T {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) throw new AppError(`Invalid ${what}.`, 422, 'VALIDATION', parsed.error.issues)
+  return parsed.data
+}
+
+/**
+ * Idempotency-Key + audit_log wrapper for Facade writes (ADR-0036).
+ * Replays return the stored response without re-running side effects (SMS, writes).
+ */
+async function idempotentWrite<T>(
+  request: FastifyRequest,
+  org: ResolvedOrg,
+  opts: {
+    name: string
+    entityId?: string
+    hashPayload: unknown
+    schema: ZodType<T, any, any>
+    run: () => Promise<T>
+    audit: { action: string; entity: string; entityId?: string; changes?: (data: T) => Record<string, unknown> }
+  },
+): Promise<T> {
+  const key = requireIdempotencyKey(request)
+  const scope = `internal.${opts.name}:${org.orgId}${opts.entityId ? `:${opts.entityId}` : ''}`
+  const existing = await InternalIdempotency.begin({
+    orgId: org.orgId,
+    scope,
+    key,
+    requestHash: InternalIdempotency.hashRequest(opts.hashPayload),
+  })
+  if (existing.hit) return opts.schema.parse(existing.response)
+
+  try {
+    const data = opts.schema.parse(await opts.run())
+    await InternalIdempotency.complete(scope, key, data)
+    await InternalAuditService.write({
+      orgId: org.orgId,
+      action: opts.audit.action,
+      entity: opts.audit.entity,
+      entityId: opts.audit.entityId ?? opts.entityId,
+      requestId: requestIdOf(request),
+      profileId: actorProfileId(request),
+      changes: opts.audit.changes?.(data),
+    })
+    return data
+  } catch (err) {
+    await InternalIdempotency.fail(scope, key)
+    throw err
+  }
 }
 
 export async function internalRoutes(fastify: FastifyInstance) {
@@ -45,14 +164,14 @@ export async function internalRoutes(fastify: FastifyInstance) {
     const currentMatch = !!token && tokensMatch(token, configured)
     const nextMatch = !!token && !!next && tokensMatch(token, next)
     if (!currentMatch && !nextMatch) {
-      request.log.warn({ requestId: request.id, reason: 'INVALID_SERVICE_TOKEN' }, 'Internal request refused')
+      request.log.warn({ requestId: requestIdOf(request), reason: 'INVALID_SERVICE_TOKEN' }, 'Internal request refused')
       return reply.status(401).send({
         success: false,
         error: { code: 'UNAUTHORIZED', message: 'Invalid service token.', reason: 'INVALID_SERVICE_TOKEN' },
       })
     }
     if (!ipAllowed(request.ip)) {
-      request.log.warn({ requestId: request.id, reason: 'IP_NOT_ALLOWED' }, 'Internal request refused')
+      request.log.warn({ requestId: requestIdOf(request), reason: 'IP_NOT_ALLOWED' }, 'Internal request refused')
       return reply.status(403).send({
         success: false,
         error: { code: 'IP_NOT_ALLOWED', message: 'Caller IP not allowed.' },
@@ -60,9 +179,16 @@ export async function internalRoutes(fastify: FastifyInstance) {
     }
   })
 
+  fastify.addHook('onRequest', async (request) => {
+    request.log.info({
+      requestId: requestIdOf(request),
+      route: request.routeOptions.url,
+      method: request.method,
+    }, 'internal.request')
+  })
+
   /**
    * GET /internal/orgs/:id/entitlements
-   * Source of truth for an org's plan entitlements. Business fetches them when its cache is empty or stale.
    */
   fastify.get<{ Params: { id: string } }>('/orgs/:id/entitlements', async (request, reply) => {
     const resolved = await OutboxService.resolveOrgEntitlements(request.params.id)
@@ -110,5 +236,316 @@ export async function internalRoutes(fastify: FastifyInstance) {
     } catch (error) {
       return sendProfileError(request, reply, error, true)
     }
+  })
+
+  /**
+   * POST /internal/orgs/:orgId/jobs/from-enquiry
+   */
+  fastify.post<{ Params: { orgId: string } }>('/orgs/:orgId/jobs/from-enquiry', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const parsed = createJobFromEnquiryBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      throw new AppError('Invalid from-enquiry body.', 422, 'VALIDATION', parsed.error.issues)
+    }
+    const idempotencyKey = requireIdempotencyKey(request)
+    const scope = `internal.jobs.from-enquiry:${org.orgId}:${parsed.data.enquiryId}`
+    const requestHash = InternalIdempotency.hashRequest({
+      enquiryId: parsed.data.enquiryId,
+      phone: parsed.data.customerPhone.replace(/\s/g, ''),
+    })
+    const existing = await InternalIdempotency.begin({
+      orgId: org.orgId,
+      scope,
+      key: idempotencyKey,
+      requestHash,
+    })
+    if (existing.hit) {
+      const replay = createJobFromEnquiryResponseSchema.parse(existing.response)
+      return reply.send({ success: true, data: replay })
+    }
+
+    try {
+      const result = await JobFromEnquiryService.create(org, parsed.data)
+      const data = createJobFromEnquiryResponseSchema.parse(result)
+      await InternalIdempotency.complete(scope, idempotencyKey, data)
+      await InternalAuditService.write({
+        orgId: org.orgId,
+        action: 'job.from_enquiry',
+        entity: 'job',
+        entityId: data.jobId,
+        requestId: requestIdOf(request),
+        profileId: actorProfileId(request),
+        changes: { customerId: data.customerId, enquiryId: parsed.data.enquiryId },
+      })
+      return reply.send({ success: true, data })
+    } catch (err) {
+      await InternalIdempotency.fail(scope, idempotencyKey)
+      throw err
+    }
+  })
+
+  /**
+   * POST /internal/orgs/:orgId/sms
+   * Never log destination or body.
+   */
+  fastify.post<{ Params: { orgId: string } }>('/orgs/:orgId/sms', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const parsed = sendSmsBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      throw new AppError('Invalid SMS body.', 422, 'VALIDATION', parsed.error.issues)
+    }
+    const idempotencyKey = requireIdempotencyKey(request)
+    const scope = `internal.sms:${org.orgId}:${parsed.data.purpose}:${idempotencyKey}`
+    const requestHash = InternalIdempotency.hashRequest({
+      purpose: parsed.data.purpose,
+      bodyLen: parsed.data.body.length,
+    })
+    const existing = await InternalIdempotency.begin({
+      orgId: org.orgId,
+      scope,
+      key: idempotencyKey,
+      requestHash,
+    })
+    if (existing.hit) {
+      const replay = sendSmsResponseSchema.parse(existing.response)
+      return reply.send({ success: true, data: replay })
+    }
+
+    try {
+      const result = await sendTransactionalSms({
+        orgId: org.orgId,
+        to: parsed.data.to,
+        body: parsed.data.body,
+        purpose: parsed.data.purpose,
+        timezone: org.timezone,
+      })
+      const data = sendSmsResponseSchema.parse(result)
+      await InternalIdempotency.complete(scope, idempotencyKey, data)
+      await InternalAuditService.write({
+        orgId: org.orgId,
+        action: 'sms.sent',
+        entity: 'sms',
+        requestId: requestIdOf(request),
+        profileId: actorProfileId(request),
+        changes: { purpose: parsed.data.purpose, messageId: data.messageId },
+      })
+      request.log.info({
+        requestId: requestIdOf(request),
+        purpose: parsed.data.purpose,
+        messageId: data.messageId,
+      }, 'internal.sms.sent')
+      return reply.send({ success: true, data })
+    } catch (err) {
+      await InternalIdempotency.fail(scope, idempotencyKey)
+      throw err
+    }
+  })
+
+  /**
+   * POST /internal/orgs/:orgId/payments/start
+   */
+  fastify.post<{ Params: { orgId: string } }>('/orgs/:orgId/payments/start', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const parsed = startPaymentBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      throw new AppError('Invalid payment start body.', 422, 'VALIDATION', parsed.error.issues)
+    }
+    const idempotencyKey = requireIdempotencyKey(request)
+    const scope = `internal.payments.start:${org.orgId}:${parsed.data.purpose}:${idempotencyKey}`
+    const requestHash = InternalIdempotency.hashRequest(parsed.data)
+    const existing = await InternalIdempotency.begin({
+      orgId: org.orgId,
+      scope,
+      key: idempotencyKey,
+      requestHash,
+    })
+    if (existing.hit) {
+      const replay = startPaymentResponseSchema.parse(existing.response)
+      return reply.send({ success: true, data: replay })
+    }
+
+    try {
+      const result = await InternalPaymentService.start(org, parsed.data)
+      const data = startPaymentResponseSchema.parse(result)
+      await InternalIdempotency.complete(scope, idempotencyKey, data)
+      await InternalAuditService.write({
+        orgId: org.orgId,
+        action: 'payment.start',
+        entity: 'payment',
+        requestId: requestIdOf(request),
+        profileId: actorProfileId(request),
+        changes: { purpose: parsed.data.purpose },
+      })
+      return reply.send({ success: true, data })
+    } catch (err) {
+      await InternalIdempotency.fail(scope, idempotencyKey)
+      throw err
+    }
+  })
+
+  // —— Facade reads (ADR-0036 phase 2) ——
+
+  /**
+   * GET /internal/accounts/:accountId/panel-context
+   * Profiles the account may switch to (same eligibility as /auth/me). Never exposes phone/email.
+   */
+  fastify.get<{ Params: { accountId: string }; Querystring: { profileId?: string } }>(
+    '/accounts/:accountId/panel-context',
+    async (request, reply) => {
+      const accountId = requireUuid(request.params.accountId, 'account id')
+      const profileId = request.query.profileId ? requireUuid(request.query.profileId, 'profile id') : undefined
+      const data = panelContextResponseSchema.parse(await InternalFacadeService.panelContext(accountId, profileId))
+      return reply.send({ success: true, data })
+    },
+  )
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/customers', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(cursorQuerySchema, request.query, 'query')
+    const data = cursorPageSchema(customerSummarySchema).parse(await InternalFacadeService.listCustomers(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/customers/:id', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'customer id')
+    const data = customerDetailSchema.parse(await InternalFacadeService.getCustomer(org, id))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/payments/summary', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const data = paymentsSummarySchema.parse(await InternalFacadeService.paymentsSummary(org))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/payments/invoices', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(listInvoicesQuerySchema, request.query, 'query')
+    const data = cursorPageSchema(invoiceListItemSchema).parse(await InternalFacadeService.listInvoices(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/reports', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(reportsQuerySchema, request.query, 'query')
+    const data = reportsSummarySchema.parse(await InternalFacadeService.reports(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/overview', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const data = overviewSchema.parse(await InternalFacadeService.overview(org))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/schedule', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(scheduleQuerySchema, request.query, 'query')
+    const data = scheduleResponseSchema.parse(await InternalFacadeService.schedule(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/quotes/summary', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const data = quotesSummarySchema.parse(await InternalFacadeService.quotesSummary(org))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/quotes', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(listQuotesQuerySchema, request.query, 'query')
+    const data = cursorPageSchema(quoteListItemSchema).parse(await InternalFacadeService.listQuotes(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/reviews/summary', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const data = reviewsSummarySchema.parse(await InternalFacadeService.reviewsSummary(org))
+    return reply.send({ success: true, data })
+  })
+
+  fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/reviews', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const query = parseOrThrow(listReviewsQuerySchema, request.query, 'query')
+    const data = cursorPageSchema(reviewListItemSchema).parse(await InternalFacadeService.listReviews(org, query))
+    return reply.send({ success: true, data })
+  })
+
+  // —— Facade writes (ADR-0036 phase 3b): Idempotency-Key + audit_log ——
+
+  fastify.put<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/customers/:id/notes', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'customer id')
+    const body = parseOrThrow(updateCustomerNotesBodySchema, request.body, 'notes body')
+    const data = await idempotentWrite(request, org, {
+      name: 'customers.notes',
+      entityId: id,
+      hashPayload: { id, notes: body.notes },
+      schema: okResponseSchema,
+      run: () => InternalFacadeService.updateCustomerNotes(org, id, body.notes),
+      audit: { action: 'customer.notes_updated', entity: 'customer', changes: () => ({ notesLength: body.notes.length }) },
+    })
+    return reply.send({ success: true, data })
+  })
+
+  fastify.put<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/jobs/:id/assignment', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'job id')
+    const body = parseOrThrow(assignJobBodySchema, request.body, 'assignment body')
+    const data = await idempotentWrite(request, org, {
+      name: 'jobs.assignment',
+      entityId: id,
+      hashPayload: { id, ...body },
+      schema: okResponseSchema,
+      run: () => InternalFacadeService.assignJob(org, id, body),
+      audit: { action: 'job.assigned', entity: 'job', changes: () => ({ profileId: body.profileId, day: body.day }) },
+    })
+    return reply.send({ success: true, data })
+  })
+
+  fastify.post<{ Params: { orgId: string } }>('/orgs/:orgId/quotes/nudge', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const data = await idempotentWrite(request, org, {
+      name: 'quotes.nudge',
+      hashPayload: { orgId: org.orgId },
+      schema: nudgeQuotesResponseSchema,
+      run: () => InternalFacadeService.nudgeQuotes(org, requestIdOf(request), actorProfileId(request)),
+      // Per-quote `quote.nudged` rows are written by the service; this is the batch summary.
+      audit: { action: 'quote.nudge_batch', entity: 'quote', changes: (d) => ({ nudged: d.nudged }) },
+    })
+    return reply.send({ success: true, data })
+  })
+
+  fastify.put<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/reviews/:id/reply', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'review id')
+    const body = parseOrThrow(replyToReviewBodySchema, request.body, 'reply body')
+    const data = await idempotentWrite(request, org, {
+      name: 'reviews.reply',
+      entityId: id,
+      hashPayload: { id, replyLength: body.reply.length },
+      schema: okResponseSchema,
+      run: () => InternalFacadeService.replyToReview(org, id, body.reply),
+      audit: { action: 'review.replied', entity: 'review', changes: () => ({ replyLength: body.reply.length }) },
+    })
+    return reply.send({ success: true, data })
+  })
+
+  fastify.post<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/payments/invoices/:id/remind', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'invoice id')
+    const data = await idempotentWrite(request, org, {
+      name: 'payments.invoices.remind',
+      entityId: id,
+      hashPayload: { id },
+      schema: remindInvoiceResponseSchema,
+      run: async () => {
+        const { messageId } = await InternalFacadeService.remindInvoice(org, id)
+        return { messageId }
+      },
+      audit: { action: 'invoice.reminded', entity: 'invoice', changes: (d) => ({ messageId: d.messageId }) },
+    })
+    return reply.send({ success: true, data })
   })
 }

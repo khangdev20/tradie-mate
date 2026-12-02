@@ -8,6 +8,7 @@ import {
   emailRegisterHandler,
   emailLoginHandler,
   forgotPasswordHandler,
+  resetPasswordHandler,
   oauthCallbackHandler,
   socialHandler,
   authMethodUnavailable,
@@ -22,6 +23,7 @@ import {
   emailRegisterSchema,
   emailLoginSchema,
   forgotPasswordSchema,
+  resetPasswordSchema,
   oauthCallbackSchema,
   socialSchema,
   getAuthMethodsSchema
@@ -42,6 +44,7 @@ export async function authRoutes(fastify: FastifyInstance) {
   fastify.post('/email/register', { schema: emailRegisterSchema }, emailRegisterHandler)
   fastify.post('/email/login', { schema: emailLoginSchema }, emailLoginHandler)
   fastify.post('/email/forgot-password', { schema: forgotPasswordSchema }, forgotPasswordHandler)
+  fastify.post('/email/reset-password', { schema: resetPasswordSchema }, resetPasswordHandler)
   fastify.post('/social', { schema: socialSchema }, socialHandler)
   fastify.post<{ Body: { provider: 'google' | 'apple'; id_token: string } }>('/oauth/callback', { schema: oauthCallbackSchema, onRequest: sunset }, oauthCallbackHandler)
   fastify.post<{ Body: { provider?: string; idToken?: string } | undefined }>('/sso', { onRequest: sunset }, ssoHandler)

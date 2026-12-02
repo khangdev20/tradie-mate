@@ -8,8 +8,17 @@ import { env } from './env'
 import { tradies, tradieAuthMethods } from '../db/schema/tradies'
 import * as authSchema from '../db/schema/better-auth'
 import { sendOtpSms } from '../services/sms.service'
+import { buildPasswordResetEmail, sendEmail } from '../services/email.service'
 import { normalizeAustralianPhone, OTP_EXPIRY_SECONDS, OTP_SEND_PATH, reserveOtpSend } from '../services/auth-otp-limiter'
 import { AUTH_CLIENT_IP_HEADER } from '../utils/auth-request'
+
+export const RESET_PASSWORD_TOKEN_SECONDS = 30 * 60
+
+function passwordResetPageUrl() {
+  const base = env.WEB_APP_URL ?? (env.NODE_ENV !== 'production' ? 'http://localhost:3001' : undefined)
+  if (!base) throw new Error('WEB_APP_URL is required to send password reset emails')
+  return new URL('/reset-password', base).toString().replace(/\/$/, '')
+}
 
 export const AUTH_SESSION_SECONDS = 30 * 24 * 60 * 60
 export const AUTH_DEV_MOCK_USER_ID = '00000000-0000-0000-0000-000000000000'
@@ -178,6 +187,12 @@ const _auth = betterAuth({
     enabled: true,
     // Email confirmation is disabled. Tradies verify via phone and compliance checks.
     requireEmailVerification: false,
+    resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_SECONDS,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, token }) => {
+      const resetUrl = `${passwordResetPageUrl()}?token=${encodeURIComponent(token)}`
+      await sendEmail(buildPasswordResetEmail({ to: user.email, resetUrl }))
+    },
   },
 
   socialProviders: {

@@ -5,7 +5,8 @@ export class AppError extends Error {
   constructor(
     public message: string,
     public statusCode: number = 400,
-    public code: string = 'BAD_REQUEST'
+    public code: string = 'BAD_REQUEST',
+    public details?: unknown,
   ) {
     super(message)
     this.name = 'AppError'
@@ -30,6 +31,7 @@ export function setupErrorHandler(fastify: FastifyInstance) {
         statusCode,
         code: appError?.code ?? (error as any).code ?? 'INTERNAL_SERVER_ERROR',
         message: error.message || 'Internal Server Error',
+        ...(appError?.details !== undefined ? { details: appError.details } : {}),
         ...(isProduction ? {} : { stack: error.stack }),
       }
     }

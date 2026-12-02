@@ -50,5 +50,5 @@ export const urgencyLevelEnum = pgEnum('urgency_level', [
 ])
 
 export const jobSourceEnum = pgEnum('job_source', [
-  'MANUAL', 'PHONE_CALL', 'CUSTOMER_BOOKING', 'REFERRAL',
+  'MANUAL', 'PHONE_CALL', 'CUSTOMER_BOOKING', 'REFERRAL', 'WEBSITE',
 ])

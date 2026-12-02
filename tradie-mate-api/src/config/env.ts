@@ -20,6 +20,8 @@ if (process.env.NODE_ENV === 'test') {
   process.env.OUTBOX_WEBHOOK_SECRET ??= 'test-outbox-secret-at-least-32-characters'
   process.env.INTERNAL_SERVICE_TOKEN ??= 'test-internal-service-token-32-characters'
   process.env.BUSINESS_WEBHOOK_URL ??= 'http://localhost:4000/webhooks/core'
+  process.env.EMAIL_DRIVER ??= 'console'
+  process.env.WEB_APP_URL ??= 'http://localhost:3001'
   // Local .env may set AUTH_DEV_MOCK=1; that flag is development-only.
   process.env.AUTH_DEV_MOCK = '0'
 }
@@ -117,9 +119,42 @@ const envSchema = z.object({
   INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer token for /internal/*
   INTERNAL_SERVICE_TOKEN_NEXT: z.string().min(32).optional(),
   INTERNAL_IP_ALLOWLIST: z.string().optional(),            // comma-separated CIDR/IP allowlist. Empty disables it
-}).refine((value) => value.AUTH_DEV_MOCK !== '1' || process.env.NODE_ENV === 'development', {
-  path: ['AUTH_DEV_MOCK'],
-  message: 'AUTH_DEV_MOCK=1 requires NODE_ENV=development',
+
+  // Email (ADR-0020) — provider-neutral sender for password reset
+  EMAIL_DRIVER: z.enum(['ses', 'smtp', 'resend', 'console']).default(
+    process.env.NODE_ENV === 'production' ? 'ses' : 'console',
+  ),
+  EMAIL_FROM: z.string().email().optional(),
+  EMAIL_SMTP_URL: z.string().optional(),
+  EMAIL_SMTP_HOST: z.string().optional(),
+  EMAIL_SMTP_PORT: z.coerce.number().int().positive().optional(),
+  EMAIL_SMTP_USER: z.string().optional(),
+  EMAIL_SMTP_PASS: z.string().optional(),
+  EMAIL_RESEND_API_KEY: z.string().optional(),
+}).superRefine((value, ctx) => {
+  if (value.AUTH_DEV_MOCK === '1' && process.env.NODE_ENV !== 'development') {
+    ctx.addIssue({ code: 'custom', path: ['AUTH_DEV_MOCK'], message: 'AUTH_DEV_MOCK=1 requires NODE_ENV=development' })
+  }
+  if (value.NODE_ENV === 'production' && value.EMAIL_DRIVER === 'console') {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_DRIVER'], message: 'EMAIL_DRIVER=console is not allowed in production' })
+  }
+  if (value.EMAIL_DRIVER !== 'console' && !value.EMAIL_FROM) {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'EMAIL_FROM is required for this email driver' })
+  }
+  if (value.EMAIL_DRIVER === 'smtp') {
+    const hasUrl = Boolean(value.EMAIL_SMTP_URL)
+    const hasHost = Boolean(value.EMAIL_SMTP_HOST && value.EMAIL_SMTP_PORT)
+    if (!hasUrl && !hasHost) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_SMTP_URL'],
+        message: 'Set EMAIL_SMTP_URL or EMAIL_SMTP_HOST + EMAIL_SMTP_PORT for the smtp driver',
+      })
+    }
+  }
+  if (value.EMAIL_DRIVER === 'resend' && !value.EMAIL_RESEND_API_KEY) {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_RESEND_API_KEY'], message: 'EMAIL_RESEND_API_KEY is required for the resend driver' })
+  }
 })
 
 // Use safeParse to provide better error messages if validation fails

@@ -86,20 +86,23 @@ export class OnboardingService {
       legal_consent,
     } = input
 
-    // 1. Reject if tradie already exists for this authUserId
+    // 1. Look up the Core row created at sign-up / OTP (PHONE_PENDING | PHONE_VERIFIED).
+    //    Register/ensureTradie inserts early, so Activate Profile must UPDATE that row —
+    //    not no-op — or the app stays stuck on resume_step=business forever.
     const [existing] = await db
-      .select({ id: tradies.id })
+      .select()
       .from(tradies)
       .where(eq(tradies.authUserId, authUserId))
       .limit(1)
 
-    if (existing) {
-      // Idempotent: return existing tradie data
-      const [tradie] = await db.select().from(tradies).where(eq(tradies.id, existing.id)).limit(1)
+    const existingStatus = existing?.onboardingStatus as OnboardingStatus | undefined
+    if (existing && existingStatus && !['PHONE_PENDING', 'PHONE_VERIFIED'].includes(existingStatus)) {
+      // Idempotent once business details were already submitted.
       return {
-        tradie_id: tradie.id,
-        onboarding_status: tradie.onboardingStatus as OnboardingStatus,
-        abn_entity_name: tradie.abnEntityName,
+        tradie_id: existing.id,
+        onboarding_status: existingStatus,
+        abn_entity_name: existing.abnEntityName,
+        abn_verification_status: existing.abnVerificationStatus,
         next_url: '/tradie-tracking',
         already_existed: true,
       }
@@ -144,37 +147,52 @@ export class OnboardingService {
       abnVerificationStatus = 'VERIFIED'
     }
 
-    // 6. Insert tradie row
+    // 6. Insert or advance the existing phone-verified row to PROFILE_SUBMITTED
     const now = new Date()
-    const [tradie] = await db
-      .insert(tradies)
-      .values({
-        authUserId,
-        firstName: first_name,
-        lastName: last_name,
-        email: email || null,
-        phone: phone || null,
-        tradeType: trade_type.toUpperCase() as any,
-        businessName: business_name,
-        abn: ABNService.clean(abn),
-        abnVerifiedAt: abnVerifiedAt ?? undefined,
-        abnEntityName: abnEntityName ?? undefined,
-        abnGstRegistered,
-        abnVerificationStatus,
-        hasPublicLiabilityDeclared: has_public_liability,
-        experienceYears: experience_years,
-        onboardingStatus: 'PROFILE_SUBMITTED',
-        isActive: true,
-        isOnboarded: false,
-        // Legal consent
-        termsAcceptedAt: now,
-        termsVersion: legal_consent.terms_version,
-        privacyAcceptedAt: now,
-        privacyVersion: legal_consent.privacy_version,
-        disclaimerAcceptedAt: now,
-        disclaimerVersion: legal_consent.disclaimer_version,
-      })
-      .returning()
+    const profileValues = {
+      firstName: first_name,
+      lastName: last_name,
+      email: email || null,
+      phone: phone || null,
+      tradeType: trade_type.toUpperCase() as any,
+      businessName: business_name,
+      abn: ABNService.clean(abn),
+      abnVerifiedAt: abnVerifiedAt ?? undefined,
+      abnEntityName: abnEntityName ?? undefined,
+      abnGstRegistered,
+      abnVerificationStatus,
+      hasPublicLiabilityDeclared: has_public_liability,
+      experienceYears: experience_years,
+      onboardingStatus: 'PROFILE_SUBMITTED' as const,
+      isActive: true,
+      // Legal consent
+      termsAcceptedAt: now,
+      termsVersion: legal_consent.terms_version,
+      privacyAcceptedAt: now,
+      privacyVersion: legal_consent.privacy_version,
+      disclaimerAcceptedAt: now,
+      disclaimerVersion: legal_consent.disclaimer_version,
+    }
+
+    let tradie = existing
+    if (existing) {
+      const [updated] = await db
+        .update(tradies)
+        .set(profileValues)
+        .where(eq(tradies.id, existing.id))
+        .returning()
+      tradie = updated
+    } else {
+      const [created] = await db
+        .insert(tradies)
+        .values({
+          authUserId,
+          ...profileValues,
+          isOnboarded: false,
+        })
+        .returning()
+      tradie = created
+    }
 
     // 7. Record phone auth method
     await db.insert(tradieAuthMethods).values({
@@ -192,6 +210,7 @@ export class OnboardingService {
       metadata: JSON.stringify({
         trade_type,
         abn_status: abnVerificationStatus,
+        advanced_existing: Boolean(existing),
       }),
     })
 
@@ -201,7 +220,7 @@ export class OnboardingService {
       abn_entity_name: abnEntityName,
       abn_verification_status: abnVerificationStatus,
       next_url: '/tradie-tracking',
-      already_existed: false,
+      already_existed: Boolean(existing),
     }
   }
 

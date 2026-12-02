@@ -37,7 +37,7 @@ export interface CreateJobInput {
   scheduledAt?: string
   estimatedDurationMin?: number
   urgency?: 'EMERGENCY' | 'TODAY' | 'THIS_WEEK' | 'FLEXIBLE'
-  source?: 'MANUAL' | 'PHONE_CALL' | 'CUSTOMER_BOOKING' | 'REFERRAL'
+  source?: 'MANUAL' | 'PHONE_CALL' | 'CUSTOMER_BOOKING' | 'REFERRAL' | 'WEBSITE'
   notes?: string
 }
 
