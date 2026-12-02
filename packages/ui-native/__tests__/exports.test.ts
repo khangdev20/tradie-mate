@@ -1,0 +1,86 @@
+import * as pkg from '../src'
+
+const COMPONENTS = [
+  'AppText',
+  'Icon',
+  'ICON_NAMES',
+  'Button',
+  'IconButton',
+  'Fab',
+  'Screen',
+  'ScreenFooter',
+  'NavHeader',
+  'LargeTitle',
+  'BottomTabBar',
+  'DEFAULT_TABS',
+  'Card',
+  'ListRow',
+  'SectionLabel',
+  'ListGroup',
+  'Divider',
+  'StatStrip',
+  'StatusDot',
+  'StatusText',
+  'Banner',
+  'Avatar',
+  'initialsOf',
+  'Pill',
+  'EmptyState',
+  'ProgressSegments',
+  'InboxItem',
+  'SegmentedControl',
+  'Switch',
+  'SwitchRow',
+  'Chip',
+  'ChipGroup',
+  'DayPicker',
+  'WEEK_DAYS',
+  'SelectableRow',
+  'CheckCircle',
+  'ExpandableOption',
+  'TextField',
+  'PhoneField',
+  'SearchField',
+  'FieldRow',
+  'PhotoStrip',
+  'AmountField',
+  'OtpInput',
+  'NumberPad',
+  'LineItem',
+  'AmountSummary',
+  'KeyValue',
+  'HeroValue',
+  'BarChart',
+  'SlideAction',
+  'SignaturePad',
+  'TapToPayStatus',
+  'BrandMark',
+  'ChatBubble',
+  'ScanFrame',
+  'ThemeProvider',
+  'useTheme',
+  'makeStyles',
+  'lightTheme',
+  'darkTheme',
+  'palettes',
+  'lightPalette',
+  'darkPalette',
+  'type',
+  'radius',
+  'space',
+  'size',
+  'useReducedMotion',
+  'useHaptics',
+]
+
+describe('public API', () => {
+  it('exports every component, hook and token set by name', () => {
+    for (const name of COMPONENTS) {
+      expect(pkg).toHaveProperty(name)
+    }
+  })
+
+  it('has no default export (named exports only, one entry)', () => {
+    expect((pkg as Record<string, unknown>).default).toBeUndefined()
+  })
+})
