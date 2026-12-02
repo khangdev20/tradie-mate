@@ -242,6 +242,8 @@ export function ProfileScreen({ navigation }: any) {
             { label: 'Nearby Supplies', screen: 'Supplies', icon: 'store-marker' },
             { label: 'Integrations', screen: 'Integrations', icon: 'connection' },
             { label: 'AI Voice Agent', screen: 'VoiceAgent', icon: 'phone-in-talk' },
+            { label: 'Settings', screen: 'Settings', icon: 'cog' },
+            { label: 'Your website', screen: 'Website', icon: 'web' },
             { label: t('language.title'), screen: 'Language', icon: 'translate' },
             ...(__DEV__ ? [{ label: 'Design catalog (dev)', screen: 'DesignCatalog', icon: 'palette-swatch' }] : []),
           ].map((item) => (

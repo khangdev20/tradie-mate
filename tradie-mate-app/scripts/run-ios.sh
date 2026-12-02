@@ -4,8 +4,11 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$DIR"
 
-# Open Simulator app
-open -a Simulator
+# Open Simulator app (ignore failure when Simulator.app is not discoverable by Launch Services)
+open -a Simulator 2>/dev/null \
+  || open -a "iOS Simulator" 2>/dev/null \
+  || open "$(xcode-select -p)/Applications/Simulator.app" 2>/dev/null \
+  || true
 
 # Get booted simulator UDID
 BOOTED_UDID=$(node -e '

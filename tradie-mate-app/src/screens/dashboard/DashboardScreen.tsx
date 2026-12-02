@@ -15,6 +15,7 @@ import { Typography } from '../../constants/typography'
 import { Spacing, Radius, TouchTarget } from '../../constants/spacing'
 import { SyncIndicator } from '../../components/shared/SyncIndicator'
 import { StatusBadge } from '../../components/ui/StatusBadge'
+import { IconButton } from '../../components/ds'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { format } from 'date-fns'
 import api from '../../services/apiService'
@@ -58,6 +59,7 @@ export function DashboardScreen({ navigation }: any) {
     estimated_revenue_today_cents: 0,
     next_job: null,
   })
+  const [unreadCount, setUnreadCount] = useState(0)
   const [laterJobs, setLaterJobs] = useState<any[]>([])
 
   const loadData = async () => {
@@ -77,6 +79,15 @@ export function DashboardScreen({ navigation }: any) {
         const nextJobId = statsRes.data?.next_job?.id
         const filtered = allJobs.filter((job: any) => job.id !== nextJobId)
         setLaterJobs(filtered)
+      }
+
+      // Unread notification count for the header bell (non-critical)
+      try {
+        const notifRes = await api.get('/notifications') as any
+        const list = notifRes?.data?.notifications ?? notifRes?.data?.data?.notifications ?? []
+        setUnreadCount(list.filter((n: any) => !n.isRead).length)
+      } catch {
+        // Bell still works without a count
       }
     } catch (error) {
       console.warn('Failed to load dashboard data:', error)
@@ -137,11 +148,26 @@ export function DashboardScreen({ navigation }: any) {
             <Text style={styles.greeting}>{getGreeting()}</Text>
             <Text style={styles.date}>{format(today, 'EEEE, d MMMM')}</Text>
           </View>
-          <SyncIndicator
-            status={networkStatus}
-            queuedCount={queue.length}
-            onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth' })}
-          />
+          <View style={styles.headerActions}>
+            <IconButton
+              icon="calendar"
+              accessibilityLabel="Calendar"
+              onPress={() => navigation.navigate('Calendar')}
+            />
+            <View>
+              <IconButton
+                icon="bell"
+                accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+                onPress={() => navigation.navigate('Notifications')}
+              />
+              {unreadCount > 0 ? <View style={styles.unreadDot} pointerEvents="none" /> : null}
+            </View>
+            <SyncIndicator
+              status={networkStatus}
+              queuedCount={queue.length}
+              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth' })}
+            />
+          </View>
         </View>
 
         {loading && !refreshing ? (
@@ -334,6 +360,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: Spacing.xl,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.cta,
   },
   greeting: {
     fontSize: Typography.sizes.title,

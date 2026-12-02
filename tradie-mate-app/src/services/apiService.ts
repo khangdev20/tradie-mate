@@ -18,6 +18,7 @@ const publicPaths = new Set([
   '/auth/email/login',
   '/auth/email/register',
   '/auth/email/forgot-password',
+  '/auth/email/reset-password',
   '/onboarding/abn/validate',
 ])
 

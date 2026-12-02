@@ -1,49 +1,45 @@
 import React from 'react'
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { AppTabParamList } from './types'
-import { DashboardScreen } from '../../screens/dashboard/DashboardScreen'
+import { TodayNavigator } from '../../screens/dashboard/TodayNavigator'
 import { JobsNavigator } from '../../screens/jobs/JobsNavigator'
-import { CalendarScreen } from '../../screens/calendar/CalendarScreen'
 import { InvoicesNavigator } from '../../screens/invoices/InvoicesNavigator'
-import { NotificationsScreen } from '../../screens/notifications/NotificationsScreen'
 import { ProfileNavigator } from '../../screens/profile/ProfileNavigator'
-import { Colors } from '../../constants/colors'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
+import { BottomTabBar, type TabItem, type IconName } from '../../components/ds'
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
 
+const TAB_META: Record<string, { label: string; icon: IconName }> = {
+  Today: { label: 'Today', icon: 'home' },
+  Jobs: { label: 'Jobs', icon: 'briefcase' },
+  Invoices: { label: 'Invoices', icon: 'receipt' },
+  Profile: { label: 'Profile', icon: 'user' },
+}
+
+function renderTabBar({ state, navigation }: BottomTabBarProps) {
+  const items: TabItem[] = state.routes.map((route) => {
+    const meta = TAB_META[route.name] ?? { label: route.name, icon: 'home' as IconName }
+    return { key: route.key, label: meta.label, icon: meta.icon }
+  })
+  const activeKey = state.routes[state.index]?.key
+  return (
+    <BottomTabBar
+      items={items}
+      activeKey={activeKey}
+      onSelect={(key) => {
+        const route = state.routes.find((r) => r.key === key)
+        if (route) navigation.navigate(route.name)
+      }}
+    />
+  )
+}
+
 export function AppNavigator() {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: Colors.cta,
-        tabBarInactiveTintColor: Colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: Colors.white,
-          borderTopWidth: 0.5,
-          borderTopColor: Colors.border,
-          height: 60,
-          paddingBottom: 8,
-        },
-        tabBarIcon: ({ color, size }) => {
-          let iconName = ''
-          if (route.name === 'Dashboard') iconName = 'home'
-          else if (route.name === 'Jobs') iconName = 'briefcase'
-          else if (route.name === 'Calendar') iconName = 'calendar-month'
-          else if (route.name === 'Invoices') iconName = 'file-document-outline'
-          else if (route.name === 'Notifications') iconName = 'bell'
-          else if (route.name === 'Profile') iconName = 'account'
-
-          return <MaterialCommunityIcons name={iconName} size={size} color={color} />
-        },
-      })}
-    >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+    <Tab.Navigator tabBar={renderTabBar} screenOptions={{ headerShown: false }}>
+      <Tab.Screen name="Today" component={TodayNavigator} />
       <Tab.Screen name="Jobs" component={JobsNavigator} />
-      <Tab.Screen name="Calendar" component={CalendarScreen} />
       <Tab.Screen name="Invoices" component={InvoicesNavigator} />
-      <Tab.Screen name="Notifications" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileNavigator} />
     </Tab.Navigator>
   )

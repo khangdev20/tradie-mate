@@ -16,11 +16,11 @@ const ACCOUNT = {
   business: "Dave's Plumbing\nABN 51 824 753 556",
   serviceArea: 'Brisbane · 25 km',
 }
-const TILES: { label: string; icon: IconName }[] = [
-  { label: 'Documents', icon: 'document' },
-  { label: 'Earnings', icon: 'chart' },
-  { label: 'Expenses', icon: 'receipt' },
-  { label: 'Settings', icon: 'settings' },
+const TILES: { label: string; icon: IconName; route: 'Documents' | 'Earnings' | 'Expenses' | 'Settings' }[] = [
+  { label: 'Documents', icon: 'document', route: 'Documents' },
+  { label: 'Earnings', icon: 'chart', route: 'Earnings' },
+  { label: 'Expenses', icon: 'receipt', route: 'Expenses' },
+  { label: 'Settings', icon: 'settings', route: 'Settings' },
 ]
 
 export function AccountScreen({ navigation }: Props) {
@@ -61,7 +61,7 @@ export function AccountScreen({ navigation }: Props) {
             padding="sm"
             style={[styles.tile, twoColumns && styles.half]}
             accessibilityLabel={tile.label}
-            onPress={tile.label === 'Expenses' ? () => navigation.navigate('Expenses') : () => setPreview(tile.label)}
+            onPress={() => navigation.navigate(tile.route)}
           >
             <Icon name={tile.icon} />
             <AppText variant="caption" align="center" weight="500">{tile.label}</AppText>
@@ -74,7 +74,7 @@ export function AccountScreen({ navigation }: Props) {
           <ListRow title="Customers" subtitle={ACCOUNT.customers} chevron onPress={() => setPreview('Customers')} />
           <ListRow title="Get paid" subtitle="Bank and payouts" chevron onPress={() => navigation.navigate('PayoutSetup')} />
           <ListRow title="Public profile" subtitle="What customers see when they find you" chevron onPress={() => setPreview('Public profile')} />
-          <ListRow title="Your website" subtitle="Your own look and web address" chevron onPress={() => setPreview('Website')} />
+          <ListRow title="Your website" subtitle="Your own look and web address" chevron onPress={() => navigation.navigate('Website')} />
           <ListRow title="Contact" subtitle={ACCOUNT.contact} />
           <ListRow title="Business" subtitle={ACCOUNT.business} />
           <ListRow title="Deadlines" subtitle="BAS due 28 Feb" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Deadlines', initial: false })} />

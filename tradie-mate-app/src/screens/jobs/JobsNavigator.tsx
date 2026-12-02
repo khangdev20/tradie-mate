@@ -10,6 +10,8 @@ import { DeadlinesScreen } from './DeadlinesScreen'
 import { InvoiceScreen } from '../invoices/InvoiceScreen'
 import { SignatureScreen } from '../invoices/SignatureScreen'
 import { PaymentScreen } from '../invoices/PaymentScreen'
+import { PayOptionsScreen } from '../invoices/PayOptionsScreen'
+import { CashPaidScreen } from '../invoices/CashPaidScreen'
 import { JobsStackParamList } from '../../app/navigation/types'
 import { ThemeProvider } from '../../theme'
 
@@ -33,6 +35,8 @@ export function JobsNavigator() {
         <Stack.Screen name="Knockoff" component={KnockoffScreen} />
         <Stack.Screen name="Backlog" component={BacklogScreen} />
         <Stack.Screen name="Deadlines" component={DeadlinesScreen} />
+        <Stack.Screen name="PayOptions" component={PayOptionsScreen} />
+        <Stack.Screen name="CashPaid" component={CashPaidScreen} />
       </Stack.Group>
     </Stack.Navigator>
   )

@@ -221,6 +221,12 @@ export function PaymentScreen({ route, navigation }: any) {
             <TouchableOpacity style={styles.cashButton} onPress={handleRecordCashOnline}>
               <Text style={styles.cashButtonText}>Record Cash Payment</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.cashButton}
+              onPress={() => navigation.navigate('PayOptions', { invoiceId, amountCents })}
+            >
+              <Text style={styles.cashButtonText}>Other ways to pay</Text>
+            </TouchableOpacity>
           </>
         )}
 

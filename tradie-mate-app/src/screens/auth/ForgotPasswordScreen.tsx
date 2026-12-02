@@ -1,181 +1,197 @@
-import React, { useState } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-} from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, findNodeHandle, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { AppText } from '../../components/ds/AppText'
+import { Button } from '../../components/ds/Button'
+import { Icon } from '../../components/ds/Icon'
+import { IconButton } from '../../components/ds/IconButton'
+import { TextField } from '../../components/ds/TextField'
+import { ApiError } from '../../services/apiService'
 import { useAuthStore } from '../../store/auth.store'
+import { makeStyles, useTheme } from '../../theme'
+import { AuthMessage } from './AuthMessage'
+import { isOffline, isValidEmail, waitMinutes } from './authForm'
+
+const resendCooldown = 30
+
+const clock = (seconds: number) => `0:${String(seconds).padStart(2, '0')}`
 
 export const ForgotPasswordScreen = ({ navigation }: any) => {
+  const { t } = useTranslation('common')
+  const styles = useStyles()
+  const { colors } = useTheme()
   const { forgotPassword, isLoading } = useAuthStore()
   const [email, setEmail] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [emailError, setEmailError] = useState('')
+  const [message, setMessage] = useState('')
+  const [status, setStatus] = useState('')
+  const [sent, setSent] = useState(false)
+  const [resendAt, setResendAt] = useState(0)
+  const [remaining, setRemaining] = useState(0)
+  const emailRef = useRef<TextInput>(null)
+  const heading = useRef<View>(null)
+  const inProgress = useRef(false)
 
-  const handleCancel = () => {
-    if (navigation && navigation.canGoBack()) {
-      navigation.goBack()
-    } else if (navigation) {
-      navigation.navigate('Login')
+  useEffect(() => {
+    if (!resendAt) return
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))
+      setRemaining(seconds)
+      return seconds
     }
-  }
+    if (update() === 0) return
+    const interval = setInterval(() => {
+      if (update() === 0) clearInterval(interval)
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [resendAt])
 
-  const handleReset = async () => {
-    if (!email) {
-      Alert.alert('Error', 'Please enter your email address')
+  // Move the screen reader to "Check your inbox" once it appears.
+  useEffect(() => {
+    if (!sent) return
+    const handle = heading.current ? findNodeHandle(heading.current) : null
+    if (handle) AccessibilityInfo.setAccessibilityFocus(handle)
+  }, [sent])
+
+  const backToSignIn = () => navigation.navigate('Login')
+
+  async function send(again = false) {
+    if (inProgress.current) return
+    setMessage('')
+    setStatus('')
+    setEmailError('')
+    if (!isValidEmail(email)) {
+      setEmailError(t('auth.emailInvalid'))
+      emailRef.current?.focus()
       return
     }
+    inProgress.current = true
     try {
       await forgotPassword(email)
-      setSubmitted(true)
-    } catch (err: any) {
-      Alert.alert('Error', err.message)
+      setResendAt(Date.now() + resendCooldown * 1000)
+      setRemaining(resendCooldown)
+      setSent(true)
+      if (again) setStatus(t('auth.resetLinkSent'))
+    } catch (err) {
+      if (isOffline(err)) setMessage(t('auth.offline'))
+      else if (err instanceof ApiError && err.code === 'RATE_LIMITED') {
+        setMessage(err.retryAfter ? t('auth.tooManyTries', { count: waitMinutes(err.retryAfter) }) : t('auth.rateLimited'))
+        if (err.retryAfter) setResendAt(Date.now() + err.retryAfter * 1000)
+      } else setMessage(t('auth.resetSendFailed'))
+    } finally {
+      inProgress.current = false
     }
-  }
-
-  if (submitted) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.content}>
-          <Text style={styles.title}>Check your email</Text>
-          <Text style={styles.subtitle}>
-            We've sent a password reset link to {email}. If it doesn't arrive in a few minutes, check your spam folder.
-          </Text>
-          <TouchableOpacity 
-            style={styles.button}
-            onPress={() => navigation.navigate('Login')}
-          >
-            <Text style={styles.buttonText}>Back to Login</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    )
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Reset Password</Text>
-          <Text style={styles.subtitle}>
-            Enter the email address associated with your account and we'll send you a link to reset your password.
-          </Text>
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email Address</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="john@example.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoFocus
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.top}>
+            <IconButton
+              icon="chevronLeft"
+              appearance="soft"
+              accessibilityLabel={sent ? t('auth.differentEmail') : t('auth.back')}
+              onPress={() => {
+                if (sent) {
+                  setSent(false)
+                  setMessage('')
+                  setStatus('')
+                } else if (navigation.canGoBack()) navigation.goBack()
+                else backToSignIn()
+              }}
             />
+            <AppText variant="label" tone="muted">{t('auth.forgotStep')}</AppText>
           </View>
 
-          <TouchableOpacity
-            style={[styles.button, isLoading && styles.buttonDisabled]}
-            onPress={handleReset}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Send Reset Link</Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            onPress={handleCancel}
-            style={styles.backButton}
-          >
-            <Text style={styles.backText}>Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+          {sent ? (
+            <>
+              <View style={styles.mail} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Icon name="mail" size={32} color={colors.accentText} />
+              </View>
+              <View style={styles.centered}>
+                <View ref={heading} accessible accessibilityRole="header">
+                  <AppText variant="title" align="center">{t('auth.inboxHeading')}</AppText>
+                </View>
+                <AppText tone="muted" align="center">{t('auth.inboxDescription', { email: email.trim() })}</AppText>
+              </View>
+              {message ? <AuthMessage message={message} /> : null}
+              {status ? <AuthMessage message={status} tone="muted" /> : null}
+              <View style={styles.actions}>
+                <Button label={t('auth.backToSignIn')} onPress={backToSignIn} />
+                <Button
+                  label={remaining > 0 ? t('auth.sendAgainIn', { time: clock(remaining) }) : t('auth.sendAgain')}
+                  variant="text"
+                  size="sm"
+                  disabled={remaining > 0 || isLoading}
+                  loading={isLoading}
+                  style={styles.again}
+                  onPress={() => send(true)}
+                />
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.header}>
+                <AppText variant="title" accessibilityRole="header">{t('auth.forgotHeading')}</AppText>
+                <AppText tone="muted">{t('auth.forgotDescription')}</AppText>
+              </View>
+              <TextField
+                ref={emailRef}
+                label={t('auth.emailLabel')}
+                autoFocus
+                keyboardType="email-address"
+                inputMode="email"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                value={email}
+                error={emailError}
+                returnKeyType="send"
+                onChangeText={(text) => { setEmail(text); setEmailError(''); setMessage('') }}
+                onSubmitEditing={() => send()}
+              />
+              {message ? <AuthMessage message={message} /> : null}
+              <View style={styles.actions}>
+                <Button label={t('auth.sendResetLink')} loading={isLoading} onPress={() => send()} />
+                <View style={styles.lost}>
+                  <AppText variant="caption" tone="muted" align="center">{t('auth.lostAccess')}</AppText>
+                  <Button
+                    label={t('auth.signInMobile')}
+                    variant="text"
+                    size="sm"
+                    role="link"
+                    onPress={() => navigation.navigate('Login', { tab: 'mobile' })}
+                  />
+                </View>
+              </View>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
-    padding: 24,
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { flexGrow: 1, padding: t.space.l, gap: t.space.m },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: t.size.touch },
+  header: { gap: t.space.s, marginVertical: t.space.s },
+  mail: {
+    alignSelf: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    marginTop: t.space.l,
+    backgroundColor: t.colors.ctaTint,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  header: {
-    marginBottom: 32,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 12,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#666',
-    lineHeight: 24,
-  },
-  form: {
-    width: '100%',
-  },
-  inputGroup: {
-    marginBottom: 24,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#E8E6E0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    backgroundColor: '#F9F9F9',
-  },
-  button: {
-    height: 52,
-    backgroundColor: '#2E6B45',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#2E6B45',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  backButton: {
-    alignItems: 'center',
-    marginTop: 24,
-    padding: 8,
-  },
-  backText: {
-    color: '#666',
-    fontSize: 15,
-  },
-})
+  centered: { gap: t.space.s, alignItems: 'center' },
+  actions: { marginTop: 'auto', gap: t.space.sm, paddingTop: t.space.m },
+  again: { alignSelf: 'center', minWidth: t.size.touch },
+  lost: { alignItems: 'center', gap: t.space.xxs },
+}))

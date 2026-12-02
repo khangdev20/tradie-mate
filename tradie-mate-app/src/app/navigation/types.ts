@@ -2,29 +2,36 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
 
 export type RootStackParamList = {
-  Auth: undefined
+  Auth: NavigatorScreenParams<AuthStackParamList> | undefined
   App: undefined
 }
 
 export type AuthStackParamList = {
-  Login: undefined
-  Phone: undefined
-  OTP: { phone: string }
+  /** `tab` opens a sign-in tab, e.g. from Forgot password or after a reset */
+  Login: { tab?: 'mobile' | 'email' } | undefined
+  OTP: { phone: string; mode?: 'signIn' | 'attachPhone' }
   TradeType: undefined
   Register: undefined
+  /** Resume email sign-up when onboarding is still PHONE_PENDING */
+  VerifyMobile: undefined
   ForgotPassword: undefined
+  /** `token` comes from the reset link and is cleared from the route once read */
   ResetPassword: { token: string }
   ABN: undefined
   DocumentUpload: undefined
 }
 
 export type AppTabParamList = {
-  Dashboard: undefined
+  Today: NavigatorScreenParams<TodayStackParamList> | undefined
   Jobs: NavigatorScreenParams<JobsStackParamList> | undefined
-  Calendar: undefined
   Invoices: NavigatorScreenParams<InvoicesStackParamList> | undefined
-  Notifications: undefined
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined
+}
+
+export type TodayStackParamList = {
+  Dashboard: undefined
+  Notifications: undefined
+  Calendar: undefined
 }
 
 export type JobsStackParamList = {
@@ -38,6 +45,8 @@ export type JobsStackParamList = {
   Knockoff: undefined
   Backlog: undefined
   Deadlines: undefined
+  PayOptions: { invoiceId?: string; amountCents?: number } | undefined
+  CashPaid: undefined
 }
 
 export type InvoicesStackParamList = {
@@ -45,6 +54,7 @@ export type InvoicesStackParamList = {
   InvoiceBuilder: { jobId: string }
   Signature: { invoiceId: string; amountCents: number }
   Payment: { invoiceId: string; amountCents: number }
+  PayOptions: { invoiceId?: string; amountCents?: number } | undefined
   Quote: undefined
   SnapDocket: undefined
   CashPaid: undefined
@@ -70,6 +80,8 @@ export type ProfileStackParamList = {
   Readiness: undefined
   Invite: undefined
   Account: undefined
+  Settings: undefined
+  Website: undefined
   /** Dev-only design system catalogue */
   DesignCatalog: undefined
   /** Dev-only offline dashboard preview */

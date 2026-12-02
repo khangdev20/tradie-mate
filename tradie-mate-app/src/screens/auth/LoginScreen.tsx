@@ -1,367 +1,387 @@
-import React, { useEffect, useState } from 'react'
-import {
-  AccessibilityInfo,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-  ActivityIndicator,
-  LayoutAnimation,
-  TextInput,
-  KeyboardAvoidingView,
-} from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useAuthStore } from '../../store/auth.store'
-import { GoogleIcon, AppleIcon } from '../../components/icons'
 import { useTranslation } from 'react-i18next'
+import { AppText } from '../../components/ds/AppText'
+import { Button } from '../../components/ds/Button'
+import { PhoneField, TextField } from '../../components/ds/TextField'
+import { AppleIcon, GoogleIcon } from '../../components/icons'
+import { AppConfig } from '../../constants/config'
+import { ApiError } from '../../services/apiService'
+import { AuthPreferences, type SignInTab } from '../../services/authPreferences'
+import { useAuthStore } from '../../store/auth.store'
+import { makeStyles, useTheme } from '../../theme'
 import { AuthMessage } from './AuthMessage'
+import {
+  continueOnboarding,
+  isOffline,
+  isValidEmail,
+  isValidMobile,
+  normaliseMobileInput,
+  toE164,
+  waitMinutes,
+} from './authForm'
 
-export const LoginScreen = ({ navigation }: any) => {
+export const LoginScreen = ({ navigation, route }: any) => {
   const { t } = useTranslation('common')
-  const { loginWithGoogle, loginWithApple, loginWithEmail, isLoading, needsReauth, error, clearError } = useAuthStore()
-  const [reduceMotion, setReduceMotion] = useState(true)
+  const styles = useStyles()
+  const { colors } = useTheme()
+  const { loginWithGoogle, loginWithApple, loginWithEmail, sendOtp, isLoading, needsReauth, error, clearError } =
+    useAuthStore()
 
-  useEffect(() => {
-    let mounted = true
-    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (mounted) setReduceMotion(enabled)
-    }).catch(() => {})
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion)
-    return () => { mounted = false; subscription.remove() }
-  }, [])
-  const [showEmail, setShowEmail] = useState(false)
+  const [tab, setTab] = useState<SignInTab>(() => route?.params?.tab ?? AuthPreferences.getSignInTab())
+  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [phoneError, setPhoneError] = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [message, setMessage] = useState('')
+  const [locked, setLocked] = useState(false)
+  const [pending, setPending] = useState<'mobile' | 'email' | null>(null)
+  const phoneRef = useRef<TextInput>(null)
+  const emailRef = useRef<TextInput>(null)
+  const passwordRef = useRef<TextInput>(null)
 
-  const handleGoogleLogin = async () => {
+  const clearMessages = useCallback(() => {
+    clearError()
+    setMessage('')
+    setPhoneError('')
+    setEmailError('')
+    setPasswordError('')
+  }, [clearError])
+
+  useEffect(() => {
+    clearError()
+  }, [clearError])
+
+  const selectTab = useCallback((next: SignInTab, focus = true) => {
+    setTab(next)
+    AuthPreferences.setSignInTab(next)
+    setLocked(false)
+    clearMessages()
+    if (focus) requestAnimationFrame(() => (next === 'mobile' ? phoneRef : emailRef).current?.focus())
+  }, [clearMessages])
+
+  // "Sign in with your mobile" on Forgot password opens this screen on the Mobile tab.
+  const requestedTab: SignInTab | undefined = route?.params?.tab
+  useEffect(() => {
+    if (requestedTab) selectTab(requestedTab, false)
+  }, [requestedTab, selectTab])
+
+  const submitMobile = async () => {
+    if (pending) return
+    clearMessages()
+    if (!isValidMobile(phone)) {
+      setPhoneError(t('auth.mobileInvalid'))
+      phoneRef.current?.focus()
+      return
+    }
+    setPending('mobile')
     try {
-      const { is_new_user, tradie_id } = await loginWithGoogle()
-      if (tradie_id) {
-        if (is_new_user) {
-          navigation.navigate('TradeType')
-        }
+      const number = toE164(phone)
+      await sendOtp(number)
+      navigation.navigate('OTP', { phone: number, mode: 'signIn' })
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'INVALID_PHONE_NUMBER') {
+        setPhoneError(t('auth.mobileInvalid'))
+        phoneRef.current?.focus()
+      } else if (isOffline(err)) {
+        setMessage(t('auth.offline'))
+      } else if (err instanceof ApiError && err.retryAfter) {
+        setMessage(t('auth.otpWait', { count: err.retryAfter }))
+      } else if (err instanceof ApiError && err.code === 'RATE_LIMITED') {
+        setMessage(t('auth.rateLimited'))
+      } else {
+        setMessage(t('auth.otpSendFailed'))
       }
-    } catch {}
+    } finally {
+      setPending(null)
+    }
   }
 
-  const handleAppleLogin = async () => {
+  const submitEmail = async () => {
+    if (pending || locked) return
+    clearMessages()
+    if (!isValidEmail(email)) {
+      setEmailError(t('auth.emailInvalid'))
+      emailRef.current?.focus()
+      return
+    }
+    if (!password) {
+      setPasswordError(t('auth.passwordRequired'))
+      passwordRef.current?.focus()
+      return
+    }
+    setPending('email')
     try {
-      const { is_new_user, tradie_id } = await loginWithApple()
-      if (tradie_id) {
-        if (is_new_user) {
-          navigation.navigate('TradeType')
-        }
+      await loginWithEmail(email.trim(), password)
+      continueOnboarding(navigation)
+    } catch (err) {
+      clearError()
+      if (err instanceof ApiError && err.code === 'INVALID_CREDENTIALS') {
+        setPasswordError(t('auth.credentialsInvalid'))
+        passwordRef.current?.focus()
+      } else if (err instanceof ApiError && err.code === 'RATE_LIMITED') {
+        setLocked(true)
+        setMessage(err.retryAfter
+          ? t('auth.tooManyTries', { count: waitMinutes(err.retryAfter) })
+          : t('auth.loginLockedDefault'))
+      } else if (isOffline(err)) {
+        setMessage(t('auth.offline'))
+      } else if (err instanceof ApiError && err.code === 'AUTH_UNAVAILABLE') {
+        setMessage(t('auth.authUnavailable'))
+      } else {
+        setMessage(t('auth.signInFailed'))
       }
-    } catch {}
+    } finally {
+      setPending(null)
+    }
   }
 
-  const handleEmailLogin = async () => {
+  const social = async (signIn: typeof loginWithGoogle) => {
+    clearMessages()
     try {
-      await loginWithEmail(email, password)
-    } catch {}
+      const { is_new_user, tradie_id } = await signIn()
+      if (tradie_id) continueOnboarding(navigation, is_new_user)
+    } catch {
+      // The store keeps the message in `error`, shown above.
+    }
   }
 
-  const toggleEmail = () => {
-    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
-    setShowEmail(!showEmail)
+  const busy = isLoading || pending !== null
+  const notice = message || error
+  const openLegal = (page: 'terms' | 'privacy') => {
+    Linking.openURL(`${AppConfig.webUrl}/${page}`).catch(() => {})
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.content}
-      >
-        <View style={styles.header}>
-          <Text style={styles.logo}>TradieMate</Text>
-          <Text accessibilityRole="header" style={styles.headline}>Welcome, tradie</Text>
-          <Text style={styles.subtext}>Sign in to start managing your jobs</Text>
-        </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.brand}>
+            <AppText variant="navTitle" tone="accent">TradieMate</AppText>
+            <AppText variant="label" tone="muted">{t('auth.tagline')}</AppText>
+          </View>
+          <AppText variant="title" accessibilityRole="header">{t('auth.signInHeading')}</AppText>
 
-        {needsReauth ? <AuthMessage message={t('auth.sessionEnded')} /> : null}
-        {error ? <AuthMessage message={error} /> : null}
+          {needsReauth ? <AuthMessage message={t('auth.sessionEnded')} /> : null}
 
-        <View style={styles.optionsContainer}>
-          <TouchableOpacity 
-            style={styles.phoneButton}
-            onPress={() => { clearError(); navigation.navigate('Phone') }}
-            disabled={isLoading}
-          >
-            <Text style={styles.phoneButtonText}>Continue with Phone Number</Text>
-          </TouchableOpacity>
-
-          <View style={styles.dividerContainer}>
-            <View style={styles.divider} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.divider} />
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('auth.signInWith')} style={styles.toggle}>
+            {(['mobile', 'email'] as const).map((option) => {
+              const checked = tab === option
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
+                  accessibilityState={{ checked }}
+                  disabled={busy}
+                  onPress={() => !checked && selectTab(option)}
+                  style={[styles.option, checked && styles.optionChecked]}
+                >
+                  <AppText variant="label" weight={checked ? '600' : '500'} tone={checked ? 'default' : 'muted'}>
+                    {t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
+                  </AppText>
+                </Pressable>
+              )
+            })}
           </View>
 
-          <TouchableOpacity 
-            style={styles.googleButton}
-            onPress={handleGoogleLogin}
-            disabled={isLoading}
-          >
-            <View style={styles.socialIconContainer}>
-              <GoogleIcon size={20} />
+          {tab === 'mobile' ? (
+            <View style={styles.form}>
+              <PhoneField
+                ref={phoneRef}
+                label={t('auth.phoneLabel')}
+                accessibilityLabel={t('auth.phoneAccessibleLabel')}
+                placeholder="412 345 678"
+                autoComplete="tel-national"
+                textContentType="telephoneNumber"
+                value={phone}
+                error={phoneError}
+                hint={t('auth.mobileHint')}
+                returnKeyType="go"
+                onChangeText={(text) => {
+                  setPhone(normaliseMobileInput(text))
+                  setPhoneError('')
+                  setMessage('')
+                }}
+                onSubmitEditing={submitMobile}
+              />
+              {notice ? <AuthMessage message={notice} /> : null}
+              <Button
+                label={pending === 'mobile' ? t('auth.sendingCode') : t('auth.textMeCode')}
+                loading={pending === 'mobile'}
+                disabled={busy && pending !== 'mobile'}
+                onPress={submitMobile}
+              />
             </View>
-            <Text style={styles.googleButtonText}>Continue with Google</Text>
-          </TouchableOpacity>
-
-          {Platform.OS === 'ios' && (
-            <TouchableOpacity 
-              style={styles.appleButton}
-              onPress={handleAppleLogin}
-              disabled={isLoading}
-            >
-              <View style={styles.socialIconContainer}>
-                <AppleIcon size={20} color="#FFFFFF" />
-              </View>
-              <Text style={styles.appleButtonText}>Continue with Apple</Text>
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity 
-            style={styles.moreOptions}
-            onPress={toggleEmail}
-          >
-            <Text style={styles.moreOptionsText}>
-              {showEmail ? 'Hide email options' : 'More sign in options'}
-            </Text>
-          </TouchableOpacity>
-
-          {showEmail && (
-            <View style={styles.emailContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Email address"
-                value={email}
-                onChangeText={setEmail}
+          ) : (
+            <View style={styles.form}>
+              {locked && notice ? <AuthMessage message={notice} /> : null}
+              <TextField
+                ref={emailRef}
+                label={t('auth.emailLabel')}
                 keyboardType="email-address"
+                inputMode="email"
                 autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                textContentType="username"
+                value={email}
+                error={emailError}
+                returnKeyType="next"
+                onChangeText={(text) => {
+                  setEmail(text)
+                  setEmailError('')
+                }}
+                onSubmitEditing={() => passwordRef.current?.focus()}
               />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
+              <TextField
+                ref={passwordRef}
+                label={t('auth.passwordLabel')}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                textContentType="password"
+                editable={!locked}
                 value={password}
-                onChangeText={setPassword}
-                secureTextEntry
+                error={passwordError}
+                returnKeyType="go"
+                onChangeText={(text) => {
+                  setPassword(text)
+                  setPasswordError('')
+                }}
+                onSubmitEditing={submitEmail}
+                trailing={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+                    onPress={() => setShowPassword((value) => !value)}
+                    style={styles.reveal}
+                  >
+                    <AppText variant="label" weight="500" tone="muted">
+                      {t(showPassword ? 'auth.hide' : 'auth.show')}
+                    </AppText>
+                  </Pressable>
+                }
               />
-              <TouchableOpacity 
-                style={styles.signInButton}
-                onPress={handleEmailLogin}
-                disabled={isLoading || !email || !password}
-              >
-                {isLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.signInButtonText}>Sign In</Text>}
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
+              <Button
+                label={t('auth.forgotPasswordLink')}
+                variant="text"
+                size="sm"
+                role="link"
                 onPress={() => navigation.navigate('ForgotPassword')}
-                style={styles.forgotPassword}
-              >
-                <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-              </TouchableOpacity>
+              />
+              {!locked && notice ? <AuthMessage message={notice} /> : null}
+              <Button
+                label={pending === 'email' ? t('auth.signingIn') : t('auth.signIn')}
+                loading={pending === 'email'}
+                disabled={locked || (busy && pending !== 'email')}
+                onPress={submitEmail}
+              />
             </View>
           )}
-        </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>New to TradieMate?</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.link}>Create account</Text>
-          </TouchableOpacity>
-        </View>
-
-        {isLoading && (
-          <View style={styles.overlay}>
-            <ActivityIndicator size="large" color="#2E6B45" />
+          <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={styles.rule} />
+            <AppText variant="label" tone="muted">{t('auth.orContinueWith')}</AppText>
+            <View style={styles.rule} />
           </View>
-        )}
+          <View style={styles.socials}>
+            {Platform.OS === 'ios' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('auth.continueApple')}
+                disabled={busy}
+                onPress={() => social(loginWithApple)}
+                style={[styles.social, styles.apple, busy && styles.dim]}
+              >
+                <AppleIcon size={20} color={colors.onInverse} />
+                <AppText variant="button" tone="onInverse">{t('auth.continueApple')}</AppText>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
+              disabled={busy}
+              onPress={() => social(loginWithGoogle)}
+              style={[styles.social, styles.google, busy && styles.dim]}
+            >
+              <GoogleIcon size={20} />
+              <AppText variant="button">
+                {Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
+              </AppText>
+            </Pressable>
+          </View>
+
+          <View style={styles.footer}>
+            <AppText variant="caption" tone="muted" align="center">{t('auth.noCut')}</AppText>
+            <View style={styles.footerRow}>
+              <AppText variant="label" tone="muted">{t('auth.newHere')}</AppText>
+              <Button
+                label={t('auth.createAccount')}
+                variant="text"
+                size="sm"
+                role="link"
+                onPress={() => { clearMessages(); navigation.navigate('Register') }}
+              />
+            </View>
+            <View style={styles.footerRow}>
+              <Button label={t('auth.terms')} variant="text" size="sm" role="link" onPress={() => openLegal('terms')} />
+              <AppText variant="label" tone="muted" importantForAccessibility="no">·</AppText>
+              <Button label={t('auth.privacy')} variant="text" size="sm" role="link" onPress={() => openLegal('privacy')} />
+            </View>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 48,
-  },
-  logo: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#2E6B45',
-    marginBottom: 16,
-  },
-  headline: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1A1A1A',
-    marginBottom: 8,
-  },
-  subtext: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-  },
-  optionsContainer: {
-    width: '100%',
-  },
-  phoneButton: {
-    height: 52,
-    backgroundColor: '#2E6B45',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-    shadowColor: '#2E6B45',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  phoneButtonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  dividerContainer: {
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { flexGrow: 1, padding: t.space.l, gap: t.space.m },
+  brand: { gap: t.space.xxs, marginBottom: t.space.s },
+  toggle: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 16,
+    gap: t.space.xs,
+    padding: t.space.xs,
+    borderRadius: t.radius.control,
+    backgroundColor: t.colors.fillSoft,
   },
-  divider: {
+  option: {
     flex: 1,
-    height: 1,
-    backgroundColor: '#E8E6E0',
-  },
-  dividerText: {
-    marginHorizontal: 16,
-    color: '#999',
-    fontSize: 14,
-  },
-  googleButton: {
-    height: 52,
-    backgroundColor: '#fff',
+    minHeight: t.size.touch,
+    borderRadius: t.radius.segment,
     borderWidth: 1,
-    borderColor: '#E8E6E0',
-    borderRadius: 12,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionChecked: {
+    backgroundColor: t.colors.segmentSelected,
+    borderColor: t.colors.hairline,
+  },
+  form: { gap: t.space.m },
+  reveal: { minWidth: t.size.touch, minHeight: t.size.touch, alignItems: 'center', justifyContent: 'center' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, marginTop: t.space.s },
+  rule: { flex: 1, height: 1, backgroundColor: t.colors.hairline },
+  socials: { flexDirection: 'row', gap: t.space.sm },
+  social: {
+    flex: 1,
+    minHeight: t.size.buttonMd,
+    borderRadius: t.radius.control,
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
+    gap: t.space.s,
   },
-  socialIconContainer: {
-    marginRight: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  googleButtonText: {
-    color: '#1A1A1A',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  appleButton: {
-    height: 52,
-    backgroundColor: '#000',
-    borderRadius: 12,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  appleButtonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  moreOptions: {
-    alignItems: 'center',
-    marginTop: 8,
-    padding: 8,
-  },
-  moreOptionsText: {
-    color: '#666',
-    fontSize: 15,
-  },
-  emailContainer: {
-    marginTop: 16,
-  },
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#E8E6E0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: '#F9F9F9',
-  },
-  signInButton: {
-    height: 52,
-    backgroundColor: '#1A1A1A',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  signInButtonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  forgotPassword: {
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  forgotPasswordText: {
-    color: '#2E6B45',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 48,
-  },
-  footerText: {
-    color: '#666',
-    fontSize: 16,
-  },
-  link: {
-    color: '#2E6B45',
-    fontSize: 16,
-    fontWeight: '700',
-    marginLeft: 8,
-  },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  errorToast: {
-    position: 'absolute',
-    bottom: 40,
-    left: 24,
-    right: 24,
-    backgroundColor: '#FF3B30',
-    padding: 16,
-    borderRadius: 12,
-  },
-  errorText: {
-    color: '#fff',
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-})
+  apple: { backgroundColor: t.colors.inverse },
+  google: { backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.hairlineStrong },
+  dim: { opacity: 0.45 },
+  footer: { marginTop: t.space.m, gap: t.space.xs, alignItems: 'center' },
+  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.s },
+}))
