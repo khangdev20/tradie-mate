@@ -45,10 +45,15 @@ temp/
 
 # React Native generated output
 tradie-mate-app/ios/build/
+tradie-mate-app/ios/build-device/
 tradie-mate-app/scratch/TestApp/
 
 # AI Agent directories
 .gemini/
+# Kilo local session/tooling state (not product source)
+.kilo/
+# Claude local tooling state (not product source)
+tradie-mate-app/.claude/
 
 
 design/.backup/
