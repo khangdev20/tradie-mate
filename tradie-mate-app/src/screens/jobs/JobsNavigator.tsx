@@ -13,7 +13,7 @@ import { PaymentScreen } from '../invoices/PaymentScreen'
 import { PayOptionsScreen } from '../invoices/PayOptionsScreen'
 import { CashPaidScreen } from '../invoices/CashPaidScreen'
 import { JobsStackParamList } from '../../app/navigation/types'
-import { ThemeProvider } from '../../theme'
+import { ThemeProvider } from '@tradiemate/ui-native'
 
 const Stack = createNativeStackNavigator<JobsStackParamList>()
 

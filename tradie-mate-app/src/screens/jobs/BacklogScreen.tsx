@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { JobsStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, Card, HeroValue, ListGroup, ListRow, NavHeader, Screen, ScreenFooter } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Banner, Button, Card, HeroValue, ListGroup, ListRow, NavHeader, Screen, ScreenFooter } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<JobsStackParamList, 'Backlog'>
 

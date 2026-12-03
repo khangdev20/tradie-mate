@@ -2,8 +2,8 @@ import React from 'react'
 import { FlatList, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Avatar, Card, Fab, HeroValue, ListRow, NavHeader, Screen, ScreenFooter } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Avatar, Card, Fab, HeroValue, ListRow, NavHeader, Screen, ScreenFooter } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Expenses'>
 

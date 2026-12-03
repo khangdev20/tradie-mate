@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react'
+import { View, FlatList, RefreshControl, ActivityIndicator } from 'react-native'
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
-import { FormField } from '../../components/ui/FormField'
-import { StatusBadge } from '../../components/ui/StatusBadge'
-import { EmptyState } from '../../components/ui/EmptyState'
+  useTheme,
+  makeStyles,
+  LargeTitle,
+  IconButton,
+  SearchField,
+  Chip,
+  SectionLabel,
+  ListRow,
+  StatusText,
+  EmptyState,
+  AppText,
+} from '@tradiemate/ui-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { format, isToday, isTomorrow } from 'date-fns'
 import api from '../../services/apiService'
@@ -24,6 +22,8 @@ import { saveLocalJobs, getLocalJobs } from '../../offline/repositories/jobRepos
 const STATUS_FILTERS = ['ALL', 'UPCOMING', 'COMMUTING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
 
 export function JobListScreen({ navigation }: any) {
+  const { colors } = useTheme()
+  const styles = useStyles()
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -74,15 +74,15 @@ export function JobListScreen({ navigation }: any) {
     return queue.some((item) => item.action === 'UPDATE_STATUS' && item.payload.jobId === jobId)
   }
 
-  const getStatusVariant = (status: string) => {
+  const getStatusTone = (status: string) => {
     switch (status) {
-      case 'COMPLETED': return 'success'
-      case 'COMMUTING': return 'info'
-      case 'IN_PROGRESS': return 'cta'
+      case 'COMPLETED': return 'positive'
+      case 'COMMUTING': return 'neutral'
+      case 'IN_PROGRESS': return 'positive'
       case 'UPCOMING':
       case 'PENDING': return 'warning'
       case 'CANCELLED': return 'danger'
-      default: return 'stone'
+      default: return 'neutral'
     }
   }
 
@@ -91,7 +91,7 @@ export function JobListScreen({ navigation }: any) {
       filter === 'ALL' ||
       job.status === filter ||
       (filter === 'UPCOMING' && job.status === 'PENDING')
-    const matchesSearch = 
+    const matchesSearch =
       job.title.toLowerCase().includes(search.toLowerCase()) ||
       job.customerName?.toLowerCase().includes(search.toLowerCase()) ||
       job.address.toLowerCase().includes(search.toLowerCase())
@@ -127,25 +127,27 @@ export function JobListScreen({ navigation }: any) {
   const jobSections = groupJobs(filteredJobs)
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>My Jobs</Text>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={() => navigation.navigate('NewJob')}
-        >
-          <MaterialCommunityIcons name="plus" size={24} color={Colors.white} />
-        </TouchableOpacity>
+    <View style={styles.container}>
+      <View style={styles.headerPad}>
+        <LargeTitle
+          title="My Jobs"
+          right={
+            <IconButton
+              icon="plus"
+              accessibilityLabel="New job"
+              onPress={() => navigation.navigate('NewJob')}
+            />
+          }
+        />
       </View>
 
       {/* Search Input */}
       <View style={styles.searchBar}>
-        <FormField
-          label=""
+        <SearchField
+          accessibilityLabel="Search jobs"
           placeholder="Search client, job title, or address..."
           value={search}
           onChangeText={setSearch}
-          containerStyle={{ marginBottom: 0 }}
         />
       </View>
 
@@ -157,29 +159,27 @@ export function JobListScreen({ navigation }: any) {
           showsHorizontalScrollIndicator={false}
           keyExtractor={(item) => item}
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.filterChip, filter === item && styles.filterChipActive]}
+            <Chip
+              role="radio"
+              label={item.charAt(0) + item.slice(1).toLowerCase()}
+              selected={filter === item}
               onPress={() => setFilter(item)}
-            >
-              <Text style={[styles.filterText, filter === item && styles.filterTextActive]}>
-                {item.charAt(0) + item.slice(1).toLowerCase()}
-              </Text>
-            </TouchableOpacity>
+            />
           )}
-          contentContainerStyle={{ paddingHorizontal: Spacing.lg }}
+          contentContainerStyle={styles.filterContent}
         />
       </View>
 
       {loading && !refreshing ? (
         <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={Colors.cta} />
+          <ActivityIndicator size="large" color={colors.accent} />
         </View>
       ) : jobSections.length === 0 ? (
         <EmptyState
           title="No jobs found"
-          description={search || filter !== 'ALL' ? "Try adjusting your search query or status filter." : "Get started by adding your first job today."}
-          iconName="briefcase-outline"
-          actionTitle={search || filter !== 'ALL' ? undefined : "Add First Job"}
+          message={search || filter !== 'ALL' ? "Try adjusting your search query or status filter." : "Get started by adding your first job today."}
+          icon="briefcase"
+          actionLabel={search || filter !== 'ALL' ? undefined : "Add First Job"}
           onActionPress={search || filter !== 'ALL' ? undefined : () => navigation.navigate('NewJob')}
         />
       ) : (
@@ -187,41 +187,39 @@ export function JobListScreen({ navigation }: any) {
           data={jobSections}
           keyExtractor={(item) => item.title}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
           }
           renderItem={({ item: section }) => (
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>{section.title}</Text>
-              {section.data.map((job) => {
+              <SectionLabel label={section.title} style={styles.sectionLabel} />
+              {section.data.map((job, i) => {
                 const unsynced = isJobUnsynced(job.id)
                 return (
-                  <TouchableOpacity
+                  <ListRow
                     key={job.id}
-                    style={styles.jobItem}
+                    size="lg"
+                    divider={i < section.data.length - 1}
+                    leading={
+                      <View style={styles.jobTimeContainer}>
+                        <AppText variant="bodyStrong">
+                          {format(new Date(job.scheduledAt), 'HH:mm')}
+                        </AppText>
+                        {unsynced && (
+                          <MaterialCommunityIcons
+                            name="alert-circle"
+                            size={14}
+                            color={colors.warnText}
+                            style={styles.unsyncedDot}
+                          />
+                        )}
+                      </View>
+                    }
+                    title={job.title}
+                    subtitle={`${job.customerName || 'No Name'} · ${job.address}`}
+                    trailing={<StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />}
+                    chevron
                     onPress={() => navigation.navigate('JobDetail', { jobId: job.id })}
-                  >
-                    <View style={styles.jobTimeContainer}>
-                      <Text style={styles.timeText}>
-                        {format(new Date(job.scheduledAt), 'HH:mm')}
-                      </Text>
-                      {unsynced && (
-                        <MaterialCommunityIcons 
-                          name="alert-circle" 
-                          size={14} 
-                          color={Colors.warning} 
-                          style={styles.unsyncedDot} 
-                        />
-                      )}
-                    </View>
-                    <View style={styles.jobDetails}>
-                      <Text style={styles.jobItemTitle}>{job.title}</Text>
-                      <Text style={styles.jobItemSubtitle}>
-                        {job.customerName || 'No Name'} · {job.address}
-                      </Text>
-                    </View>
-                    <StatusBadge label={job.status} variant={getStatusVariant(job.status)} showDot={true} />
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textDisabled} />
-                  </TouchableOpacity>
+                  />
                 )
               })}
             </View>
@@ -229,65 +227,28 @@ export function JobListScreen({ navigation }: any) {
           contentContainerStyle={styles.listContent}
         />
       )}
-    </SafeAreaView>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: t.colors.bg,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  title: {
-    fontSize: Typography.sizes.title,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.cta,
-    justifyContent: 'center',
-    alignItems: 'center',
+  headerPad: {
+    paddingHorizontal: t.size.screenPadding,
   },
   searchBar: {
-    paddingHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
+    paddingHorizontal: t.size.screenPadding,
+    marginBottom: t.space.m,
   },
   filterRow: {
-    marginBottom: Spacing.md,
-    height: 36,
+    marginBottom: t.space.m,
   },
-  filterChip: {
-    paddingHorizontal: Spacing.md,
-    height: 32,
-    justifyContent: 'center',
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    marginRight: Spacing.sm,
-  },
-  filterChipActive: {
-    backgroundColor: Colors.cta,
-    borderColor: Colors.cta,
-  },
-  filterText: {
-    fontSize: 13,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  filterTextActive: {
-    color: Colors.white,
+  filterContent: {
+    paddingHorizontal: t.size.screenPadding,
+    gap: t.space.s,
   },
   loaderContainer: {
     flex: 1,
@@ -295,55 +256,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    paddingBottom: Spacing.xxl,
+    paddingBottom: t.space.xxl,
   },
   sectionContainer: {
-    paddingHorizontal: Spacing.lg,
-    marginBottom: Spacing.lg,
+    paddingHorizontal: t.size.screenPadding,
+    marginBottom: t.space.l,
   },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: Spacing.sm,
-  },
-  jobItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    padding: Spacing.md,
-    borderRadius: Radius.card,
-    marginBottom: Spacing.sm,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+  sectionLabel: {
+    marginBottom: t.space.s,
   },
   jobTimeContainer: {
     width: 60,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  timeText: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
   unsyncedDot: {
     marginLeft: 4,
   },
-  jobDetails: {
-    flex: 1,
-    marginRight: Spacing.xs,
-  },
-  jobItemTitle: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  jobItemSubtitle: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-})
+}))

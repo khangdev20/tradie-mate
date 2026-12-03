@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, Card, ListGroup, ListRow, NavHeader, ProgressSegments, Screen, ScreenFooter, StatusText } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Banner, Button, Card, ListGroup, ListRow, NavHeader, ProgressSegments, Screen, ScreenFooter, StatusText } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Readiness'>
 

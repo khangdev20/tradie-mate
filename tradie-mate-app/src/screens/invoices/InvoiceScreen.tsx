@@ -1,25 +1,25 @@
 import React, { useState } from 'react'
+import { View, FlatList, ScrollView, Alert } from 'react-native'
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  FlatList,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
+  useTheme,
+  makeStyles,
+  Screen,
+  ScreenFooter,
+  NavHeader,
+  Card,
+  Button,
+  TextField,
+  Chip,
+  IconButton,
+  KeyValue,
+  SectionLabel,
+  AppText,
+} from '@tradiemate/ui-native'
 import { calculateGST, formatAUD } from '../../utils/gst'
-import { AppButton } from '../../components/ui/AppButton'
-import { FormField } from '../../components/ui/FormField'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import api from '../../services/apiService'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
-import { useHaptics } from '../../hooks/useHaptics'
+import { useHaptics } from '@tradiemate/ui-native'
 import { saveOfflineInvoice } from '../../offline/repositories/invoiceRepository'
 
 interface LineItem {
@@ -38,6 +38,8 @@ const QUICK_CHIPS = [
 
 export function InvoiceScreen({ route, navigation }: any) {
   const { jobId } = route.params || {}
+  const { colors } = useTheme()
+  const styles = useStyles()
   const { isConnected } = useNetworkState()
   const { addToQueue } = useOfflineQueue()
   const { triggerLight } = useHaptics()
@@ -84,10 +86,10 @@ export function InvoiceScreen({ route, navigation }: any) {
     if (!customDesc.trim() || !customPrice.trim()) return
     const priceFloat = parseFloat(customPrice)
     if (isNaN(priceFloat)) return
-    
+
     const priceCents = Math.round(priceFloat * 100)
     setItems([...items, { id: Math.random().toString(), description: customDesc.trim(), qty: 1, priceCents }])
-    
+
     setCustomDesc('')
     setCustomPrice('')
     setShowCustomForm(false)
@@ -152,340 +154,179 @@ export function InvoiceScreen({ route, navigation }: any) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Invoice Builder</Text>
-      </View>
-
-      <View style={styles.content}>
-        <View style={styles.listContainer}>
-          <FlatList
-            data={items}
-            keyExtractor={item => item.id}
-            renderItem={({ item }) => (
-              <View style={styles.itemRow}>
-                <View style={styles.itemInfo}>
-                  <Text style={styles.itemDescription}>{item.description}</Text>
-                  <Text style={styles.itemSubtext}>
-                    {formatAUD(item.priceCents)} each
-                  </Text>
-                </View>
-                
-                {/* Large quantity selector buttons */}
-                <View style={styles.qtyContainer}>
-                  <TouchableOpacity 
-                    style={styles.qtyBtn} 
-                    onPress={() => adjustQty(item.id, -1)}
-                  >
-                    <MaterialCommunityIcons name="minus" size={20} color={Colors.textPrimary} />
-                  </TouchableOpacity>
-                  <Text style={styles.qtyText}>{item.qty}</Text>
-                  <TouchableOpacity 
-                    style={styles.qtyBtn} 
-                    onPress={() => adjustQty(item.id, 1)}
-                  >
-                    <MaterialCommunityIcons name="plus" size={20} color={Colors.textPrimary} />
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={styles.itemTotal}>{formatAUD(item.priceCents * item.qty)}</Text>
-                <TouchableOpacity onPress={() => removeItem(item.id)} style={styles.deleteButton}>
-                  <MaterialCommunityIcons name="trash-can-outline" size={20} color={Colors.danger} />
-                </TouchableOpacity>
-              </View>
-            )}
-            ListFooterComponent={
-              showCustomForm ? (
-                <View style={styles.customForm}>
-                  <FormField
-                    label="Description"
-                    placeholder="e.g. Copper elbows"
-                    value={customDesc}
-                    onChangeText={setCustomDesc}
-                  />
-                  <FormField
-                    label="Price ($)"
-                    placeholder="e.g. 15.50"
-                    value={customPrice}
-                    onChangeText={customPrice => setCustomPrice(customPrice)}
-                    keyboardType="numeric"
-                  />
-                  <View style={styles.customFormActions}>
-                    <TouchableOpacity 
-                      style={[styles.smallBtn, { backgroundColor: Colors.surface }]}
-                      onPress={() => setShowCustomForm(false)}
-                    >
-                      <Text style={styles.smallBtnText}>Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity 
-                      style={[styles.smallBtn, { backgroundColor: Colors.cta }]}
-                      onPress={handleAddCustom}
-                    >
-                      <Text style={[styles.smallBtnText, { color: Colors.white }]}>Add</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ) : (
-                <TouchableOpacity 
-                  style={styles.addItemButton}
-                  onPress={() => setShowCustomForm(true)}
-                >
-                  <MaterialCommunityIcons name="plus" size={20} color={Colors.cta} />
-                  <Text style={styles.addItemText}>Add Custom Line Item</Text>
-                </TouchableOpacity>
-              )
-            }
+    <Screen
+      header={<NavHeader title="Invoice Builder" onLeadingPress={() => navigation.goBack()} />}
+      footer={
+        <ScreenFooter>
+          <Button
+            label={`Generate Invoice · ${formatAUD(total)}`}
+            onPress={handleGenerateInvoice}
+            variant="primary"
+            size="lg"
+            loading={loading}
           />
-        </View>
-
-        {/* Reusable Item Chips */}
-        <View style={styles.chipsRow}>
-          <Text style={styles.sectionHeading}>Materials & Presets</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollChips}>
-            {QUICK_CHIPS.map((chip, idx) => (
-              <TouchableOpacity 
-                key={idx} 
-                style={styles.chip}
-                onPress={() => addItem(chip.label, chip.price)}
-              >
-                <Text style={styles.chipText}>{chip.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Invoice Summary */}
-        <View style={styles.summaryContainer}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
-            <Text style={styles.summaryValue}>{formatAUD(subtotal)}</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <View style={styles.gstRow}>
-              <Text style={styles.summaryLabel}>GST (10%)</Text>
-              <View style={styles.gstBadge}>
-                <Text style={styles.gstBadgeText}>GST FREE FOR APPRENTICES?</Text>
+        </ScreenFooter>
+      }
+    >
+      <View style={styles.listContainer}>
+        <FlatList
+          data={items}
+          keyExtractor={item => item.id}
+          renderItem={({ item }) => (
+            <View style={styles.itemRow}>
+              <View style={styles.itemInfo}>
+                <AppText variant="bodyStrong">{item.description}</AppText>
+                <AppText variant="caption" tone="muted" style={styles.itemSubtext}>
+                  {formatAUD(item.priceCents)} each
+                </AppText>
               </View>
-            </View>
-            <Text style={styles.summaryValue}>{formatAUD(gst)}</Text>
-          </View>
-          <View style={[styles.summaryRow, styles.totalRow]}>
-            <Text style={styles.totalLabel}>TOTAL</Text>
-            <Text style={styles.totalValue}>{formatAUD(total)}</Text>
-          </View>
-        </View>
 
-        <AppButton 
-          title={`Generate Invoice · ${formatAUD(total)}`}
-          onPress={handleGenerateInvoice}
-          variant="primary"
-          size="large"
-          loading={loading}
+              {/* Large quantity selector buttons */}
+              <View style={styles.qtyContainer}>
+                <IconButton
+                  icon="minus"
+                  accessibilityLabel="Decrease quantity"
+                  appearance="soft"
+                  onPress={() => adjustQty(item.id, -1)}
+                />
+                <AppText variant="bodyStrong" style={styles.qtyText}>{item.qty}</AppText>
+                <IconButton
+                  icon="plus"
+                  accessibilityLabel="Increase quantity"
+                  appearance="soft"
+                  onPress={() => adjustQty(item.id, 1)}
+                />
+              </View>
+
+              <AppText variant="bodyStrong" style={styles.itemTotal}>{formatAUD(item.priceCents * item.qty)}</AppText>
+              <IconButton
+                icon="trash"
+                accessibilityLabel="Remove item"
+                color={colors.dangerText}
+                onPress={() => removeItem(item.id)}
+              />
+            </View>
+          )}
+          ListFooterComponent={
+            showCustomForm ? (
+              <Card tone="surface" padding="md" style={styles.customForm}>
+                <TextField
+                  label="Description"
+                  placeholder="e.g. Copper elbows"
+                  value={customDesc}
+                  onChangeText={setCustomDesc}
+                  containerStyle={styles.fieldGap}
+                />
+                <TextField
+                  label="Price ($)"
+                  placeholder="e.g. 15.50"
+                  value={customPrice}
+                  onChangeText={customPrice => setCustomPrice(customPrice)}
+                  keyboardType="numeric"
+                />
+                <View style={styles.customFormActions}>
+                  <Button label="Cancel" variant="secondary" size="sm" fullWidth={false} onPress={() => setShowCustomForm(false)} />
+                  <Button label="Add" variant="primary" size="sm" fullWidth={false} onPress={handleAddCustom} />
+                </View>
+              </Card>
+            ) : (
+              <Button
+                label="Add Custom Line Item"
+                icon="plus"
+                variant="text"
+                size="sm"
+                style={styles.addItemButton}
+                onPress={() => setShowCustomForm(true)}
+              />
+            )
+          }
         />
       </View>
-    </SafeAreaView>
+
+      {/* Reusable Item Chips */}
+      <View style={styles.chipsRow}>
+        <SectionLabel label="Materials & Presets" style={styles.sectionHeading} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollChips}>
+          {QUICK_CHIPS.map((chip, idx) => (
+            <Chip
+              key={idx}
+              label={chip.label}
+              onPress={() => addItem(chip.label, chip.price)}
+            />
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Invoice Summary */}
+      <Card tone="surface" padding="lg" style={styles.summaryContainer}>
+        <KeyValue label="Subtotal" value={formatAUD(subtotal)} />
+        <KeyValue label="GST (10%)" value={formatAUD(gst)} />
+        <AppText variant="caption" tone="warning" style={styles.gstTag}>GST FREE FOR APPRENTICES?</AppText>
+        <KeyValue label="TOTAL" value={formatAUD(total)} strong valueTone="accent" divider={false} />
+      </Card>
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  headerTitle: {
-    marginLeft: Spacing.md,
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  content: {
-    flex: 1,
-    padding: Spacing.lg,
-  },
+const useStyles = makeStyles((t) => ({
   listContainer: {
     flex: 1,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
-    padding: Spacing.md,
-    borderRadius: Radius.element,
-    marginBottom: Spacing.sm,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+    paddingVertical: t.space.s,
+    borderBottomWidth: 1,
+    borderBottomColor: t.colors.hairline,
+    gap: t.space.s,
   },
   itemInfo: {
     flex: 1,
   },
-  itemDescription: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
   itemSubtext: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
     marginTop: 2,
   },
   qtyContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.element,
-    marginRight: Spacing.md,
-  },
-  qtyBtn: {
-    width: 52,
-    height: 52,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
   },
   qtyText: {
     paddingHorizontal: 8,
-    fontSize: 14,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
   },
   itemTotal: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    marginRight: Spacing.md,
     minWidth: 60,
     textAlign: 'right',
   },
-  deleteButton: {
-    padding: Spacing.xs,
-  },
   addItemButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.md,
-    marginTop: Spacing.sm,
-  },
-  addItemText: {
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-    marginLeft: Spacing.xs,
+    marginTop: t.space.sm,
+    alignSelf: 'center',
   },
   customForm: {
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.element,
-    padding: Spacing.md,
-    marginTop: Spacing.sm,
+    marginTop: t.space.sm,
+  },
+  fieldGap: {
+    marginBottom: t.space.m,
   },
   customFormActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: Spacing.sm,
-  },
-  smallBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: Radius.element,
-    marginLeft: Spacing.sm,
-  },
-  smallBtnText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: Colors.textPrimary,
+    marginTop: t.space.sm,
+    gap: t.space.s,
   },
   sectionHeading: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: Colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: Spacing.sm,
+    marginBottom: t.space.s,
   },
   chipsRow: {
-    marginVertical: Spacing.md,
+    marginVertical: t.space.m,
   },
   scrollChips: {
     paddingVertical: 4,
-  },
-  chip: {
-    backgroundColor: Colors.ctaPale,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.pill,
-    marginRight: Spacing.sm,
-    borderWidth: 0.5,
-    borderColor: Colors.ctaLight,
-  },
-  chipText: {
-    color: Colors.cta,
-    fontSize: Typography.sizes.micro,
-    fontWeight: Typography.weights.medium,
+    gap: t.space.s,
   },
   summaryContainer: {
-    backgroundColor: Colors.white,
-    padding: Spacing.lg,
-    borderRadius: Radius.card,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.sm,
+  gstTag: {
+    marginBottom: t.space.s,
   },
-  summaryLabel: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-  },
-  summaryValue: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textPrimary,
-  },
-  gstRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  gstBadge: {
-    backgroundColor: Colors.warningPale,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: Radius.sm,
-    marginLeft: Spacing.xs,
-  },
-  gstBadgeText: {
-    fontSize: 8,
-    color: Colors.warning,
-    fontWeight: 'bold',
-  },
-  totalRow: {
-    marginTop: Spacing.md,
-    paddingTop: Spacing.md,
-    borderTopWidth: 0.5,
-    borderTopColor: Colors.border,
-  },
-  totalLabel: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  totalValue: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: 'bold',
-    color: Colors.cta,
-  },
-})
+}))

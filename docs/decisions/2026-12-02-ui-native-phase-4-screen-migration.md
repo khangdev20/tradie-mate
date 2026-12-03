@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date created:** 2026-12-02
-- **Status:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
 - **Scope of impact:** `tradie-mate-app` only (imports, 7 screens' presentation, shim/deprecated-component deletion, new render tests). **No change** to `packages/ui-native` components, logic, navigation, API, stores, i18n, copy or business rules. No new dependencies. No git commit.
 - **Related spec:** [`docs/specs/2026-12-02-ui-native-package.md`](../specs/2026-12-02-ui-native-package.md) §9 (migration) and §10 (verification), Phase 4.
 - **Related decisions:** [ADR-0034 ui-native extraction (Phases 1–2, APPROVED)](2026-12-02-ui-native-package-extraction.md) — this ADR executes its planned Phase 4 shim removal; [ADR 2026-11-28 mobile UI component library](2026-11-28-mobile-ui-component-library.md) — **a11y audit and contrast measurements stay in force**; [ADR-0015 scope freeze](2026-11-30-scope-freeze-and-anti-over-engineering-boundaries.md) — no B1–B8 boundary is crossed (no new package, provider, route or table; presentation-only work inside the existing app); [ADR-0032 tab bar parity](2026-12-01-mobile-tab-bar-design-parity.md).
@@ -141,7 +141,7 @@ Per batch (4a, 4b, 4c), fix or revert before moving on:
 ---
 
 ## 5. Human Sign-off
-- **Decision:** `PENDING_HUMAN_APPROVAL`
-- **Approver:** `<Name / Handle>`
-- **Date approved:** `<YYYY-MM-DD>`
-- **Notes / Attached conditions:** `<None / Details of requested changes>`
+- **Decision:** `APPROVED`
+- **Approver:** User (chat request, 2026-12-03: "check ADR-0038, and approve then execute please")
+- **Date approved:** 2026-12-03
+- **Notes / Attached conditions:** Execute batches 4a → 4b → 4c in order with per-batch verification; keep the 6 board-less screens untouched; do not edit `packages/ui-native`; no git commit.

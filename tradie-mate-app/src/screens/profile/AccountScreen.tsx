@@ -3,8 +3,8 @@ import { useWindowDimensions, View } from 'react-native'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AppTabParamList, ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Avatar, Banner, Button, Card, Icon, IconButton, LargeTitle, ListGroup, ListRow, Screen, ScreenFooter, StatusDot, type IconName } from '../../components/ds'
-import { makeStyles, useTheme } from '../../theme'
+import { AppText, Avatar, Banner, Button, Card, Icon, IconButton, LargeTitle, ListGroup, ListRow, Screen, ScreenFooter, StatusDot, type IconName } from '@tradiemate/ui-native'
+import { makeStyles, useTheme } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Account'>
 

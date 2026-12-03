@@ -13,8 +13,8 @@ import {
   NavHeader,
   Screen,
   ScreenFooter,
-} from '../../components/ds'
-import { makeStyles, useTheme } from '../../theme'
+} from '@tradiemate/ui-native'
+import { makeStyles, useTheme } from '@tradiemate/ui-native'
 import { formatAUD } from '../../utils/gst'
 
 type Props = NativeStackScreenProps<InvoicesStackParamList, 'PayOptions'>

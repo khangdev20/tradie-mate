@@ -24,7 +24,7 @@ import { InviteScreen } from './InviteScreen'
 import { AccountScreen } from './AccountScreen'
 import { WebsiteScreen } from './WebsiteScreen'
 import { SettingsScreen } from '../settings/SettingsScreen'
-import { ThemeProvider } from '../../theme'
+import { ThemeProvider } from '@tradiemate/ui-native'
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>()
 

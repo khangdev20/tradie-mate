@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { Keyboard, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { InvoicesStackParamList } from '../../app/navigation/types'
-import { AmountField, AppText, Banner, Button, ChipGroup, FieldRow, NavHeader, ScanFrame, Screen, ScreenFooter, TextField } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AmountField, AppText, Banner, Button, ChipGroup, FieldRow, NavHeader, ScanFrame, Screen, ScreenFooter, TextField } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 import { formatAUD } from '../../utils/gst'
 
 type Props = NativeStackScreenProps<InvoicesStackParamList, 'SnapDocket'>

@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, Card, HeroValue, KeyValue, ListGroup, NavHeader, Screen, ScreenFooter } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Banner, Button, Card, HeroValue, KeyValue, ListGroup, NavHeader, Screen, ScreenFooter } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'TaxReport'>
 

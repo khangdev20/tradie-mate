@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { FlatList } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, NavHeader, Screen, ScreenFooter, SelectableRow } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Banner, Button, NavHeader, Screen, ScreenFooter, SelectableRow } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Invite'>
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { AccessibilityInfo, Platform } from 'react-native'
-import { AppText } from '../../components/ds/AppText'
+import { AppText } from '@tradiemate/ui-native'
 
 export function AuthMessage({ message, tone = 'danger' }: { message: string; tone?: 'danger' | 'muted' }) {
   const lastMessage = useRef('')

@@ -3,8 +3,8 @@ import { Keyboard, View } from 'react-native'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AppTabParamList, JobsStackParamList } from '../../app/navigation/types'
-import { AppText, Button, Card, HeroValue, KeyValue, ListGroup, ListRow, NavHeader, Screen, ScreenFooter, StatusText, TextField } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Button, Card, HeroValue, KeyValue, ListGroup, ListRow, NavHeader, Screen, ScreenFooter, StatusText, TextField } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<JobsStackParamList, 'Deadlines'>
 

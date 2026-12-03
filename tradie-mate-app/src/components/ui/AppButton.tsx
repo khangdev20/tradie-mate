@@ -12,7 +12,7 @@ import {
 import { Colors } from '../../constants/colors'
 import { Typography } from '../../constants/typography'
 import { Radius, TouchTarget } from '../../constants/spacing'
-import { useHaptics } from '../../hooks/useHaptics'
+import { useHaptics } from '@tradiemate/ui-native'
 
 interface AppButtonProps {
   title: string

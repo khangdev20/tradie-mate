@@ -1,20 +1,6 @@
 import React, { useState } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  TouchableOpacity,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing } from '../../constants/spacing'
-import { FormField } from '../../components/ui/FormField'
-import { AppButton } from '../../components/ui/AppButton'
+import { KeyboardAvoidingView, Platform, Alert } from 'react-native'
+import { Screen, ScreenFooter, NavHeader, TextField, Button } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
@@ -76,7 +62,7 @@ export function NewJobScreen({ navigation }: any) {
 
     try {
       setLoading(true)
-      
+
       // 3. Geocode lookup validation
       let geocodeConfidence = 100
       try {
@@ -94,9 +80,9 @@ export function NewJobScreen({ navigation }: any) {
           'We couldn\'t find a precise match for this address on Mapbox. Do you want to proceed anyway?',
           [
             { text: 'Edit Address', style: 'cancel' },
-            { 
-              text: 'Save Anyway', 
-              onPress: () => submitJob(payload) 
+            {
+              text: 'Save Anyway',
+              onPress: () => submitJob(payload)
             }
           ]
         )
@@ -121,113 +107,84 @@ export function NewJobScreen({ navigation }: any) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+    >
+      <Screen
+        scroll
+        header={
+          <NavHeader
+            title="New Job"
+            leading="close"
+            leadingLabel="Cancel"
+            onLeadingPress={() => navigation.goBack()}
+          />
+        }
+        footer={
+          <ScreenFooter>
+            <Button
+              label="Schedule Job"
+              onPress={handleSave}
+              variant="primary"
+              size="lg"
+              loading={loading}
+            />
+          </ScreenFooter>
+        }
       >
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Text style={styles.backText}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>New Job</Text>
-          <View style={{ width: 60 }} />
-        </View>
+        <TextField
+          label="Job Title"
+          placeholder="e.g. Kitchen Sink Leaking Repair"
+          value={title}
+          onChangeText={setTitle}
+          containerStyle={{ marginBottom: 16 }}
+        />
 
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <FormField
-            label="Job Title"
-            placeholder="e.g. Kitchen Sink Leaking Repair"
-            value={title}
-            onChangeText={setTitle}
-          />
+        <TextField
+          label="Customer Name"
+          placeholder="e.g. Sarah Wilson"
+          value={customerName}
+          onChangeText={setCustomerName}
+          autoCapitalize="words"
+          containerStyle={{ marginBottom: 16 }}
+        />
 
-          <FormField
-            label="Customer Name"
-            placeholder="e.g. Sarah Wilson"
-            value={customerName}
-            onChangeText={setCustomerName}
-            autoCapitalize="words"
-          />
+        <TextField
+          label="Customer Phone"
+          placeholder="e.g. 0412 345 678"
+          value={customerPhone}
+          onChangeText={setCustomerPhone}
+          keyboardType="phone-pad"
+          containerStyle={{ marginBottom: 16 }}
+        />
 
-          <FormField
-            label="Customer Phone"
-            placeholder="e.g. 0412 345 678"
-            value={customerPhone}
-            onChangeText={setCustomerPhone}
-            keyboardType="phone-pad"
-          />
+        <TextField
+          label="Street Address"
+          placeholder="e.g. 45 Bunnings Rd, Fortitude Valley QLD"
+          value={address}
+          onChangeText={setAddress}
+          autoCapitalize="words"
+          containerStyle={{ marginBottom: 16 }}
+        />
 
-          <FormField
-            label="Street Address"
-            placeholder="e.g. 45 Bunnings Rd, Fortitude Valley QLD"
-            value={address}
-            onChangeText={setAddress}
-            autoCapitalize="words"
-          />
+        <TextField
+          label="Scheduled Date / Time"
+          placeholder="YYYY-MM-DD HH:MM"
+          value={scheduledAt}
+          onChangeText={setScheduledAt}
+          hint="Format: ISO Date String"
+          containerStyle={{ marginBottom: 16 }}
+        />
 
-          <FormField
-            label="Scheduled Date / Time"
-            placeholder="YYYY-MM-DD HH:MM"
-            value={scheduledAt}
-            onChangeText={setScheduledAt}
-            hint="Format: ISO Date String"
-          />
-
-          <FormField
-            label="Est. Duration (minutes)"
-            placeholder="60"
-            value={durationMin}
-            onChangeText={setDurationMin}
-            keyboardType="numeric"
-          />
-
-          <AppButton
-            title="Schedule Job"
-            onPress={handleSave}
-            variant="primary"
-            size="large"
-            loading={loading}
-            style={styles.saveButton}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <TextField
+          label="Est. Duration (minutes)"
+          placeholder="60"
+          value={durationMin}
+          onChangeText={setDurationMin}
+          keyboardType="numeric"
+        />
+      </Screen>
+    </KeyboardAvoidingView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  backButton: {
-    width: 60,
-  },
-  backText: {
-    fontSize: 14,
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-  },
-  title: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  scrollContent: {
-    padding: Spacing.lg,
-  },
-  saveButton: {
-    marginTop: Spacing.lg,
-  },
-})

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { AppText } from '../../components/ds/AppText'
-import { useReducedMotion } from '../../hooks/useReducedMotion'
-import { makeStyles } from '../../theme'
+import { AppText } from '@tradiemate/ui-native'
+import { useReducedMotion } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 export interface PasswordRules {
   /** 8 or more characters */

@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
-  Text,
   StyleSheet,
   SafeAreaView,
-  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
@@ -13,17 +11,24 @@ import {
 } from 'react-native'
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
-import { AppButton } from '../../components/ui/AppButton'
-import { AppCard } from '../../components/ui/AppCard'
-import { StatusBadge, BadgeVariant } from '../../components/ui/StatusBadge'
+import {
+  useTheme,
+  makeStyles,
+  Screen,
+  Card,
+  Button,
+  ListRow,
+  StatusText,
+  AppText,
+  type StatusTone,
+} from '@tradiemate/ui-native'
 import { useAuthStore } from '../../store/auth.store'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 
 export function DocumentUploadScreen() {
+  const { colors } = useTheme()
+  const styles = useStyles()
   const {
     uploadedDocuments,
     requiredDocuments,
@@ -49,7 +54,7 @@ export function DocumentUploadScreen() {
 
   const handleUploadClick = async (docType: string) => {
     setActiveUploadDoc(docType)
-    
+
     // Check permission
     if (!hasPermission) {
       const granted = await requestPermission()
@@ -129,107 +134,111 @@ export function DocumentUploadScreen() {
     return doc ? doc.status : 'MISSING'
   }
 
-  const getBadgeVariant = (status: string): BadgeVariant => {
+  const getStatusTone = (status: string): StatusTone => {
     switch (status) {
-      case 'VERIFIED': return 'success'
+      case 'VERIFIED': return 'positive'
       case 'PENDING':
       case 'EXPIRING_SOON': return 'warning'
       case 'EXPIRED': return 'danger'
-      default: return 'stone'
+      default: return 'neutral'
     }
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* 8px Progress stepper */}
-      <View style={styles.progressContainer}>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressBar, { width: `${progressPercent}%` }]} />
-        </View>
-        <Text style={styles.progressText}>{uploadedCount} of {totalRequired} documents uploaded</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {allUploaded ? (
-          <View style={styles.reviewContainer}>
-            <View style={styles.successIconWrapper}>
-              <MaterialCommunityIcons name="clock-check-outline" size={64} color={Colors.warning} />
-            </View>
-            <Text style={styles.reviewTitle}>Application Under Review</Text>
-            <Text style={styles.reviewSubtitle}>
-              Our compliance team is verifying your trade licence and public liability insurance. 
-              We'll notify you as soon as your profile is active.
-            </Text>
-
-            <AppCard style={styles.checklistCard}>
-              <Text style={styles.checklistTitle}>Submitted Documents</Text>
-              {requiredDocuments.map(docType => {
-                const status = getDocStatus(docType)
-                return (
-                  <View key={docType} style={styles.checklistItem}>
-                    <Text style={styles.docName}>{docType.replace('_', ' ')}</Text>
-                    <StatusBadge label={status} variant={getBadgeVariant(status)} />
-                  </View>
-                )
-              })}
-            </AppCard>
-
-            <AppButton
-              title="Check Status"
-              onPress={fetchOnboardingStatus}
-              variant="primary"
-              size="large"
-              loading={isStoreLoading}
-              style={styles.actionButton}
-            />
-
-            <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-              <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
+    <Screen
+      scroll
+      header={
+        <View style={styles.progressContainer}>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressBar, { width: `${progressPercent}%` }]} />
           </View>
-        ) : (
-          <View style={styles.uploadContainer}>
-            <View style={styles.header}>
-              <Text style={styles.title}>Document Verification</Text>
-              <Text style={styles.subtitle}>
-                Upload copies of your legal credentials to enable job dispatch and invoice payments.
-              </Text>
-            </View>
+          <AppText variant="caption" tone="muted" style={styles.progressText}>
+            {uploadedCount} of {totalRequired} documents uploaded
+          </AppText>
+        </View>
+      }
+    >
+      {allUploaded ? (
+        <View style={styles.reviewContainer}>
+          <View style={styles.successIconWrapper}>
+            <MaterialCommunityIcons name="clock-check-outline" size={64} color={colors.warnText} />
+          </View>
+          <AppText variant="title" align="center" style={styles.reviewTitle}>Application Under Review</AppText>
+          <AppText variant="body" tone="muted" align="center" style={styles.reviewSubtitle}>
+            Our compliance team is verifying your trade licence and public liability insurance.
+            We'll notify you as soon as your profile is active.
+          </AppText>
 
-            {requiredDocuments.map(docType => {
+          <Card tone="surface" padding="md" style={styles.checklistCard}>
+            <AppText variant="bodyStrong" style={styles.checklistTitle}>Submitted Documents</AppText>
+            {requiredDocuments.map((docType, i) => {
               const status = getDocStatus(docType)
-              const isMissing = status === 'MISSING'
-              
               return (
-                <AppCard key={docType} style={styles.docCard}>
-                  <View style={styles.docHeader}>
-                    <Text style={styles.docTitle}>{docType.replace('_', ' ')}</Text>
-                    <StatusBadge label={status} variant={getBadgeVariant(status)} />
-                  </View>
-                  <Text style={styles.docDescription}>
-                    {docType === 'TRADE_LICENCE' 
-                      ? 'Australian contractor licence or certificate showing name and category.' 
-                      : 'Public Liability Certificate of Currency showing minimum $5M coverage.'}
-                  </Text>
-                  
-                  <AppButton
-                    title={isMissing ? "Scan Document" : "Re-upload"}
-                    onPress={() => handleUploadClick(docType)}
-                    variant={isMissing ? "primary" : "outline"}
-                    size="medium"
-                    icon={<MaterialCommunityIcons name="camera" size={18} color={isMissing ? Colors.white : Colors.cta} />}
-                    style={styles.uploadButton}
-                  />
-                </AppCard>
+                <ListRow
+                  key={docType}
+                  title={docType.replace('_', ' ')}
+                  trailing={<StatusText label={status} tone={getStatusTone(status)} size="sm" />}
+                  divider={i < requiredDocuments.length - 1}
+                />
               )
             })}
+          </Card>
 
-            <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-              <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
+          <Button
+            label="Check Status"
+            onPress={fetchOnboardingStatus}
+            variant="primary"
+            size="lg"
+            loading={isStoreLoading}
+          />
+
+          <TouchableOpacity style={styles.logoutButton} onPress={logout} accessibilityRole="button">
+            <AppText tone="danger" weight="500">Log Out</AppText>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.uploadContainer}>
+          <View style={styles.header}>
+            <AppText variant="title">Document Verification</AppText>
+            <AppText variant="body" tone="muted" style={styles.subtitle}>
+              Upload copies of your legal credentials to enable job dispatch and invoice payments.
+            </AppText>
           </View>
-        )}
-      </ScrollView>
+
+          {requiredDocuments.map(docType => {
+            const status = getDocStatus(docType)
+            const isMissing = status === 'MISSING'
+
+            return (
+              <Card key={docType} tone="surface" padding="md" style={styles.docCard}>
+                <View style={styles.docHeader}>
+                  <AppText variant="bodyStrong">{docType.replace('_', ' ')}</AppText>
+                  <StatusText label={status} tone={getStatusTone(status)} size="sm" />
+                </View>
+                <AppText variant="label" tone="muted" style={styles.docDescription}>
+                  {docType === 'TRADE_LICENCE'
+                    ? 'Australian contractor licence or certificate showing name and category.'
+                    : 'Public Liability Certificate of Currency showing minimum $5M coverage.'}
+                </AppText>
+
+                <Button
+                  label={isMissing ? "Scan Document" : "Re-upload"}
+                  onPress={() => handleUploadClick(docType)}
+                  variant={isMissing ? "primary" : "secondary"}
+                  size="md"
+                  icon="camera"
+                  fullWidth={false}
+                  style={styles.uploadButton}
+                />
+              </Card>
+            )
+          })}
+
+          <TouchableOpacity style={styles.logoutButton} onPress={logout} accessibilityRole="button">
+            <AppText tone="danger" weight="500">Log Out</AppText>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Camera Scanning Modal */}
       <Modal visible={cameraModalVisible} animationType="slide" transparent={false}>
@@ -249,23 +258,23 @@ export function DocumentUploadScreen() {
             <View style={styles.maskFrame}>
               <View style={styles.guidelineBox} />
             </View>
-            <Text style={styles.maskText}>Align your document within the frame</Text>
+            <AppText style={styles.maskText}>Align your document within the frame</AppText>
           </View>
 
           <View style={styles.cameraControls}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={() => setCameraModalVisible(false)}>
-              <Text style={styles.cancelText}>Cancel</Text>
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => setCameraModalVisible(false)} accessibilityRole="button">
+              <AppText style={styles.cancelText}>Cancel</AppText>
             </TouchableOpacity>
-            
-            <TouchableOpacity style={styles.captureBtn} onPress={handleTakePhoto}>
+
+            <TouchableOpacity style={styles.captureBtn} onPress={handleTakePhoto} accessibilityRole="button" accessibilityLabel="Capture document">
               <View style={styles.captureInner} />
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.chooseFileBtn} onPress={() => {
               setCameraModalVisible(false)
               pickFromDevice()
-            }}>
-              <Text style={styles.chooseFileText}>Choose File</Text>
+            }} accessibilityRole="button">
+              <AppText style={styles.chooseFileText}>Choose File</AppText>
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -274,161 +283,97 @@ export function DocumentUploadScreen() {
       {/* OCR Shimmer Fullscreen Overlay */}
       {ocrAnalyzing && (
         <View style={styles.shimmerOverlay}>
-          <ActivityIndicator size="large" color={Colors.white} />
-          <Text style={styles.shimmerText}>Analyzing license details... please wait.</Text>
+          <ActivityIndicator size="large" color="#FFFFFF" />
+          <AppText style={styles.shimmerText}>Analyzing license details... please wait.</AppText>
         </View>
       )}
-    </SafeAreaView>
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const useStyles = makeStyles((t) => ({
   progressContainer: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-    backgroundColor: Colors.elevated,
+    paddingHorizontal: t.size.screenPadding,
+    paddingTop: t.space.m,
+    paddingBottom: t.space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: t.colors.hairline,
+    backgroundColor: t.colors.surface,
   },
   progressTrack: {
     height: 8,
-    backgroundColor: Colors.border,
-    borderRadius: Radius.element,
+    backgroundColor: t.colors.hairline,
+    borderRadius: t.radius.control,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    backgroundColor: Colors.success,
+    backgroundColor: t.colors.positiveDot,
   },
   progressText: {
-    marginTop: Spacing.xs,
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    fontFamily: Typography.fontFamily,
-  },
-  scrollContent: {
-    padding: Spacing.lg,
+    marginTop: t.space.xs,
   },
   uploadContainer: {
     flex: 1,
   },
   header: {
-    marginBottom: Spacing.lg,
-  },
-  title: {
-    fontSize: Typography.sizes.title,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
+    marginBottom: t.space.l,
   },
   subtitle: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    fontFamily: Typography.fontFamily,
-    marginTop: Spacing.xs,
+    marginTop: t.space.xs,
   },
   docCard: {
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
+    marginBottom: t.space.m,
   },
   docHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  docTitle: {
-    fontSize: Typography.sizes.label,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
+    marginBottom: t.space.s,
   },
   docDescription: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
     lineHeight: 18,
-    marginBottom: Spacing.md,
-    fontFamily: Typography.fontFamily,
+    marginBottom: t.space.m,
   },
   uploadButton: {
     alignSelf: 'flex-start',
   },
   logoutButton: {
-    marginTop: Spacing.xl,
-    paddingVertical: Spacing.md,
+    marginTop: t.space.xl,
+    paddingVertical: t.space.m,
     alignItems: 'center',
-  },
-  logoutText: {
-    fontSize: Typography.sizes.body,
-    color: Colors.danger,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
   },
   reviewContainer: {
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingVertical: t.space.xl,
   },
   successIconWrapper: {
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: Colors.warningPale,
+    backgroundColor: t.colors.warnTint,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
   reviewTitle: {
-    fontSize: Typography.sizes.title,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-    marginBottom: Spacing.sm,
-    textAlign: 'center',
+    marginBottom: t.space.s,
   },
   reviewSubtitle: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    textAlign: 'center',
     lineHeight: 22,
-    fontFamily: Typography.fontFamily,
-    marginBottom: Spacing.xl,
+    marginBottom: t.space.xl,
   },
   checklistCard: {
     width: '100%',
-    padding: Spacing.md,
-    marginBottom: Spacing.xl,
+    marginBottom: t.space.xl,
   },
   checklistTitle: {
-    fontSize: Typography.sizes.label,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-    marginBottom: Spacing.md,
+    marginBottom: t.space.m,
   },
-  checklistItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  docName: {
-    fontSize: Typography.sizes.label,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-  },
-  actionButton: {
-    width: '100%',
-  },
+  // Camera overlay colours are scheme-independent (live camera backdrop).
   cameraContainer: {
     flex: 1,
-    backgroundColor: Colors.black,
+    backgroundColor: '#000000',
   },
   maskContainer: {
     ...StyleSheet.absoluteFill,
@@ -446,20 +391,17 @@ const styles = StyleSheet.create({
     width: SCREEN_WIDTH * 0.85,
     height: SCREEN_WIDTH * 0.85 * 0.63, // ID-1 card aspect ratio (0.63)
     borderWidth: 1.5,
-    borderColor: Colors.cta,
-    borderRadius: Radius.element,
+    borderColor: t.colors.accent,
+    borderRadius: t.radius.control,
     backgroundColor: 'transparent',
   },
   maskText: {
-    color: Colors.white,
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
+    color: '#FFFFFF',
     backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.element,
-    marginTop: Spacing.lg,
+    paddingHorizontal: t.space.m,
+    paddingVertical: t.space.sm,
+    borderRadius: t.radius.control,
+    marginTop: t.space.l,
     overflow: 'hidden',
   },
   cameraControls: {
@@ -477,7 +419,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     borderWidth: 4,
-    borderColor: Colors.white,
+    borderColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -485,25 +427,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: Colors.white,
+    backgroundColor: '#FFFFFF',
   },
   cancelBtn: {
-    padding: Spacing.md,
+    padding: t.space.m,
   },
   cancelText: {
-    color: Colors.white,
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
+    color: '#FFFFFF',
   },
   chooseFileBtn: {
-    padding: Spacing.md,
+    padding: t.space.m,
   },
   chooseFileText: {
-    color: Colors.ctaLight,
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
+    color: '#FFFFFF',
   },
   shimmerOverlay: {
     ...StyleSheet.absoluteFill,
@@ -513,10 +449,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   shimmerText: {
-    color: Colors.white,
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
-    marginTop: Spacing.md,
+    color: '#FFFFFF',
+    marginTop: t.space.m,
   },
-})
+}))

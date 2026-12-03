@@ -1,32 +1,30 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { View, Linking, TextInput, Alert, ActivityIndicator } from 'react-native'
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
-import { StatusBadge } from '../../components/ui/StatusBadge'
-import { SlideToConfirm } from '../../components/ui/SlideToConfirm'
+  useTheme,
+  makeStyles,
+  Screen,
+  NavHeader,
+  Card,
+  Button,
+  SectionLabel,
+  StatusText,
+  SlideAction,
+  AppText,
+  Icon,
+} from '@tradiemate/ui-native'
 import { TradieMapView } from '../../components/maps/TradieMapView'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import api from '../../services/apiService'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { startTracking, stopTracking, getCurrentPosition } from '../../services/location'
-import { useHaptics } from '../../hooks/useHaptics'
+import { useHaptics } from '@tradiemate/ui-native'
 import { trackEvent } from '../../services/analytics'
 
 export function JobDetailScreen({ route, navigation }: any) {
   const { jobId } = route.params
+  const { colors } = useTheme()
+  const styles = useStyles()
   const { isConnected } = useNetworkState()
   const { addToQueue, queue } = useOfflineQueue()
   const { triggerLight, triggerSuccess } = useHaptics()
@@ -37,7 +35,7 @@ export function JobDetailScreen({ route, navigation }: any) {
   const [notesSaving, setNotesSaving] = useState(false)
   const [photos] = useState<string[]>([])
   const notesSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  
+
   // Map Routing parameters
   const [tradieCoords, setTradieCoords] = useState<{ latitude: number; longitude: number } | null>(null)
   const [routePolyline, setRoutePolyline] = useState<string | null>(null)
@@ -59,7 +57,7 @@ export function JobDetailScreen({ route, navigation }: any) {
       if (res && res.success) {
         setJob(res.data)
         setNotes(res.data.notes || '')
-        
+
         // Set fallback coordinates until GPS resolves
         const destLat = parseFloat(res.data.lat) || -27.4698
         const destLng = parseFloat(res.data.lng) || 153.0251
@@ -122,12 +120,12 @@ export function JobDetailScreen({ route, navigation }: any) {
       try {
         const destLat = parseFloat(job.lat) || -33.8915
         const destLng = parseFloat(job.lng) || 151.2503
-        
+
         const res = await api.post('/maps/route', {
           origin: { latitude: tradieCoords.latitude, longitude: tradieCoords.longitude },
           destination: { latitude: destLat, longitude: destLng },
         }) as any
-        
+
         if (res && res.success) {
           setRoutePolyline(res.data.polyline)
           setEtaMins(Math.round((res.data.trafficDurationSeconds || res.data.durationSeconds) / 60))
@@ -198,14 +196,14 @@ export function JobDetailScreen({ route, navigation }: any) {
     }
   }
 
-  const getStatusVariant = (status: string) => {
+  const getStatusTone = (status: string) => {
     switch (status) {
-      case 'COMPLETED': return 'success'
-      case 'COMMUTING': return 'info'
-      case 'IN_PROGRESS': return 'cta'
+      case 'COMPLETED': return 'positive'
+      case 'COMMUTING': return 'neutral'
+      case 'IN_PROGRESS': return 'positive'
       case 'PENDING': return 'warning'
       case 'CANCELLED': return 'danger'
-      default: return 'stone'
+      default: return 'neutral'
     }
   }
 
@@ -241,290 +239,215 @@ export function JobDetailScreen({ route, navigation }: any) {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={Colors.cta} />
-      </SafeAreaView>
+      <Screen>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      </Screen>
     )
   }
 
   if (!job) {
     return (
-      <SafeAreaView style={[styles.container, styles.center]}>
-        <Text style={styles.errorText}>Unable to load job details.</Text>
-      </SafeAreaView>
+      <Screen>
+        <View style={styles.center}>
+          <AppText tone="muted">Unable to load job details.</AppText>
+        </View>
+      </Screen>
     )
   }
 
   const hasUnsyncedStatus = queue.some(item => item.action === 'UPDATE_STATUS' && item.payload.jobId === jobId)
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Job Details</Text>
-        <View style={styles.badgeRow}>
-          {hasUnsyncedStatus && (
-            <MaterialCommunityIcons name="wifi-off" size={16} color={Colors.warning} style={{ marginRight: 8 }} />
+    <Screen
+      scroll
+      header={
+        <NavHeader
+          title="Job Details"
+          onLeadingPress={() => navigation.goBack()}
+          right={
+            <View style={styles.badgeRow}>
+              {hasUnsyncedStatus && (
+                <View style={styles.unsyncedIcon}>
+                  <Icon name="wifiOff" size={16} color={colors.warnText} />
+                </View>
+              )}
+              <StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />
+            </View>
+          }
+        />
+      }
+    >
+      {/* Client details card */}
+      <Card tone="surface" padding="lg" style={styles.clientCard}>
+        <AppText variant="caption" tone="muted" style={styles.clientLabel}>CUSTOMER</AppText>
+        <AppText variant="navTitle" style={styles.clientName}>{job.customerName || 'No customer name'}</AppText>
+        <AppText variant="label" tone="muted" style={styles.clientPhone}>{job.customerPhone || 'No contact phone'}</AppText>
+
+        <View style={styles.contactButtons}>
+          <Button
+            label="Call Client"
+            icon="phone"
+            variant="secondary"
+            size="md"
+            style={styles.contactButton}
+            onPress={() => {
+              if (job.customerPhone) Linking.openURL(`tel:${job.customerPhone}`)
+            }}
+          />
+          <Button
+            label="SMS Client"
+            icon="message"
+            variant="secondary"
+            size="md"
+            style={styles.contactButton}
+            onPress={() => {
+              if (job.customerPhone) Linking.openURL(`sms:${job.customerPhone}`)
+            }}
+          />
+        </View>
+      </Card>
+
+      {/* Maps panel */}
+      <View style={styles.section}>
+        <SectionLabel label="Job Location" style={styles.sectionLabel} />
+        <AppText variant="label" tone="muted" style={styles.addressText}>{job.address}</AppText>
+        <TradieMapView
+          tradieCoords={tradieCoords}
+          destinationCoords={{ latitude: parseFloat(job.lat) || -33.8915, longitude: parseFloat(job.lng) || 151.2503 }}
+          polyline={routePolyline}
+          etaMins={etaMins}
+          etaStatus={etaStatus}
+        />
+      </View>
+
+      {/* Job Notes */}
+      <View style={styles.section}>
+        <View style={styles.notesHeader}>
+          <SectionLabel label="Job Notes" />
+          {notesSaving && (
+            <AppText variant="caption" tone="muted" style={styles.savingText}>Saving...</AppText>
           )}
-          <StatusBadge label={job.status} variant={getStatusVariant(job.status)} />
+        </View>
+        <TextInput
+          style={styles.notesInput}
+          multiline
+          placeholder="Add specific job issues, requirements, or list materials used..."
+          value={notes}
+          onChangeText={handleNotesChange}
+          onEndEditing={saveNotes}
+          placeholderTextColor={colors.textSubtle}
+          accessibilityLabel="Job notes"
+        />
+      </View>
+
+      {/* Photos grid */}
+      <View style={styles.section}>
+        <View style={styles.photoHeaderRow}>
+          <SectionLabel label="Photos" />
+          <Button label="Add Photo" icon="camera" variant="text" size="sm" />
+        </View>
+
+        <View style={styles.photoGrid}>
+          {photos.length === 0 ? (
+            <Card tone="fill" padding="md" style={styles.noPhotosBox}>
+              <AppText variant="label" tone="muted" align="center">No photos attached to job yet</AppText>
+            </Card>
+          ) : (
+            photos.map((uri, idx) => (
+              <View key={idx} style={styles.photoItem} />
+            ))
+          )}
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Client details card */}
-        <View style={styles.clientCard}>
-          <Text style={styles.clientLabel}>CUSTOMER</Text>
-          <Text style={styles.clientName}>{job.customerName || 'No customer name'}</Text>
-          <Text style={styles.clientPhone}>{job.customerPhone || 'No contact phone'}</Text>
-          
-          <View style={styles.contactButtons}>
-            <TouchableOpacity 
-              style={[styles.contactButton, styles.callButton]}
-              onPress={() => {
-                if (job.customerPhone) Linking.openURL(`tel:${job.customerPhone}`)
-              }}
-            >
-              <MaterialCommunityIcons name="phone" size={18} color={Colors.white} />
-              <Text style={styles.callButtonText}>Call Client</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={[styles.contactButton, styles.smsButton]}
-              onPress={() => {
-                if (job.customerPhone) Linking.openURL(`sms:${job.customerPhone}`)
-              }}
-            >
-              <MaterialCommunityIcons name="message-text" size={18} color={Colors.cta} />
-              <Text style={styles.smsButtonText}>SMS Client</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Slide Action Confirmation footer */}
+      {slideText ? (
+        <View style={styles.sliderContainer}>
+          <SlideAction label={slideText} onComplete={slideAction} />
         </View>
-
-        {/* Maps panel */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Job Location</Text>
-          <Text style={styles.addressText}>{job.address}</Text>
-          <TradieMapView
-            tradieCoords={tradieCoords}
-            destinationCoords={{ latitude: parseFloat(job.lat) || -33.8915, longitude: parseFloat(job.lng) || 151.2503 }}
-            polyline={routePolyline}
-            etaMins={etaMins}
-            etaStatus={etaStatus}
+      ) : job.status === 'COMPLETED' ? (
+        <Card tone="ctaTint" padding="lg" style={styles.completedBox}>
+          <Icon name="checkCircle" size={32} color={colors.positiveDot} />
+          <AppText variant="bodyStrong" tone="accent" style={styles.completedText}>Job Finished & Completed</AppText>
+          <Button
+            label="Generate Invoice"
+            size="md"
+            onPress={() => navigation.navigate('Invoice', { jobId: job.id })}
           />
-        </View>
-
-        {/* Job Notes */}
-        <View style={styles.section}>
-          <View style={styles.notesHeader}>
-            <Text style={styles.sectionTitle}>Job Notes</Text>
-            {notesSaving && (
-              <Text style={styles.savingText}>Saving...</Text>
-            )}
-          </View>
-          <TextInput
-            style={styles.notesInput}
-            multiline
-            placeholder="Add specific job issues, requirements, or list materials used..."
-            value={notes}
-            onChangeText={handleNotesChange}
-            onEndEditing={saveNotes}
-            placeholderTextColor={Colors.textSubtle}
-          />
-        </View>
-
-        {/* Photos grid */}
-        <View style={styles.section}>
-          <View style={styles.photoHeaderRow}>
-            <Text style={styles.sectionTitle}>Photos</Text>
-            <TouchableOpacity style={styles.addPhotoBtn}>
-              <MaterialCommunityIcons name="camera" size={16} color={Colors.cta} />
-              <Text style={styles.addPhotoText}>Add Photo</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <View style={styles.photoGrid}>
-            {photos.length === 0 ? (
-              <View style={styles.noPhotosBox}>
-                <Text style={styles.noPhotosText}>No photos attached to job yet</Text>
-              </View>
-            ) : (
-              photos.map((uri, idx) => (
-                <View key={idx} style={styles.photoItem} />
-              ))
-            )}
-          </View>
-        </View>
-
-        {/* Slide Action Confirmation footer */}
-        {slideText ? (
-          <View style={styles.sliderContainer}>
-            <SlideToConfirm text={slideText} onComplete={slideAction} />
-          </View>
-        ) : job.status === 'COMPLETED' ? (
-          <View style={styles.completedBox}>
-            <MaterialCommunityIcons name="check-circle" size={32} color={Colors.success} />
-            <Text style={styles.completedText}>Job Finished & Completed</Text>
-            <TouchableOpacity 
-              style={styles.invoiceButton}
-              onPress={() => navigation.navigate('Invoice', { jobId: job.id })}
-            >
-              <Text style={styles.invoiceButtonText}>Generate Invoice</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+        </Card>
+      ) : null}
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const useStyles = makeStyles((t) => ({
   center: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  errorText: {
-    fontSize: 16,
-    color: Colors.textMuted,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  backButton: {
-    padding: Spacing.xs,
-  },
-  headerTitle: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  scrollContent: {
-    padding: Spacing.lg,
+  unsyncedIcon: {
+    marginRight: 8,
   },
   clientCard: {
-    backgroundColor: Colors.white,
-    borderRadius: Radius.card,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: Spacing.lg,
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
   clientLabel: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: Colors.textMuted,
     letterSpacing: 1,
-    marginBottom: Spacing.xs,
+    marginBottom: t.space.xs,
   },
   clientName: {
-    fontSize: 18,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
     marginBottom: 4,
   },
   clientPhone: {
-    fontSize: 14,
-    color: Colors.textMuted,
-    marginBottom: Spacing.md,
+    marginBottom: t.space.m,
   },
   contactButtons: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: t.space.s,
   },
   contactButton: {
     flex: 0.48,
-    height: 44,
-    borderRadius: Radius.element,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  callButton: {
-    backgroundColor: Colors.cta,
-  },
-  smsButton: {
-    borderWidth: 0.5,
-    borderColor: Colors.cta,
-    backgroundColor: Colors.white,
-  },
-  callButtonText: {
-    color: Colors.white,
-    fontWeight: Typography.weights.medium,
-    marginLeft: 6,
-  },
-  smsButtonText: {
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-    marginLeft: 6,
   },
   section: {
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
+  sectionLabel: {
+    marginBottom: t.space.s,
   },
   addressText: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    marginBottom: Spacing.sm,
+    marginBottom: t.space.s,
   },
   notesHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: t.space.s,
   },
   savingText: {
-    fontSize: 11,
-    color: Colors.textMuted,
     fontStyle: 'italic',
   },
   notesInput: {
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.element,
-    padding: Spacing.md,
+    backgroundColor: t.colors.fill,
+    borderRadius: t.radius.control,
+    padding: t.space.m,
     height: 120,
     textAlignVertical: 'top',
     fontSize: 14,
-    color: Colors.textPrimary,
+    color: t.colors.text,
   },
-
   photoHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  addPhotoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  addPhotoText: {
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-    fontSize: 13,
-    marginLeft: 4,
+    marginBottom: t.space.s,
   },
   photoGrid: {
     flexDirection: 'row',
@@ -532,53 +455,26 @@ const styles = StyleSheet.create({
   },
   noPhotosBox: {
     width: '100%',
-    height: 80,
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.element,
+    minHeight: 80,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  noPhotosText: {
-    fontSize: 12,
-    color: Colors.textMuted,
   },
   photoItem: {
     width: 80,
     height: 80,
-    borderRadius: Radius.element,
-    backgroundColor: Colors.surface,
-    marginRight: Spacing.sm,
+    borderRadius: t.radius.control,
+    backgroundColor: t.colors.fill,
+    marginRight: t.space.sm,
   },
   sliderContainer: {
-    marginVertical: Spacing.lg,
+    marginVertical: t.space.l,
   },
   completedBox: {
-    backgroundColor: Colors.successPale,
-    borderWidth: 0.5,
-    borderColor: Colors.successLight,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
     alignItems: 'center',
-    marginVertical: Spacing.lg,
+    marginVertical: t.space.l,
+    gap: t.space.sm,
   },
   completedText: {
-    fontSize: 16,
-    fontWeight: Typography.weights.medium,
-    color: Colors.success,
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.md,
+    marginTop: t.space.s,
+    marginBottom: t.space.m,
   },
-  invoiceButton: {
-    height: 48,
-    backgroundColor: Colors.cta,
-    borderRadius: Radius.element,
-    paddingHorizontal: Spacing.lg,
-    justifyContent: 'center',
-  },
-  invoiceButtonText: {
-    color: Colors.white,
-    fontWeight: Typography.weights.medium,
-  },
-})
+}))

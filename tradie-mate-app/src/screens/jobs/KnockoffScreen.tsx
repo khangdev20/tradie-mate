@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { JobsStackParamList } from '../../app/navigation/types'
-import { AppText, Card, ChatBubble, DayPicker, HeroValue, NavHeader, Screen, Switch, SwitchRow, WEEK_DAYS } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AppText, Card, ChatBubble, DayPicker, HeroValue, NavHeader, Screen, Switch, SwitchRow, WEEK_DAYS } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<JobsStackParamList, 'Knockoff'>
 

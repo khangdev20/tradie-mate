@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { Keyboard, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { InvoicesStackParamList } from '../../app/navigation/types'
-import { AmountSummary, AppText, Avatar, Banner, Button, Card, LineItem, ListRow, NavHeader, Screen, ScreenFooter, TextField } from '../../components/ds'
-import { makeStyles } from '../../theme'
+import { AmountSummary, AppText, Avatar, Banner, Button, Card, LineItem, ListRow, NavHeader, Screen, ScreenFooter, TextField } from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 import { calculateGST, formatAUD } from '../../utils/gst'
 
 type Props = NativeStackScreenProps<InvoicesStackParamList, 'Quote'>

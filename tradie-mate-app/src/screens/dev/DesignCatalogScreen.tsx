@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native'
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { AppTabParamList, ProfileStackParamList } from '../../app/navigation/types'
-import { ThemeProvider, makeStyles, useTheme, type SchemePreference, type Palette } from '../../theme'
+import { ThemeProvider, makeStyles, useTheme, type SchemePreference, type Palette } from '@tradiemate/ui-native'
 import {
   AmountField,
   AmountSummary,
@@ -56,7 +56,7 @@ import {
   TapToPayStatus,
   TextField,
   type TapToPayState,
-} from '../../components/ds'
+} from '@tradiemate/ui-native'
 
 type CatalogNavigation = NativeStackScreenProps<ProfileStackParamList, 'DesignCatalog'>['navigation']
 

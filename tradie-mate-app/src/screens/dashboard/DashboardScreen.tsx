@@ -1,21 +1,29 @@
 import React, { useState, useEffect } from 'react'
 import {
   View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
   Linking,
   RefreshControl,
   ActivityIndicator,
 } from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius, TouchTarget } from '../../constants/spacing'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import {
+  useTheme,
+  makeStyles,
+  Screen,
+  Banner,
+  StatStrip,
+  Card,
+  Button,
+  ListRow,
+  SectionLabel,
+  StatusText,
+  IconButton,
+  AppText,
+  Icon,
+} from '@tradiemate/ui-native'
 import { SyncIndicator } from '../../components/shared/SyncIndicator'
-import { StatusBadge } from '../../components/ui/StatusBadge'
-import { IconButton } from '../../components/ds'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { format } from 'date-fns'
 import api from '../../services/apiService'
@@ -40,6 +48,9 @@ interface DashboardStats {
 
 export function DashboardScreen({ navigation }: any) {
   const today = new Date()
+  const { colors } = useTheme()
+  const styles = useStyles()
+  const insets = useSafeAreaInsets()
   const { status: networkStatus } = useNetworkState()
   const { firstName } = useAuthStore()
 
@@ -114,39 +125,41 @@ export function DashboardScreen({ navigation }: any) {
     }).format(cents / 100)
   }
 
-  const getStatusVariant = (status: string) => {
+  const getStatusTone = (status: string) => {
     switch (status) {
-      case 'COMPLETED': return 'success'
-      case 'COMMUTING': return 'info'
-      case 'IN_PROGRESS': return 'cta'
+      case 'COMPLETED': return 'positive'
+      case 'COMMUTING': return 'neutral'
+      case 'IN_PROGRESS': return 'positive'
       case 'PENDING': return 'warning'
       case 'CANCELLED': return 'danger'
-      default: return 'stone'
+      default: return 'neutral'
     }
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <Screen padded={false} insetTop={false}>
       {/* Offline Alert Banner */}
       {networkStatus === 'offline' && (
-        <View style={styles.offlineBanner}>
-          <MaterialCommunityIcons name="wifi-off" size={16} color={Colors.white} />
-          <Text style={styles.offlineText}>Working Offline — Changes will sync when signal returns</Text>
-        </View>
+        <Banner
+          layout="strip"
+          tone="warning"
+          icon="wifiOff"
+          title="Working Offline — Changes will sync when signal returns"
+        />
       )}
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }
       >
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>{getGreeting()}</Text>
-            <Text style={styles.date}>{format(today, 'EEEE, d MMMM')}</Text>
+            <AppText variant="title">{getGreeting()}</AppText>
+            <AppText variant="label" tone="muted" style={styles.date}>{format(today, 'EEEE, d MMMM')}</AppText>
           </View>
           <View style={styles.headerActions}>
             <IconButton
@@ -172,121 +185,109 @@ export function DashboardScreen({ navigation }: any) {
 
         {loading && !refreshing ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={Colors.cta} />
+            <ActivityIndicator size="large" color={colors.accent} />
           </View>
         ) : (
           <>
             {/* Stats Row */}
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{stats.jobs_today}</Text>
-                <Text style={styles.statLabel}>Jobs Today</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{stats.pending_invoices}</Text>
-                <Text style={styles.statLabel}>Pending Invoices</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>
-                  {formatCentsToAUD(stats.estimated_revenue_today_cents)}
-                </Text>
-                <Text style={styles.statLabel}>Est. Revenue</Text>
-              </View>
-            </View>
+            <StatStrip
+              style={styles.stats}
+              items={[
+                { value: String(stats.jobs_today), label: 'Jobs Today' },
+                { value: String(stats.pending_invoices), label: 'Pending Invoices' },
+                { value: formatCentsToAUD(stats.estimated_revenue_today_cents), label: 'Est. Revenue' },
+              ]}
+            />
 
             {/* Next Job Card */}
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Next Up</Text>
-            </View>
-            
+            <SectionLabel label="Next Up" style={styles.sectionHeader} />
+
             {stats.next_job ? (
-              <TouchableOpacity 
+              <Card
+                tone="surface"
+                padding="lg"
                 style={styles.nextJobCard}
                 onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', params: { jobId: stats.next_job?.id } })}
+                accessibilityLabel={`Next job ${stats.next_job.title}`}
               >
-                <View style={styles.accentBar} />
-                <View style={styles.cardContent}>
-                  <View style={styles.cardHeaderRow}>
-                    <Text style={styles.microLabel}>
-                      {format(new Date(stats.next_job.scheduledAt), 'HH:mm')}
-                    </Text>
-                    <StatusBadge label={stats.next_job.status} variant={getStatusVariant(stats.next_job.status)} showDot={false} />
-                  </View>
-                  <Text style={styles.jobTitle}>{stats.next_job.title}</Text>
-                  <Text style={styles.customerName}>
-                    {stats.next_job.customerName || 'Customer'} · {stats.next_job.address}
-                  </Text>
-                  
-                  <View style={styles.cardActions}>
-                    <TouchableOpacity 
-                      style={[styles.actionButton, styles.outlineButton]}
-                      onPress={() => {
-                        if (stats.next_job?.customerPhone) {
-                          Linking.openURL(`tel:${stats.next_job.customerPhone}`)
-                        }
-                      }}
-                    >
-                      <MaterialCommunityIcons name="phone" size={20} color={Colors.cta} />
-                      <Text style={styles.outlineButtonText}>Call</Text>
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity 
-                      style={[styles.actionButton, styles.filledButton]}
-                      onPress={() => {
-                        if (stats.next_job?.address) {
-                          Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stats.next_job.address)}`)
-                        }
-                      }}
-                    >
-                      <MaterialCommunityIcons name="navigation" size={20} color={Colors.white} />
-                      <Text style={styles.filledButtonText}>Navigate</Text>
-                    </TouchableOpacity>
-                  </View>
+                <View style={styles.cardHeaderRow}>
+                  <AppText variant="bodyStrong" tone="accent">
+                    {format(new Date(stats.next_job.scheduledAt), 'HH:mm')}
+                  </AppText>
+                  <StatusText label={stats.next_job.status} tone={getStatusTone(stats.next_job.status)} size="sm" />
                 </View>
-              </TouchableOpacity>
+                <AppText variant="navTitle" style={styles.jobTitle}>{stats.next_job.title}</AppText>
+                <AppText variant="label" tone="muted" style={styles.customerName}>
+                  {stats.next_job.customerName || 'Customer'} · {stats.next_job.address}
+                </AppText>
+
+                <View style={styles.cardActions}>
+                  <Button
+                    label="Call"
+                    icon="phone"
+                    variant="secondary"
+                    size="md"
+                    style={styles.actionButton}
+                    onPress={() => {
+                      if (stats.next_job?.customerPhone) {
+                        Linking.openURL(`tel:${stats.next_job.customerPhone}`)
+                      }
+                    }}
+                  />
+                  <Button
+                    label="Navigate"
+                    icon="navigate"
+                    variant="primary"
+                    size="md"
+                    style={styles.actionButton}
+                    onPress={() => {
+                      if (stats.next_job?.address) {
+                        Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stats.next_job.address)}`)
+                      }
+                    }}
+                  />
+                </View>
+              </Card>
             ) : (
-              <View style={styles.noJobCard}>
-                <Text style={styles.noJobText}>Add today's first job</Text>
-                <TouchableOpacity
+              <Card tone="fill" padding="lg" style={styles.noJobCard}>
+                <AppText tone="muted" align="center">Add today's first job</AppText>
+                <Button
+                  label="Quick Job →"
+                  variant="text"
+                  size="sm"
                   style={styles.quickJobLink}
                   onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob' })}
-                >
-                  <Text style={styles.quickJobLinkText}>Quick Job →</Text>
-                </TouchableOpacity>
-              </View>
+                />
+              </Card>
             )}
 
             {/* Later Jobs */}
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Later Today</Text>
-            </View>
-            
+            <SectionLabel label="Later Today" style={styles.sectionHeader} />
+
             {laterJobs.length > 0 ? (
-              laterJobs.map((job) => (
-                <TouchableOpacity 
-                  key={job.id} 
-                  style={styles.laterJobItem}
+              laterJobs.map((job, i) => (
+                <ListRow
+                  key={job.id}
+                  size="lg"
+                  divider={i < laterJobs.length - 1}
+                  leading={
+                    <View style={styles.laterJobTime}>
+                      <AppText variant="bodyStrong">
+                        {format(new Date(job.scheduledAt), 'HH:mm')}
+                      </AppText>
+                    </View>
+                  }
+                  title={job.title}
+                  subtitle={`${job.customerName || 'Customer'} · ${job.address}`}
+                  trailing={<StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />}
+                  chevron
                   onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', params: { jobId: job.id } })}
-                >
-                  <View style={styles.laterJobTime}>
-                    <Text style={styles.timeText}>
-                      {format(new Date(job.scheduledAt), 'HH:mm')}
-                    </Text>
-                  </View>
-                  <View style={styles.laterJobDetails}>
-                    <Text style={styles.laterJobTitle}>{job.title}</Text>
-                    <Text style={styles.laterJobSubtitle}>
-                      {job.customerName || 'Customer'} · {job.address}
-                    </Text>
-                  </View>
-                  <StatusBadge label={job.status} variant={getStatusVariant(job.status)} showDot={true} />
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textDisabled} />
-                </TouchableOpacity>
+                />
               ))
             ) : (
-              <View style={styles.noJobCard}>
-                <Text style={styles.noJobText}>No other jobs scheduled for today</Text>
-              </View>
+              <Card tone="fill" padding="lg" style={styles.noJobCard}>
+                <AppText tone="muted" align="center">No other jobs scheduled for today</AppText>
+              </Card>
             )}
           </>
         )}
@@ -294,20 +295,24 @@ export function DashboardScreen({ navigation }: any) {
 
       {/* FAB Row */}
       <View style={styles.fabRow}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.fab}
           onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob' })}
+          accessibilityRole="button"
+          accessibilityLabel="Quick Job"
         >
-          <MaterialCommunityIcons name="lightning-bolt" size={24} color={Colors.white} />
-          <Text style={styles.fabText}>Quick Job</Text>
+          <MaterialCommunityIcons name="lightning-bolt" size={24} color={colors.onAccent} />
+          <AppText variant="bodySm" weight="500" tone="onAccent" style={styles.fabText}>Quick Job</AppText>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={[styles.fab, styles.fabSecondary]}
           onPress={() => navigation.navigate('Jobs', { screen: 'NewJob' })}
+          accessibilityRole="button"
+          accessibilityLabel="New Job"
         >
-          <MaterialCommunityIcons name="plus" size={24} color={Colors.cta} />
-          <Text style={[styles.fabText, styles.fabTextSecondary]}>New Job</Text>
+          <Icon name="plus" size={24} color={colors.accentText} />
+          <AppText variant="bodySm" weight="500" tone="accent" style={styles.fabText}>New Job</AppText>
         </TouchableOpacity>
       </View>
 
@@ -315,56 +320,41 @@ export function DashboardScreen({ navigation }: any) {
         <TouchableOpacity
           style={styles.fabTertiary}
           onPress={() => navigation.navigate('Profile', { screen: 'Documents' })}
+          accessibilityRole="button"
+          accessibilityLabel="Scan Invoice"
         >
-          <MaterialCommunityIcons name="camera-document" size={20} color={Colors.cta} />
-          <Text style={styles.fabTertiaryText}>Scan Invoice</Text>
+          <MaterialCommunityIcons name="camera-document" size={20} color={colors.accentText} />
+          <AppText variant="caption" weight="500" tone="accent" style={styles.fabText}>Scan Invoice</AppText>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.fabTertiary}
           onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth' })}
+          accessibilityRole="button"
+          accessibilityLabel="Offline Mode"
         >
-          <MaterialCommunityIcons name="cloud-sync" size={20} color={Colors.cta} />
-          <Text style={styles.fabTertiaryText}>Offline Mode</Text>
+          <MaterialCommunityIcons name="cloud-sync" size={20} color={colors.accentText} />
+          <AppText variant="caption" weight="500" tone="accent" style={styles.fabText}>Offline Mode</AppText>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  offlineBanner: {
-    backgroundColor: Colors.warning,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-  },
-  offlineText: {
-    color: Colors.white,
-    fontSize: 11,
-    fontWeight: Typography.weights.medium,
-    fontFamily: Typography.fontFamily,
-    marginLeft: Spacing.xs,
-  },
+const useStyles = makeStyles((t) => ({
   scrollContent: {
-    padding: Spacing.lg,
+    padding: t.size.screenPadding,
     paddingBottom: 120,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Spacing.xl,
+    marginBottom: t.space.xl,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: t.space.xs,
   },
   unreadDot: {
     position: 'absolute',
@@ -373,243 +363,100 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: Colors.cta,
-  },
-  greeting: {
-    fontSize: Typography.sizes.title,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
+    backgroundColor: t.colors.accent,
   },
   date: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    fontFamily: Typography.fontFamily,
-    marginTop: Spacing.xs,
+    marginTop: t.space.xs,
   },
   loadingContainer: {
     height: 300,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xl,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: Colors.white,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: Radius.card,
-    marginHorizontal: Spacing.xs,
-    alignItems: 'center',
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  statLabel: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    marginTop: Spacing.xs,
-    textAlign: 'center',
+  stats: {
+    marginBottom: t.space.xl,
   },
   sectionHeader: {
-    marginBottom: Spacing.md,
-    marginTop: Spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    color: Colors.textMuted,
+    marginBottom: t.space.m,
+    marginTop: t.space.sm,
   },
   nextJobCard: {
-    backgroundColor: Colors.white,
-    borderRadius: Radius.card,
-    flexDirection: 'row',
-    overflow: 'hidden',
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    marginBottom: Spacing.xl,
-  },
-  accentBar: {
-    width: 4,
-    backgroundColor: Colors.cta,
-  },
-  cardContent: {
-    flex: 1,
-    padding: Spacing.lg,
+    marginBottom: t.space.xl,
   },
   cardHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  microLabel: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.cta,
+    marginBottom: t.space.s,
   },
   jobTitle: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    marginBottom: Spacing.xs,
+    marginBottom: t.space.xs,
   },
   customerName: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
   cardActions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: t.space.s,
   },
   actionButton: {
     flex: 0.48,
-    height: TouchTarget.min,
-    borderRadius: Radius.element,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  outlineButton: {
-    borderWidth: 0.5,
-    borderColor: Colors.cta,
-  },
-  filledButton: {
-    backgroundColor: Colors.cta,
-  },
-  outlineButtonText: {
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-    marginLeft: Spacing.xs,
-  },
-  filledButtonText: {
-    color: Colors.white,
-    fontWeight: Typography.weights.medium,
-    marginLeft: Spacing.xs,
   },
   noJobCard: {
-    backgroundColor: Colors.white,
-    borderRadius: Radius.card,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: Spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.xl,
-  },
-  noJobText: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    fontFamily: Typography.fontFamily,
+    marginBottom: t.space.xl,
   },
   quickJobLink: {
-    marginTop: Spacing.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  quickJobLinkText: {
-    fontSize: Typography.sizes.body,
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-  },
-  laterJobItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    padding: Spacing.md,
-    borderRadius: Radius.card,
-    marginBottom: Spacing.sm,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+    marginTop: t.space.sm,
+    alignSelf: 'center',
   },
   laterJobTime: {
     width: 60,
   },
-  timeText: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  laterJobDetails: {
-    flex: 1,
-    marginRight: Spacing.xs,
-  },
-  laterJobTitle: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-  },
-  laterJobSubtitle: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
   fabRow: {
     position: 'absolute',
-    bottom: Spacing.lg,
-    left: Spacing.lg,
-    right: Spacing.lg,
+    bottom: t.space.l,
+    left: t.size.screenPadding,
+    right: t.size.screenPadding,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   fab: {
     flex: 0.48,
     height: 56,
-    backgroundColor: Colors.cta,
-    borderRadius: Radius.pill,
+    backgroundColor: t.colors.accent,
+    borderRadius: t.radius.pill,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 0.5,
-    borderColor: Colors.cta,
   },
   fabSecondary: {
-    backgroundColor: Colors.white,
-    borderColor: Colors.border,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
   },
   fabText: {
-    color: Colors.white,
-    fontWeight: Typography.weights.medium,
-    marginLeft: Spacing.xs,
-    fontSize: 14,
-  },
-  fabTextSecondary: {
-    color: Colors.cta,
+    marginLeft: t.space.xs,
   },
   fabRowSecondary: {
     position: 'absolute',
     bottom: 88,
-    left: Spacing.lg,
-    right: Spacing.lg,
+    left: t.size.screenPadding,
+    right: t.size.screenPadding,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   fabTertiary: {
     flex: 0.48,
     height: 44,
-    backgroundColor: Colors.white,
-    borderRadius: Radius.pill,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.pill,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
   },
-  fabTertiaryText: {
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-    marginLeft: Spacing.xs,
-    fontSize: 12,
-  },
-})
+}))

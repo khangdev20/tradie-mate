@@ -5,7 +5,7 @@ import { TodayNavigator } from '../../screens/dashboard/TodayNavigator'
 import { JobsNavigator } from '../../screens/jobs/JobsNavigator'
 import { InvoicesNavigator } from '../../screens/invoices/InvoicesNavigator'
 import { ProfileNavigator } from '../../screens/profile/ProfileNavigator'
-import { BottomTabBar, type TabItem, type IconName } from '../../components/ds'
+import { BottomTabBar, type TabItem, type IconName } from '@tradiemate/ui-native'
 
 const Tab = createBottomTabNavigator<AppTabParamList>()
 

@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactTestRenderer, { act } from 'react-test-renderer'
 import { Text } from 'react-native'
-import { ThemeProvider, darkPalette, lightPalette, type Palette } from '../../../src/theme'
+import { ThemeProvider, darkPalette, lightPalette, type Palette } from '@tradiemate/ui-native'
 import {
   AppText,
   ExpandableOption,
@@ -11,7 +11,7 @@ import {
   SelectableRow,
   SlideAction,
   SwitchRow,
-} from '../../../src/components/ds'
+} from '@tradiemate/ui-native'
 import { DesignCatalogScreen } from '../../../src/screens/dev/DesignCatalogScreen'
 
 type Renderer = ReactTestRenderer.ReactTestRenderer

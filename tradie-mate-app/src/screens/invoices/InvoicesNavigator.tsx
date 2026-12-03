@@ -9,7 +9,7 @@ import { SnapDocketScreen } from './SnapDocketScreen'
 import { CashPaidScreen } from './CashPaidScreen'
 import { PayOptionsScreen } from './PayOptionsScreen'
 import type { InvoicesStackParamList } from '../../app/navigation/types'
-import { ThemeProvider } from '../../theme'
+import { ThemeProvider } from '@tradiemate/ui-native'
 
 const Stack = createNativeStackNavigator<InvoicesStackParamList>()
 

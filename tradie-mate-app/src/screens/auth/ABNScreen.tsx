@@ -17,7 +17,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { Colors } from '../../constants/colors'
 import { Typography } from '../../constants/typography'
 import { Spacing, Radius } from '../../constants/spacing'
-import { Button } from '../../components/ds/Button'
+import { Button } from '@tradiemate/ui-native'
 import { FormField } from '../../components/ui/FormField'
 import { validateABN } from '../../utils/abn'
 import { useAuthStore } from '../../store/auth.store'

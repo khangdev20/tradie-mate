@@ -12,8 +12,8 @@ import {
   SectionLabel,
   StatusText,
   SwitchRow,
-} from '../../components/ds'
-import { makeStyles } from '../../theme'
+} from '@tradiemate/ui-native'
+import { makeStyles } from '@tradiemate/ui-native'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Settings'>
 

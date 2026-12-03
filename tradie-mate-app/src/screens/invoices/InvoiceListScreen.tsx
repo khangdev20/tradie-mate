@@ -1,20 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { View, FlatList, RefreshControl, ActivityIndicator } from 'react-native'
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
-import { StatusBadge } from '../../components/ui/StatusBadge'
-import { EmptyState } from '../../components/ui/EmptyState'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
+  useTheme,
+  makeStyles,
+  LargeTitle,
+  StatStrip,
+  ListRow,
+  StatusText,
+  EmptyState,
+  AppText,
+  type StatusTone,
+} from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { format } from 'date-fns'
 
@@ -31,12 +27,12 @@ interface Invoice {
   paidAt: string | null
 }
 
-const STATUS_VARIANTS: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'stone' | 'cta'> = {
-  PAID: 'success',
-  SENT: 'info',
-  DRAFT: 'stone',
+const STATUS_TONES: Record<string, StatusTone> = {
+  PAID: 'positive',
+  SENT: 'warning',
+  DRAFT: 'neutral',
   OVERDUE: 'danger',
-  VOID: 'stone',
+  VOID: 'neutral',
 }
 
 function formatAUD(cents: number) {
@@ -48,6 +44,8 @@ function formatAUD(cents: number) {
 }
 
 export function InvoiceListScreen({ navigation }: any) {
+  const { colors } = useTheme()
+  const styles = useStyles()
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -82,39 +80,27 @@ export function InvoiceListScreen({ navigation }: any) {
     }
   }
 
-  const renderInvoice = ({ item }: { item: Invoice }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => handlePressInvoice(item)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.cardLeft}>
-        <Text style={styles.invoiceNumber}>{item.invoiceNumber}</Text>
-        <Text style={styles.dateText}>
-          {format(new Date(item.createdAt), 'd MMM yyyy')}
-        </Text>
-        {item.dueAt && item.status !== 'PAID' && (
-          <Text style={styles.dueText}>
-            Due {format(new Date(item.dueAt), 'd MMM yyyy')}
-          </Text>
-        )}
-        {item.paidAt && (
-          <Text style={styles.paidText}>
-            Paid {format(new Date(item.paidAt), 'd MMM yyyy')}
-          </Text>
-        )}
-      </View>
-      <View style={styles.cardRight}>
-        <Text style={styles.amount}>{formatAUD(item.totalCents)}</Text>
-        <StatusBadge
-          label={item.status}
-          variant={STATUS_VARIANTS[item.status] ?? 'stone'}
-          showDot={false}
-        />
-      </View>
-      <MaterialCommunityIcons name="chevron-right" size={18} color={Colors.textDisabled} style={styles.chevron} />
-    </TouchableOpacity>
-  )
+  const renderInvoice = ({ item, index }: { item: Invoice; index: number }) => {
+    const lines = [format(new Date(item.createdAt), 'd MMM yyyy')]
+    if (item.dueAt && item.status !== 'PAID') lines.push(`Due ${format(new Date(item.dueAt), 'd MMM yyyy')}`)
+    if (item.paidAt) lines.push(`Paid ${format(new Date(item.paidAt), 'd MMM yyyy')}`)
+    return (
+      <ListRow
+        size="lg"
+        divider={index < invoices.length - 1}
+        title={item.invoiceNumber}
+        subtitle={lines.join('\n')}
+        trailing={
+          <View style={styles.cardRight}>
+            <AppText variant="bodyStrong">{formatAUD(item.totalCents)}</AppText>
+            <StatusText label={item.status} tone={STATUS_TONES[item.status] ?? 'neutral'} size="sm" />
+          </View>
+        }
+        chevron
+        onPress={() => handlePressInvoice(item)}
+      />
+    )
+  }
 
   const totalPaid = invoices
     .filter(inv => inv.status === 'PAID')
@@ -125,35 +111,24 @@ export function InvoiceListScreen({ navigation }: any) {
     .reduce((sum, inv) => sum + inv.totalCents, 0)
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Invoices</Text>
+    <View style={styles.container}>
+      <View style={styles.headerPad}>
+        <LargeTitle title="Invoices" />
       </View>
 
       {/* Summary strip */}
-      <View style={styles.summaryRow}>
-        <View style={styles.summaryBox}>
-          <Text style={styles.summaryValue}>{formatAUD(totalPaid)}</Text>
-          <Text style={styles.summaryLabel}>Collected</Text>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryBox}>
-          <Text style={[styles.summaryValue, totalPending > 0 && styles.pendingColor]}>
-            {formatAUD(totalPending)}
-          </Text>
-          <Text style={styles.summaryLabel}>Pending</Text>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryBox}>
-          <Text style={styles.summaryValue}>{invoices.length}</Text>
-          <Text style={styles.summaryLabel}>Total</Text>
-        </View>
-      </View>
+      <StatStrip
+        style={styles.summary}
+        items={[
+          { value: formatAUD(totalPaid), label: 'Collected' },
+          { value: formatAUD(totalPending), label: 'Pending' },
+          { value: String(invoices.length), label: 'Total' },
+        ]}
+      />
 
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.cta} />
+          <ActivityIndicator size="large" color={colors.accent} />
         </View>
       ) : (
         <FlatList
@@ -163,72 +138,31 @@ export function InvoiceListScreen({ navigation }: any) {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
           }
           ListEmptyComponent={
             <EmptyState
-              iconName="file-document-outline"
+              icon="receipt"
               title="No invoices yet"
-              description="Create your first invoice after completing a job."
+              message="Create your first invoice after completing a job."
             />
           }
         />
       )}
-    </SafeAreaView>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: t.colors.bg,
   },
-  header: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
+  headerPad: {
+    paddingHorizontal: t.size.screenPadding,
   },
-  headerTitle: {
-    fontSize: Typography.sizes.title,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-    paddingVertical: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  summaryBox: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryDivider: {
-    width: 0.5,
-    backgroundColor: Colors.border,
-    marginVertical: Spacing.xs,
-  },
-  summaryValue: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-  },
-  pendingColor: {
-    color: Colors.warning,
-  },
-  summaryLabel: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    marginTop: 2,
-    fontFamily: Typography.fontFamily,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+  summary: {
+    marginBottom: t.space.sm,
   },
   loadingContainer: {
     flex: 1,
@@ -236,58 +170,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    padding: Spacing.lg,
+    paddingHorizontal: t.size.screenPadding,
     paddingBottom: 40,
-  },
-  card: {
-    backgroundColor: Colors.white,
-    borderRadius: Radius.card,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardLeft: {
-    flex: 1,
-  },
-  invoiceNumber: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-    marginBottom: 2,
-  },
-  dateText: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textMuted,
-    fontFamily: Typography.fontFamily,
-  },
-  dueText: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.warning,
-    fontFamily: Typography.fontFamily,
-    marginTop: 2,
-  },
-  paidText: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.success,
-    fontFamily: Typography.fontFamily,
-    marginTop: 2,
   },
   cardRight: {
     alignItems: 'flex-end',
-    marginRight: Spacing.xs,
     gap: 6,
   },
-  amount: {
-    fontSize: Typography.sizes.body,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
-    fontFamily: Typography.fontFamily,
-  },
-  chevron: {
-    marginLeft: 4,
-  },
-})
+}))

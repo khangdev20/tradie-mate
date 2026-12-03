@@ -20,9 +20,9 @@ import { trackEvent } from '../services/analytics'
 import api from '../services/apiService'
 import { TokenStorage } from '../services/tokenStorage'
 import { AppConfig } from '../constants/config'
-import { makeStyles, ThemeProvider } from '../theme'
+import { makeStyles, ThemeProvider } from '@tradiemate/ui-native'
 import { AuthMessage } from '../screens/auth/AuthMessage'
-import { Button } from '../components/ds/Button'
+import { Button } from '@tradiemate/ui-native'
 // WatermelonDB is disabled for login testing due to RN 0.85 incompatibility. Re-enable after upgrading.
 // import '../offline/database'
 
