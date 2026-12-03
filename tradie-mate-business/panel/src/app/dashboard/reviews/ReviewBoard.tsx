@@ -1,64 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Button,
   DashCard,
-  DashSwitch,
-  Eyebrow,
   FilterChipCount,
   cn,
   focusRing,
 } from "@tradiemate/ui";
-import { reviews } from "../_data/reviews";
+import { useReviews, useReviewsSummary, useReplyToReview } from "../../../lib/queries/facade";
+import { toReviewCard, reviewDistribution, type ReviewCard } from "../../../lib/adapters/wave23";
+import { ConfirmDialog } from "../../../components/confirm";
+import { ErrorState, LoadingState } from "../../../components/states";
 
-const filters = ["All", "Needs a reply", "Dave", "Minh"] as const;
+const filters = ["All", "Needs a reply"] as const;
 type Filter = (typeof filters)[number];
-type Review = (typeof reviews)[number];
 
 export function ReviewBoard() {
-  const [auto, setAuto] = useState(true);
+  const summary = useReviewsSummary();
+  const reviews = useReviews();
   const [filter, setFilter] = useState<Filter>("All");
-  const [replies, setReplies] = useState<Record<string, string>>({});
-  const replyFor = (review: Review) => replies[review.name] ?? review.reply;
-  const forFilter = (label: Filter) => reviews.filter((review) =>
-    label === "All" || (label === "Needs a reply" ? !replyFor(review) : review.tradie === label));
+  const cards = (reviews.data?.items ?? []).map(toReviewCard);
+  const forFilter = (label: Filter) => cards.filter((r) => label === "All" || !r.reply);
+  const distribution = reviewDistribution(cards);
+  const total = cards.length;
+
   return (
     <div className="mt-[22px] grid items-start gap-7 xl:grid-cols-[300px_minmax(0,1fr)]">
       <div className="space-y-4">
         <DashCard>
-          <div className="flex items-baseline gap-2.5">
-            <strong className="text-[24px]! font-semibold leading-none tracking-[-0.4px]">4.8</strong>
-            <span className="text-[13px] text-tm-muted">out of 5 · 12 reviews</span>
-          </div>
-          <ol aria-label="Review ratings" className="mt-4">
-            {[10, 2, 0, 0, 0].map((count, index) => (
-              <li key={index} className="grid min-h-6 grid-cols-[22px_1fr_20px] items-center gap-2.5 text-[13px] text-tm-muted">
-                <span>{5 - index}<span className="sr-only"> stars</span></span>
-                <span aria-hidden className="h-2 overflow-hidden rounded bg-tm-os-photo">
-                  <span className="block h-full bg-tm-cta" style={{ width: `${(count / 12) * 100}%` }} />
-                </span>
-                <span className="text-right">{count}</span>
-              </li>
-            ))}
-          </ol>
-        </DashCard>
-        <DashCard>
-          <Eyebrow>ASK AUTOMATICALLY</Eyebrow>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <h2 className="text-[13px]! font-medium leading-[18px]!">Text a review request 2 days after a paid invoice</h2>
-            <DashSwitch checked={auto} onChange={setAuto} label="Text a review request 2 days after a paid invoice" />
-          </div>
-          <p className="mt-2.5 text-[13px] leading-[19px] text-tm-muted">Only customers who paid. We never ask the same person twice in 90 days.</p>
+          {summary.isLoading ? <LoadingState label="Loading reviews" rows={2} /> : summary.error ? (
+            <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />
+          ) : summary.data ? (
+            <>
+              <div className="flex items-baseline gap-2.5">
+                <strong className="text-[24px]! font-semibold leading-none tracking-[-0.4px]">
+                  {summary.data.averageRating == null ? "–" : summary.data.averageRating.toFixed(1)}
+                </strong>
+                <span className="text-[13px] text-tm-muted">out of 5 · {summary.data.count} reviews</span>
+              </div>
+              <ol aria-label="Review ratings (loaded page)" className="mt-4">
+                {distribution.map((count, index) => (
+                  <li key={index} className="grid min-h-6 grid-cols-[22px_1fr_20px] items-center gap-2.5 text-[13px] text-tm-muted">
+                    <span>{5 - index}<span className="sr-only"> stars</span></span>
+                    <span aria-hidden className="h-2 overflow-hidden rounded bg-tm-os-photo">
+                      <span className="block h-full bg-tm-cta" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+                    </span>
+                    <span className="text-right">{count}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2 text-[12px] text-tm-muted">Distribution from the loaded page only.</p>
+            </>
+          ) : null}
         </DashCard>
       </div>
       <div className="min-w-0">
+        {reviews.error && <ErrorState message={reviews.error.message} onRetry={() => reviews.refetch()} />}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Review filters">
           {filters.map((label) => <FilterChipCount key={label} count={forFilter(label).length} selected={label === filter} onSelect={() => setFilter(label)}>{label}</FilterChipCount>)}
         </div>
         <div className="mt-2">
-          {forFilter(filter).map((review) => <ReviewItem key={review.name} review={review} reply={replyFor(review)}
-            onReply={(reply) => setReplies({ ...replies, [review.name]: reply })} />)}
+          {forFilter(filter).map((review) => <ReviewItem key={review.id} review={review} />)}
+          {!reviews.isLoading && !forFilter(filter).length && <p className="p-4 text-[13px] text-tm-muted">No reviews here yet.</p>}
         </div>
       </div>
     </div>
@@ -73,24 +77,38 @@ function Stars({ value }: { value: number }) {
   );
 }
 
-function ReviewItem({ review, reply, onReply }: { review: Review; reply: string; onReply: (value: string) => void }) {
+function ReviewItem({ review }: { review: ReviewCard }) {
+  const reply = useReplyToReview();
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState("");
+  const intentKey = useRef("");
   return (
     <article className="border-b border-tm-hairline px-1 py-3">
       <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
         <h2 className="text-[13px]! font-semibold">{review.name}</h2>
-        <span className="text-tm-muted">{review.suburb} · {review.date}</span>
-        <span className="ml-auto text-tm-muted">{review.job} · {review.tradie}</span>
+        <span className="text-tm-muted">{review.date}</span>
       </div>
       <div className="mt-1"><Stars value={review.rating} /></div>
       <blockquote className="mt-1.5 text-[13px] leading-[19px]">{review.quote}</blockquote>
-      {reply ? (
+      {review.reply ? (
         <p className="mt-2.5 border-l-[3px] border-tm-cta py-0.5 pl-3.5 text-[13px] leading-[21px]">
-          <strong className="font-semibold">Your reply.</strong> {reply}
+          <strong className="font-semibold">Your reply.</strong> {review.reply}
         </p>
-      ) : writing ? (
-        <form className="mt-2.5" onSubmit={(event) => { event.preventDefault(); onReply(draft.trim() || "Thanks for your review."); setWriting(false); }}>
+      ) : (
+        <Button size="sm" variant="secondary" className="mt-2.5" aria-label={`Reply to ${review.name}`}
+          onClick={() => { intentKey.current = crypto.randomUUID(); setDraft(""); setWriting(true); }}>Reply</Button>
+      )}
+      {reply.error && <p role="alert" className="mt-2 text-[13px] text-tm-danger-text">{reply.error.message}</p>}
+      <ConfirmDialog
+        open={writing}
+        title="Post this reply?"
+        confirmLabel="Post reply"
+        pending={reply.isPending}
+        onCancel={() => setWriting(false)}
+        onConfirm={() => reply.mutate({ id: review.id, reply: draft.trim(), idempotencyKey: intentKey.current }, { onSuccess: () => setWriting(false) })}
+      >
+        <label className="block">
+          <span className="sr-only">Reply to {review.name}</span>
           <textarea
             aria-label={`Reply to ${review.name}`}
             placeholder="Write a short, friendly reply"
@@ -99,14 +117,9 @@ function ReviewItem({ review, reply, onReply }: { review: Review; reply: string;
             onChange={(event) => setDraft(event.target.value)}
             className={cn("tm-input tm-textarea min-h-[72px] w-full", focusRing)}
           />
-          <div className="mt-2 flex gap-2">
-            <Button type="submit" size="sm">Post reply</Button>
-            <Button variant="secondary" size="sm" onClick={() => setWriting(false)}>Cancel</Button>
-          </div>
-        </form>
-      ) : (
-        <Button size="sm" variant="secondary" className="mt-2.5" aria-label={`Reply to ${review.name}`} onClick={() => setWriting(true)}>Reply</Button>
-      )}
+        </label>
+        Your reply is public on your website and profile, next to {review.name}&apos;s review.
+      </ConfirmDialog>
     </article>
   );
 }

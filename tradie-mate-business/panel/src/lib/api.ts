@@ -1,3 +1,6 @@
+import type { ZodType } from 'zod'
+import { meResponseSchema } from '@tradiemate/contracts/panel'
+
 const BASE = process.env.NEXT_PUBLIC_BUSINESS_API_URL?.replace(/\/$/, '') ?? ''
 
 export type PanelSession = {
@@ -9,7 +12,12 @@ export type PanelSession = {
 }
 
 export class PanelApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+    readonly details?: unknown,
+  ) { super(message) }
 }
 
 const sessionEvents = new EventTarget()
@@ -21,9 +29,20 @@ export function onPanelSessionChange(listener: (conflict: boolean) => void) {
   return () => sessionEvents.removeEventListener('session', handler)
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export type RequestOptions<T> = {
+  /** Parse the success body with this schema; a mismatch never exposes the data. */
+  schema?: ZodType<T>
+  /** One key per user intent; reuse on retry of the same intent. */
+  idempotencyKey?: string
+  /** Draft optimistic-concurrency token. */
+  ifMatch?: string
+}
+
+async function request<T>(path: string, init?: RequestInit, opts?: RequestOptions<T>): Promise<T> {
   const headers = new Headers(init?.headers)
   if (init?.body) headers.set('Content-Type', 'application/json')
+  if (opts?.idempotencyKey) headers.set('Idempotency-Key', opts.idempotencyKey)
+  if (opts?.ifMatch) headers.set('If-Match', opts.ifMatch)
   let response: Response
   try {
     response = await fetch(BASE + path, {
@@ -38,12 +57,34 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (path !== '/v1/me' && (response.status === 401 || (code && sessionCodes.has(code)))) {
       sessionEvents.dispatchEvent(new CustomEvent('session', { detail: code === 'PROFILE_CHANGED' }))
     }
-    throw new PanelApiError(body?.error ?? 'Couldn’t complete the request.', response.status, code)
+    throw new PanelApiError(body?.error ?? 'Couldn’t complete the request.', response.status, code, body?.details)
   }
-  return response.json()
+  const json = await response.json()
+  if (opts?.schema) {
+    const parsed = opts.schema.safeParse(json)
+    if (!parsed.success) {
+      // Report the schema path only — never the response data.
+      const paths = parsed.error.issues.map((issue) => issue.path.join('.'))
+      throw new PanelApiError('The server response didn’t match the expected shape.', 502, 'SCHEMA_MISMATCH', { paths })
+    }
+    return parsed.data
+  }
+  return json as T
 }
 
-export const getPanelSession = () => request<PanelSession>('/v1/me')
+export async function getPanelSession(): Promise<PanelSession> {
+  const me = await request('/v1/me', undefined, { schema: meResponseSchema })
+  if (me.role === 'tradie') {
+    throw new PanelApiError('You don’t have access', 403, 'FORBIDDEN_ROLE')
+  }
+  return {
+    accountId: me.accountId,
+    profileId: me.profileId,
+    orgId: me.orgId,
+    role: me.role,
+    expiresAt: me.expiresAt,
+  }
+}
 
 export type SiteRow = {
   id: string
@@ -69,3 +110,6 @@ export function publishSite(id: string, expectedProfileId: string) {
     method: 'POST', headers: { 'X-Expected-Profile-Id': expectedProfileId },
   })
 }
+
+export { request }
+export type { RequestOptions as ApiRequestOptions }

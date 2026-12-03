@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BarChart, DashCard, DashboardPage, Eyebrow, LeaderRow, Segmented } from "@tradiemate/ui";
 import { traffic } from "../_data/traffic";
+import { SampleDataTag } from "../../../components/states";
 
 const periods = [{ value: "7", label: "7 days" }, { value: "30", label: "This month" }, { value: "365", label: "12 months" }] as const;
 const summaries = [
@@ -17,7 +18,7 @@ export function TrafficReport() {
   const total = sample.total.toLocaleString("en-AU");
   return (
     <DashboardPage currentHref="/dashboard/traffic" title="Traffic" lead="Who visits your site and what they do. Counts only, no names."
-      actions={<Segmented label="Traffic period" options={[...periods]} value={period} onChange={setPeriod} />}>
+      actions={<div className="flex flex-wrap items-center gap-2"><SampleDataTag /><Segmented label="Traffic period" options={[...periods]} value={period} onChange={setPeriod} /></div>}>
       <div className="mt-6 grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_340px]">
         <DashCard>
           <div className="mb-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">

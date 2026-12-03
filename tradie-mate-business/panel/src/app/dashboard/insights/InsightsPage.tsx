@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DashboardPage, Segmented, cn, focusRing } from "@tradiemate/ui";
+import { SampleDataTag } from "../../../components/states";
 
 const sections = [
   { href: "/dashboard/insights", label: "Money" },
@@ -13,7 +14,7 @@ const periods = ["This month", "Last 90 days", "This year"].map((label) => ({ la
 export function InsightsPage({ currentHref, children }: { currentHref: (typeof sections)[number]["href"]; children: ReactNode }) {
   return (
     <DashboardPage currentHref={currentHref} title="Insights" lead="What is making you money, what is costing you, and what to do about it."
-      actions={<Segmented label="Sample insights period" options={periods} value="Last 90 days" />}>
+      actions={<><SampleDataTag /><Segmented label="Sample insights period" options={periods} value="Last 90 days" /></>}>
       <nav aria-label="Insights sections" className="tm-tabs mt-[22px] flex-wrap">
         {sections.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={href === currentHref ? "page" : undefined}

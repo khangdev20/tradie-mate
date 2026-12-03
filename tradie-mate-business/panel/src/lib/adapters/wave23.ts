@@ -1,0 +1,136 @@
+import type {
+  Overview, QuoteListItem, QuotesSummary, ReportsSummary, ReviewListItem, ReviewsSummary, ScheduleResponse,
+} from '../api/facade'
+import { formatAUD, formatDay, relativeTime } from '../format'
+
+// —— Overview ——
+export type OverviewTile = { label: string; value: string; sub?: string; subTone?: 'positive' | 'warning' }
+export function overviewTiles(o: Overview): OverviewTile[] {
+  return [
+    { label: 'Paid this month', value: formatAUD(o.money.paidThisMonthCents) },
+    { label: 'Owed to you', value: formatAUD(o.money.owedCents), sub: `${formatAUD(o.money.overdueCents)} overdue`, subTone: 'warning' },
+    { label: 'Keep for BAS', value: formatAUD(o.money.keepForBasCents) },
+  ]
+}
+export type OverviewJob = { time: string; work: string; suburb: string; person: string; status: string; tone: 'positive' | 'warning' | 'neutral' }
+export function overviewToday(o: Overview): OverviewJob[] {
+  return o.today.map((j) => ({
+    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }) : '—',
+    work: j.title,
+    suburb: j.suburb ?? '',
+    person: j.profileName ?? 'Unassigned',
+    status: j.status,
+    tone: /COMPLETED|DONE/i.test(j.status) ? 'neutral' : /IN_PROGRESS|COMMUTING/i.test(j.status) ? 'positive' : 'warning',
+  }))
+}
+export type OverviewTask = { title: string; href: string; action: string; icon: 'message' | 'calendar' | 'card' | 'alert' | 'star'; chip: 'green' | 'neutral' | 'red' | 'amber' }
+const TASK_META: Record<string, { href: string; action: string; icon: OverviewTask['icon']; chip: OverviewTask['chip'] }> = {
+  enquiry: { href: '/dashboard/enquiries', action: 'Reply', icon: 'message', chip: 'green' },
+  unassigned: { href: '/dashboard/schedule', action: 'Give out', icon: 'calendar', chip: 'neutral' },
+  overdue: { href: '/dashboard/payments', action: 'Remind', icon: 'card', chip: 'red' },
+  review: { href: '/dashboard/reviews', action: 'Reply', icon: 'star', chip: 'neutral' },
+}
+export function overviewTasks(o: Overview): OverviewTask[] {
+  return o.needsAttention.map((t) => {
+    const meta = TASK_META[t.kind] ?? { href: '/dashboard', action: 'Open', icon: 'alert' as const, chip: 'amber' as const }
+    return { title: t.label, ...meta }
+  })
+}
+export type OverviewPayment = { name: string; amount: string; when: string }
+export function overviewPayments(o: Overview): OverviewPayment[] {
+  return o.recentPayments.map((p) => ({
+    name: p.customerName ?? 'Customer',
+    amount: formatAUD(p.amountCents),
+    when: relativeTime(p.paidAt),
+  }))
+}
+
+// —— Reports ——
+export type ReportMetric = { label: string; value: string }
+export function reportMetrics(r: ReportsSummary): ReportMetric[] {
+  return [
+    { label: 'Revenue', value: formatAUD(r.revenueCents) },
+    { label: 'Jobs done', value: String(r.jobsCount) },
+    { label: 'Average job', value: formatAUD(r.averageJobCents) },
+    { label: 'Repeat customers', value: r.repeatRate == null ? '–' : `${Math.round(r.repeatRate * 100)}%` },
+  ]
+}
+
+// —— Quotes ——
+export type QuoteMetric = { label: string; value: string }
+export function quoteMetrics(s: QuotesSummary): QuoteMetric[] {
+  return [
+    { label: 'Win rate', value: s.winRate == null ? '–' : `${Math.round(s.winRate * 100)}%` },
+    { label: 'Waiting on a yes', value: formatAUD(s.waitingCents) },
+    { label: 'Average reply', value: s.averageReplyHours == null ? '–' : `${s.averageReplyHours}h` },
+  ]
+}
+export type QuoteCard = { id: string; name: string; amount: string; age: string; ageTone: 'warning' | 'neutral' | 'positive'; status: string; statusTone: 'warning' | 'neutral' | 'positive'; state: QuoteListItem['state'] }
+const QUOTE_STATE: Record<QuoteListItem['state'], { status: string; tone: 'warning' | 'neutral' | 'positive' }> = {
+  notOpened: { status: 'Not opened', tone: 'warning' },
+  opened: { status: 'Opened', tone: 'neutral' },
+  accepted: { status: 'Won', tone: 'positive' },
+  declined: { status: 'Lost', tone: 'neutral' },
+  expired: { status: 'Expired', tone: 'neutral' },
+}
+export function toQuoteCard(q: QuoteListItem): QuoteCard {
+  const s = QUOTE_STATE[q.state]
+  const days = q.sentAt ? Math.max(0, Math.round((Date.now() - new Date(q.sentAt).getTime()) / 86400000)) : 0
+  return {
+    id: q.id,
+    name: q.customerName ?? 'Customer',
+    amount: formatAUD(q.totalCents),
+    age: q.sentAt ? `${days}d` : '—',
+    ageTone: days > 5 ? 'warning' : 'neutral',
+    status: s.status,
+    statusTone: s.tone,
+    state: q.state,
+  }
+}
+
+// —— Reviews ——
+export type ReviewCard = { id: string; name: string; date: string; rating: number; quote: string; reply: string }
+export function toReviewCard(r: ReviewListItem): ReviewCard {
+  return {
+    id: r.id,
+    name: r.customerName ?? 'Customer',
+    date: formatDay(r.createdAt),
+    rating: r.rating,
+    quote: r.body ?? '',
+    reply: r.reply ?? '',
+  }
+}
+export function reviewDistribution(items: ReviewCard[]): number[] {
+  const counts = [0, 0, 0, 0, 0]
+  for (const r of items) counts[5 - r.rating] = (counts[5 - r.rating] ?? 0) + 1
+  return counts
+}
+
+// —— Schedule ——
+export type ScheduleCellJob = { id: string; time: string; work: string; suburb: string; status: 'ok' | 'waiting' }
+export type SchedulePerson = { id: string; name: string }
+export function schedulePeople(s: ScheduleResponse): SchedulePerson[] {
+  const map = new Map<string, string>()
+  for (const day of s.days) for (const p of day.people) map.set(p.profileId, p.name)
+  return [...map.entries()].map(([id, name]) => ({ id, name }))
+}
+export function scheduleJobsFor(s: ScheduleResponse, personId: string, day: string): ScheduleCellJob[] {
+  const d = s.days.find((x) => x.day === day)
+  const p = d?.people.find((x) => x.profileId === personId)
+  return (p?.jobs ?? []).map((j) => ({
+    id: j.jobId,
+    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: false }) : '',
+    work: j.title,
+    suburb: j.suburb ?? '',
+    status: /CONFIRMED|COMPLETED|IN_PROGRESS/i.test(j.status) ? 'ok' : 'waiting',
+  }))
+}
+export function scheduleUnassigned(s: ScheduleResponse): ScheduleCellJob[] {
+  return s.unassigned.map((j) => ({
+    id: j.jobId,
+    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: false }) : '',
+    work: j.title,
+    suburb: j.suburb ?? '',
+    status: 'waiting',
+  }))
+}

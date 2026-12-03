@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   CardHeading,
   DashCard,
@@ -14,72 +14,87 @@ import {
   cn,
   type StatusTone,
 } from "@tradiemate/ui";
+import { useSites } from "../../../lib/queries/sites";
+import { useDomains, useCreateDomain, useVerifyDomain, useSetPrimaryDomain, useRemoveDomain } from "../../../lib/queries/domains";
+import { usePanelSession } from "../../panel-session";
+import { ConfirmDialog } from "../../../components/confirm";
+import { ErrorState, ForbiddenState, LoadingState, PlanMissingState } from "../../../components/states";
+import { PanelApiError } from "../../../lib/api";
+import type { Domain } from "../../../lib/api/domains";
 
 const steps = ["Enter your domain", "Add two records", "We check it", "Live"];
-const records = [["A", "@", "203.0.113.10"], ["TXT", "_tradiemate", "tm-verify=7f3a9c21d5b8"]];
-const checks = ["Records found", "Secure certificate (https) issued", "Site switched on"];
-const liveChecks = ["Records found", "Certificate issued, https is on", "Site is live here"];
 
-type Stage = "enter" | "records" | "checking" | "live";
-type CheckState = "waiting" | "doing" | "ok" | "bad";
-const CHECK_LABEL: Record<CheckState, string> = { waiting: "Waiting", doing: "Checking…", ok: "Done", bad: "Not found" };
-const CHECK_TONE: Record<CheckState, StatusTone> = { waiting: "neutral", doing: "warning", ok: "positive", bad: "danger" };
+const STATUS_TONE: Record<Domain["status"], StatusTone> = {
+  pending: "neutral", verifying: "warning", active: "positive", error: "danger", removed: "neutral",
+};
+const STATUS_TEXT: Record<Domain["status"], string> = {
+  pending: "Waiting for DNS", verifying: "Checking…", active: "Live", error: "Not verified", removed: "Removed",
+};
+
+type PendingAction = { kind: "create" | "primary" | "remove"; hostname?: string; domainId?: string } | null;
 
 export function DomainSetup() {
-  const [stage, setStage] = useState<Stage>("enter");
-  const [error, setError] = useState(false);
-  const [domain, setDomain] = useState("davesplumbing.com.au");
+  const session = usePanelSession();
+  const sites = useSites();
+  const siteId = sites.data?.sites[0]?.id;
+  const domains = useDomains(siteId);
+  const create = useCreateDomain();
+  const verify = useVerifyDomain();
+  const setPrimary = useSetPrimaryDomain();
+  const remove = useRemoveDomain();
+
+  const [hostname, setHostname] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [checkState, setCheckState] = useState<CheckState[]>(["waiting", "waiting", "waiting"]);
-  const tries = useRef(0);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [pending, setPending] = useState<PendingAction>(null);
+  const intentKey = useRef("");
 
-  useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
-
-  function later(fn: () => void, ms: number) {
-    timers.current.push(setTimeout(fn, ms));
+  if (session.role !== "owner") return <ForbiddenState message="Only the owner can manage domains." />;
+  if (sites.isLoading || domains.isLoading) return <LoadingState label="Loading domains" />;
+  if (sites.error) return <ErrorState message={sites.error.message} onRetry={() => sites.refetch()} />;
+  if (domains.error) {
+    if (domains.error instanceof PanelApiError && domains.error.code === "PLAN_MISSING") return <PlanMissingState plan="website" />;
+    return <ErrorState message={domains.error.message} onRetry={() => domains.refetch()} />;
   }
+  if (!siteId) return <ErrorState message="Create a site first, then add a domain." />;
+
+  const items = (domains.data?.items ?? []).filter((d) => d.status !== "removed");
+  const selected = items.find((d) => d.id === selectedId) ?? items[0];
 
   async function copy(name: string, value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(name);
-    } catch {
-      setCopied(null);
+    try { await navigator.clipboard.writeText(value); setCopied(name); } catch { setCopied(null); }
+  }
+
+  function open(action: NonNullable<PendingAction>) {
+    intentKey.current = crypto.randomUUID();
+    setPending(action);
+  }
+
+  function runPending() {
+    if (!pending || !siteId) return;
+    if (pending.kind === "create") {
+      create.mutate({ siteId, hostname: pending.hostname ?? hostname, idempotencyKey: intentKey.current }, { onSuccess: () => { setPending(null); setHostname(""); } });
+    } else if (pending.kind === "primary" && pending.domainId) {
+      setPrimary.mutate({ siteId, domainId: pending.domainId }, { onSuccess: () => setPending(null) });
+    } else if (pending.kind === "remove" && pending.domainId) {
+      remove.mutate({ siteId, domainId: pending.domainId }, { onSuccess: () => setPending(null) });
     }
   }
 
-  function runCheck() {
-    tries.current += 1;
-    const failFirst = tries.current === 1;
-    setError(false);
-    setStage("checking");
-    setCheckState(["doing", "waiting", "waiting"]);
-    later(() => {
-      if (failFirst) {
-        setCheckState(["bad", "waiting", "waiting"]);
-        later(() => { setStage("records"); setError(true); }, 700);
-        return;
-      }
-      setCheckState(["ok", "doing", "waiting"]);
-      later(() => {
-        setCheckState(["ok", "ok", "doing"]);
-        later(() => {
-          setCheckState(["ok", "ok", "ok"]);
-          later(() => setStage("live"), 600);
-        }, 800);
-      }, 900);
-    }, 900);
-  }
+  const verifyError = verify.error instanceof PanelApiError ? verify.error : null;
+  const retryAfter = verifyError?.code === "RATE_LIMITED"
+    ? (verifyError.details as { retryAfterSec?: number } | undefined)?.retryAfterSec
+    : undefined;
 
-  const stepIndex = stage === "enter" ? 0 : stage === "checking" ? 2 : stage === "live" ? 3 : 1;
+  const stepIndex = !selected ? 0 : selected.status === "active" ? 3 : selected.status === "verifying" ? 2 : 1;
+  const busy = create.isPending || verify.isPending || setPrimary.isPending || remove.isPending;
 
   return (
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(180px,270px)_minmax(0,700px)]">
       <ol aria-label="Domain setup steps" className="space-y-2">
         {steps.map((label, index) => {
-          const done = index < stepIndex || stage === "live";
-          const current = index === stepIndex && stage !== "live";
+          const done = index < stepIndex || selected?.status === "active";
+          const current = index === stepIndex && selected?.status !== "active";
           return (
             <li key={label} aria-current={current ? "step" : undefined} className={cn("flex min-h-11 items-center gap-3", current ? "font-semibold" : "text-tm-muted")}>
               <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border text-[12px]", done ? "border-tm-cta bg-tm-cta text-tm-surface" : "border-tm-hairline-strong")}>{index + 1}</span>
@@ -89,59 +104,97 @@ export function DomainSetup() {
         })}
       </ol>
       <div className="min-w-0">
-        {stage === "enter" ? (
-          <>
-            <DashCard className="p-6 sm:p-8">
-              <CardHeading lead="You need to own it already. Most tradies buy one from a domain provider such as VentraIP or GoDaddy.">What is your web address?</CardHeading>
-              <form className="mt-5" onSubmit={(event) => { event.preventDefault(); setStage("records"); }}>
-                <DashInput label="Domain" value={domain} required autoComplete="off" onChange={(event) => setDomain(event.target.value)} />
-                <div className="mt-5 flex flex-wrap gap-2"><Button type="submit">Continue</Button><ButtonLink href="/dashboard" variant="secondary">Back to overview</ButtonLink></div>
-              </form>
-            </DashCard>
-            <p className="mt-4 text-tm-small text-tm-muted">Not ready? Your site keeps working on daves-plumbing.tradiemate.site.</p>
-          </>
-        ) : stage === "records" ? (
-          <DashCard>
-            <CardHeading lead="Open your domain provider, find DNS settings, and add them as shown. It takes about 2 minutes.">Add these two records where you bought {domain}</CardHeading>
-            <div className="mt-6">
-              <DashboardTable label="Sample DNS records" columns={["Type", "Name", "Value", "Copy"].map((header) => ({ header }))}
-                rows={records.map(([type, name, value]) => [type, name, <code key="value">{value}</code>,
-                  <Button key="copy" size="sm" variant="outline" aria-label={`Copy ${type} record`} onClick={() => void copy(name, value)}>
-                    {copied === name ? "Copied" : "Copy"}
-                  </Button>])} />
-            </div>
-            {error ? (
-              <p role="alert" className="mt-5 rounded-[12px] bg-tm-domain-warn-bg px-[18px] py-4 text-[14px] leading-[21px] text-tm-os-team-warn-text">
-                <strong className="font-semibold">We can&apos;t see the TXT record yet.</strong> DNS changes can take up to a few hours. Check the record name has no extra spaces, then try again.
-              </p>
-            ) : null}
-            <div className="mt-4 flex flex-wrap gap-2"><Button onClick={runCheck}>Check records</Button><Button variant="secondary" onClick={() => { setStage("enter"); setError(false); }}>Change domain</Button></div>
-          </DashCard>
-        ) : stage === "checking" ? (
-          <DashCard>
-            <CardHeading>Checking {domain}</CardHeading>
-            <ul className="mt-4" aria-label="Domain checks">
-              {checks.map((check, index) => (
-                <li key={check} className="flex min-h-11 items-center gap-3 border-b border-tm-hairline py-2 text-tm-small last:border-b-0">
-                  <StatusDot tone={CHECK_TONE[checkState[index] ?? "waiting"]} />
-                  <span className="flex-1">{check}</span>
-                  <span aria-live="polite" className={cn(checkState[index] === "bad" ? "text-tm-danger-text" : "text-tm-muted")}>{CHECK_LABEL[checkState[index] ?? "waiting"]}</span>
-                </li>
-              ))}
-            </ul>
+        {items.length === 0 ? (
+          <DashCard className="p-6 sm:p-8">
+            <CardHeading lead="You need to own it already. Most tradies buy one from a domain provider such as VentraIP or GoDaddy.">What is your web address?</CardHeading>
+            <form className="mt-5" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
+              <DashInput label="Domain" value={hostname} required autoComplete="off" onChange={(event) => setHostname(event.target.value)} />
+              <div className="mt-5 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button><ButtonLink href="/dashboard" variant="secondary">Back to overview</ButtonLink></div>
+            </form>
+            {create.error && <p role="alert" className="mt-4 text-[13px] text-tm-danger-text">{create.error.message}</p>}
           </DashCard>
         ) : (
           <>
-            <TornPanel>
-              <StatusText>DOMAIN LIVE</StatusText>
-              <h2 className="my-3 text-2xl font-semibold">{domain}</h2>
-              {liveChecks.map((check) => <p key={check} className="py-1"><StatusText>{check}</StatusText></p>)}
-              <p className="mt-3 text-tm-muted">The old TradieMate address now sends people to your domain.</p>
-            </TornPanel>
-            <div className="mt-5 flex flex-wrap gap-2"><ButtonLink href="/dashboard/published">Open {domain}</ButtonLink><ButtonLink href="/dashboard" variant="secondary">Back to overview</ButtonLink></div>
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Your domains">
+              {items.map((d) => (
+                <Button key={d.id} size="sm" variant={d.id === selected?.id ? "primary" : "secondary"} onClick={() => setSelectedId(d.id)}>
+                  {d.hostname}
+                </Button>
+              ))}
+              <Button size="sm" variant="outline" onClick={() => { setSelectedId(null); setHostname(""); }}>Add another</Button>
+            </div>
+            {selected ? (
+              <DashCard>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <CardHeading lead={selected.status === "active" ? "This domain is live." : "Add these records where you bought the domain, then check."}>
+                    {selected.hostname}
+                  </CardHeading>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium">
+                    <StatusDot tone={STATUS_TONE[selected.status]} />{STATUS_TEXT[selected.status]}
+                  </span>
+                </div>
+                <div className="mt-6">
+                  <DashboardTable label="DNS records" columns={["Type", "Name", "Value", "Copy"].map((header) => ({ header }))}
+                    rows={selected.dnsRecords.map((r) => [r.type, r.name, <code key="value">{r.value}</code>,
+                      <Button key="copy" size="sm" variant="outline" aria-label={`Copy ${r.type} record`} onClick={() => void copy(r.name, r.value)}>
+                        {copied === r.name ? "Copied" : "Copy"}
+                      </Button>])} />
+                </div>
+                {selected.status === "error" && (
+                  <p role="alert" className="mt-5 rounded-[12px] bg-tm-domain-warn-bg px-[18px] py-4 text-[14px] leading-[21px] text-tm-os-team-warn-text">
+                    <strong className="font-semibold">We can&apos;t verify this domain yet.</strong> {selected.errorCode ?? "Check the records and try again."} DNS changes can take up to a few hours.
+                  </p>
+                )}
+                {verifyError && (
+                  <p role="alert" className="mt-4 text-[13px] text-tm-danger-text">
+                    {verifyError.message}{retryAfter ? ` Try again in ${retryAfter}s.` : ""}
+                  </p>
+                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {selected.status !== "active" && (
+                    <Button onClick={() => verify.mutate({ siteId, domainId: selected.id })} disabled={verify.isPending}>
+                      {verify.isPending ? "Checking…" : "Check records"}
+                    </Button>
+                  )}
+                  {!selected.isPrimary && selected.status === "active" && (
+                    <Button variant="secondary" disabled={busy} onClick={() => open({ kind: "primary", domainId: selected.id })}>Make primary</Button>
+                  )}
+                  <Button variant="secondary" disabled={busy} onClick={() => open({ kind: "remove", domainId: selected.id })}>Remove</Button>
+                </div>
+                {selected.status === "active" && (
+                  <TornPanel className="mt-5">
+                    <StatusText>DOMAIN LIVE</StatusText>
+                    <h2 className="my-3 text-2xl font-semibold">{selected.hostname}</h2>
+                    <p className="mt-3 text-tm-muted">The old TradieMate address now sends people to your domain.</p>
+                  </TornPanel>
+                )}
+              </DashCard>
+            ) : (
+              <DashCard className="p-6 sm:p-8">
+                <CardHeading lead="You need to own it already.">Add another domain</CardHeading>
+                <form className="mt-5" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
+                  <DashInput label="Domain" value={hostname} required autoComplete="off" onChange={(event) => setHostname(event.target.value)} />
+                  <div className="mt-5 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button></div>
+                </form>
+                {create.error && <p role="alert" className="mt-4 text-[13px] text-tm-danger-text">{create.error.message}</p>}
+              </DashCard>
+            )}
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!pending}
+        title={pending?.kind === "create" ? "Add this domain?" : pending?.kind === "primary" ? "Make this the primary domain?" : "Remove this domain?"}
+        confirmLabel={pending?.kind === "create" ? "Add domain" : pending?.kind === "primary" ? "Make primary" : "Remove"}
+        pending={busy}
+        onCancel={() => setPending(null)}
+        onConfirm={runPending}
+      >
+        {pending?.kind === "create" && <>We&apos;ll show the DNS records to add at your provider for <strong>{pending.hostname}</strong>. It is not live until verified.</>}
+        {pending?.kind === "primary" && <>Visitors to your other domains will be sent to <strong>{selected?.hostname}</strong>.</>}
+        {pending?.kind === "remove" && <>Visitors will no longer reach your site at <strong>{selected?.hostname}</strong>. The TradieMate address keeps working.</>}
+      </ConfirmDialog>
     </div>
   );
 }

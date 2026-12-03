@@ -9,24 +9,23 @@ import {
   DashboardPage,
   DetailPanel,
   Group,
-  GroupHeader,
-  GroupRow,
   SampleAction,
   SearchInput,
   Segmented,
   TableScroll,
-  cn,
+  Button,
   type Column,
 } from "@tradiemate/ui";
-import { customers } from "../_data/customers";
+import { useCustomers, useCustomer, useSaveCustomerNotes } from "../../../lib/queries/facade";
+import { toCustomerRow, type CustomerRow } from "../../../lib/adapters/customers";
+import { ConfirmDialog } from "../../../components/confirm";
+import { ErrorState, LoadingState } from "../../../components/states";
 
 const filters = {
   All: () => true,
-  "From website": (customer: Customer) => customer.source === "Website",
-  Repeat: (customer: Customer) => customer.jobs >= 3,
-  Owing: (customer: Customer) => customer.balance === "Owing",
+  "From website": (c: CustomerRow) => c.source === "Website",
+  Repeat: (c: CustomerRow) => c.jobs >= 3,
 };
-type Customer = (typeof customers)[number];
 type Filter = keyof typeof filters;
 
 const columns: Column[] = [
@@ -38,13 +37,19 @@ const columns: Column[] = [
 ];
 
 export function CustomerDirectory() {
+  const customers = useCustomers();
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
-  const [selection, setSelection] = useState<string>(customers[0].name);
+  const [selection, setSelection] = useState<string | null>(null);
   const search = query.trim().toLowerCase();
-  const visible = customers.filter((customer) => filters[filter](customer) &&
-    [customer.name, customer.suburb, customer.phone, customer.phone.replaceAll(" ", "")].some((value) => value.toLowerCase().includes(search)));
-  const selected = visible.find(({ name }) => name === selection) ?? visible[0];
+  const rows = (customers.data?.items ?? []).map((c) => toCustomerRow(c));
+  const visible = rows.filter((c) => filters[filter](c) &&
+    [c.name, c.suburb, c.phone, c.phone.replaceAll(" ", "")].some((v) => v.toLowerCase().includes(search)));
+  const selected = visible.find((c) => c.id === selection) ?? visible[0];
+  const detail = useCustomer(selected?.id);
+  const selectedRow = selected
+    ? { ...selected, email: detail.data?.email ?? '', note: detail.data?.notes ?? '' }
+    : undefined;
 
   return (
     <DashboardPage
@@ -65,29 +70,28 @@ export function CustomerDirectory() {
           options={(Object.keys(filters) as Filter[]).map((label) => ({
             value: label,
             label,
-            count: customers.filter(filters[label]).length,
+            count: rows.filter(filters[label]).length,
           }))}
           value={filter}
           onChange={setFilter}
         />
-        <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. People from your website join here when you accept their job.</span>
+        <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. Search and filters apply to the loaded page only.</span>
       </div>
+      {customers.isLoading && <LoadingState label="Loading customers" />}
+      {customers.error && <ErrorState message={customers.error.message} onRetry={() => customers.refetch()} />}
       <div className="mt-3.5 flex flex-col items-start gap-4 xl:flex-row">
         <div className="w-full min-w-0 flex-1">
           <TableScroll label="Customer directory">
             <Group as="div" className="overflow-x-auto!">
               <DataTable columns={columns} label="Customers" className="tm-rows-44 min-w-[540px]">
                 {visible.map((customer) => (
-                  <DataRow key={customer.name} columns={columns} selected={selected?.name === customer.name} onSelect={() => setSelection(customer.name)}
+                  <DataRow key={customer.id} columns={columns} selected={selected?.id === customer.id} onSelect={() => setSelection(customer.id)}
                     cells={[
-                      <span className="flex min-w-0 items-center gap-2.5" key={customer.name}>
+                      <span className="flex min-w-0 items-center gap-2.5" key={customer.id}>
                         <Avatar name={customer.name} tone="soft" size={28} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium leading-4">{customer.name}</span>
-                          <span className="block truncate text-[12px] leading-[15px] text-tm-os-muted">
-                            {customer.suburb}
-                            {customer.balance ? <> · <span className="font-medium text-tm-warn-text">{customer.balance}</span></> : null}
-                          </span>
+                          <span className="block truncate text-[12px] leading-[15px] text-tm-os-muted">{customer.suburb}</span>
                         </span>
                       </span>,
                       <span className="text-tm-os-muted" key="source">{customer.source}</span>,
@@ -99,15 +103,18 @@ export function CustomerDirectory() {
               </DataTable>
             </Group>
           </TableScroll>
-          {!visible.length ? <p role="status" className="p-4 text-[13px] text-tm-os-muted">No customers match your search.</p> : null}
+          {!customers.isLoading && !visible.length ? <p role="status" className="p-4 text-[13px] text-tm-os-muted">No customers match your search.</p> : null}
         </div>
-        {selected ? <DetailPanel label="Customer details" className="xl:w-[324px]!"><CustomerDetails customer={selected} /></DetailPanel> : null}
+        {selectedRow ? <DetailPanel label="Customer details" className="xl:w-[324px]!"><CustomerDetails customer={selectedRow} /></DetailPanel> : null}
       </div>
     </DashboardPage>
   );
 }
 
-function CustomerDetails({ customer }: { customer: Customer }) {
+function CustomerDetails({ customer }: { customer: CustomerRow }) {
+  const save = useSaveCustomerNotes();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(customer.note);
   return (
     <div className="w-full min-w-0">
       <Group aria-label={customer.name}>
@@ -128,29 +135,38 @@ function CustomerDetails({ customer }: { customer: Customer }) {
         </div>
         <div className="flex min-h-[34px] items-center gap-3 border-t border-tm-os-row-line px-3.5 py-[7px] text-[13px]">
           <span className="w-16 shrink-0 text-tm-os-muted">Email</span>
-          <span className="min-w-0 truncate">{customer.email}</span>
+          <span className="min-w-0 truncate">{customer.email || '—'}</span>
         </div>
       </Group>
-      {customer.note ? (
-        <Group aria-label="Note" className="mt-3">
-          <div className="px-3.5 py-[7px] text-[13px]">
-            <p className="mb-0.5 text-tm-os-muted">Note</p>
-            <p className="leading-[19px]">{customer.note}</p>
-          </div>
-        </Group>
-      ) : null}
-      <Group aria-label="History" className="mt-3">
-        <GroupHeader className="h-[34px]! text-[12px]! text-tm-os-muted!">History</GroupHeader>
-        {customer.history.length ? customer.history.map(([date, job, status]) => (
-          <GroupRow key={`${date}-${job}`} className="min-h-9!">
-            <span className="w-16 shrink-0 text-tm-os-muted">{date}</span>
-            <span className="min-w-0 flex-1 truncate">{job}</span>
-            <span className={cn("shrink-0 text-[12px]", status.includes("owing") ? "text-tm-warn-text" : "text-tm-os-muted")}>{status}</span>
-          </GroupRow>
-        )) : (
-          <GroupRow className="min-h-9! text-tm-os-muted">No jobs yet.</GroupRow>
-        )}
+      <Group aria-label="Note" className="mt-3">
+        <div className="px-3.5 py-[7px] text-[13px]">
+          <p className="mb-0.5 text-tm-os-muted">Note</p>
+          <p className="leading-[19px]">{customer.note || 'No note yet.'}</p>
+          <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setDraft(customer.note); setEditing(true); }}>
+            {customer.note ? 'Edit note' : 'Add note'}
+          </Button>
+          {save.error && <p role="alert" className="mt-2 text-tm-danger-text">{save.error.message}</p>}
+        </div>
       </Group>
+      <ConfirmDialog
+        open={editing}
+        title="Save this note?"
+        confirmLabel="Save note"
+        pending={save.isPending}
+        onCancel={() => setEditing(false)}
+        onConfirm={() => save.mutate({ id: customer.id, notes: draft }, { onSuccess: () => setEditing(false) })}
+      >
+        <label className="block">
+          <span className="sr-only">Note for {customer.name}</span>
+          <textarea
+            className="mt-1 w-full rounded-tm-control border border-tm-hairline bg-tm-surface p-2 text-[13px]"
+            rows={4}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </label>
+        Internal only. The customer does not see this note.
+      </ConfirmDialog>
     </div>
   );
 }

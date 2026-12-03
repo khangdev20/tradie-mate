@@ -13,6 +13,7 @@ import {
   StatusText,
 } from "@tradiemate/ui";
 import { editorHref } from "../_links";
+import { SampleDataTag } from "../../../components/states";
 
 export const metadata = { title: "Dave's Plumbing" };
 
@@ -84,7 +85,7 @@ export default function PublishedSitePage() {
 function PublishedHeader() {
   return (
     <header>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-tm-control bg-tm-fill px-4 py-1"><StatusText>davesplumbing.com.au</StatusText><TextLink href={editorHref}>Back to editor</TextLink></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-tm-control bg-tm-fill px-4 py-1"><StatusText>davesplumbing.com.au</StatusText><span className="flex items-center gap-2"><SampleDataTag /><TextLink href={editorHref}>Back to editor</TextLink></span></div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-tm-hairline pb-2">
         <p className="text-xl font-semibold tracking-tight">Dave&apos;s Plumbing</p>
         <nav aria-label="Dave’s Plumbing website" className="flex flex-wrap items-center gap-x-4">

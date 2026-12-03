@@ -1,4 +1,5 @@
 import { CardHeading, DashboardPage, TextLink, ButtonLink, Icon } from "@tradiemate/ui";
+import { SampleDataTag } from "../../../components/states";
 
 export const metadata = { title: "Weekly digest" };
 
@@ -11,6 +12,7 @@ const priorities = [
 export default function DigestPage() {
   return (
     <DashboardPage currentHref="/dashboard/digest" width="digest" title="$4,015 paid. Best week since August."
+      actions={<SampleDataTag />}
       contentClassName="overflow-hidden rounded-tm-card border border-tm-hairline bg-tm-surface"
       className="px-5 pt-2 sm:px-8"
       beforeHeader={

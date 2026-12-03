@@ -1,3 +1,5 @@
+'use client'
+
 import {
   ButtonLink,
   DashboardPage,
@@ -9,28 +11,21 @@ import {
   StatBand,
   Tag,
 } from "@tradiemate/ui";
-import { editorHref } from "./_links";
-import {
-  overviewDateLine,
-  overviewPayments,
-  overviewStats,
-  overviewTasks,
-  overviewToday,
-  overviewWebsite,
-} from "./_data/overview";
+import { useOverview } from "../../lib/queries/facade";
+import { overviewTiles, overviewToday, overviewTasks, overviewPayments } from "../../lib/adapters/wave23";
+import { ErrorState, LoadingState } from "../../components/states";
 
-export const metadata = { title: "Overview" };
-
-const CHIP: Record<(typeof overviewTasks)[number]["chip"], string> = {
+const CHIP: Record<string, string> = {
   green: "bg-tm-os-tag-green-bg text-tm-forest",
   neutral: "bg-tm-os-row-line text-tm-os-tag-neutral-text",
   red: "bg-tm-danger-tint text-tm-danger-text",
   amber: "bg-tm-os-tag-amber-bg text-tm-os-tag-amber-text",
 };
-
 const SUB_TONE = { positive: "text-tm-cta", warning: "text-tm-warn-text" } as const;
 
 export default function OverviewPage() {
+  const overview = useOverview();
+  const data = overview.data;
   return (
     <DashboardPage
       title="Overview"
@@ -41,93 +36,75 @@ export default function OverviewPage() {
         </>
       }
     >
-      <p className="mb-3 text-[13px] text-tm-os-muted">{overviewDateLine}</p>
-      <StatBand
-        items={overviewStats.map(({ label, value, sub, subTone }) => ({
-          label,
-          value,
-          sub: subTone ? <span className={SUB_TONE[subTone]}>{sub}</span> : sub,
-        }))}
-      />
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Group aria-label="Today">
-            <GroupHeader actions={<ButtonLink href="/dashboard/schedule" size="sm" variant="secondary">Week view</ButtonLink>}>
-              Today
-            </GroupHeader>
-            {overviewToday.map((job) => (
-              <GroupRow key={`${job.time}-${job.work}`}>
-                <span className="w-14 shrink-0 text-tm-os-muted tabular-nums">{job.time}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {job.work} <span className="font-normal text-tm-os-muted">· {job.suburb}</span>
-                </span>
-                <span className="hidden w-16 shrink-0 text-tm-os-muted sm:block">{job.person}</span>
-                <span className="flex w-[132px] shrink-0 justify-end">
-                  <Tag tone={job.tone}>{job.status}</Tag>
-                </span>
-              </GroupRow>
-            ))}
-          </Group>
-          <Group aria-label="Your website">
-            <GroupHeader
-              actions={
-                <>
-                  <ButtonLink href={editorHref} size="sm" variant="secondary">Edit site</ButtonLink>
-                  <ButtonLink href="/dashboard/traffic" size="sm" variant="secondary">Traffic</ButtonLink>
-                </>
-              }
-            >
-              Your website
-            </GroupHeader>
-            <GroupRow>
-              <span className="flex-1">Visits this month</span>
-              <span className="font-medium tabular-nums">{overviewWebsite.visits}</span>
-            </GroupRow>
-            <GroupRow>
-              <span className="flex-1">Booking requests</span>
-              <span className="font-medium tabular-nums">{overviewWebsite.requests}</span>
-            </GroupRow>
-            <GroupRow>
-              <span className="flex-1">Last published</span>
-              <span className="text-tm-os-muted">{overviewWebsite.published}</span>
-            </GroupRow>
-          </Group>
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Group aria-label="Needs you">
-            <GroupHeader actions={<Tag tone="danger" dot={false}>5 things</Tag>}>Needs you</GroupHeader>
-            {overviewTasks.map((task) => (
-              <GroupRow key={task.href} className="min-h-[52px]!">
-                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-[7px] ${CHIP[task.chip]}`}>
-                  <Icon name={task.icon} size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{task.title}</span>
-                  <span className="mt-px block truncate text-[12px] text-tm-os-muted">{task.detail}</span>
-                </span>
-                <ButtonLink href={task.href} size="sm" variant="secondary" aria-label={`${task.action}: ${task.title}`}>
-                  {task.action}
-                </ButtonLink>
-              </GroupRow>
-            ))}
-          </Group>
-          <Group aria-label="Recent payments">
-            <GroupHeader actions={<ButtonLink href="/dashboard/payments" size="sm" variant="secondary">All payments</ButtonLink>}>
-              Recent payments
-            </GroupHeader>
-            {overviewPayments.map((payment) => (
-              <GroupRow key={payment.meta}>
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{payment.name}</span>{" "}
-                  <span className="text-tm-os-muted">· {payment.meta}</span>
-                </span>
-                <span className="shrink-0 font-medium tabular-nums">{payment.amount}</span>
-                <span className="w-14 shrink-0 text-right text-tm-os-muted">{payment.when}</span>
-              </GroupRow>
-            ))}
-          </Group>
-        </div>
-      </div>
+      {overview.isLoading && <LoadingState label="Loading overview" />}
+      {overview.error && <ErrorState message={overview.error.message} onRetry={() => overview.refetch()} />}
+      {data && (
+        <>
+          <StatBand
+            items={overviewTiles(data).map(({ label, value, sub, subTone }) => ({
+              label,
+              value,
+              sub: subTone ? <span className={SUB_TONE[subTone]}>{sub}</span> : sub,
+            }))}
+          />
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <Group aria-label="Today">
+                <GroupHeader actions={<ButtonLink href="/dashboard/schedule" size="sm" variant="secondary">Week view</ButtonLink>}>
+                  Today
+                </GroupHeader>
+                {overviewToday(data).map((job) => (
+                  <GroupRow key={`${job.time}-${job.work}`}>
+                    <span className="w-14 shrink-0 text-tm-os-muted tabular-nums">{job.time}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {job.work} <span className="font-normal text-tm-os-muted">· {job.suburb}</span>
+                    </span>
+                    <span className="hidden w-16 shrink-0 text-tm-os-muted sm:block">{job.person}</span>
+                    <span className="flex w-[132px] shrink-0 justify-end">
+                      <Tag tone={job.tone}>{job.status}</Tag>
+                    </span>
+                  </GroupRow>
+                ))}
+                {!data.today.length && <GroupRow><span className="text-tm-os-muted">No jobs today.</span></GroupRow>}
+              </Group>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              <Group aria-label="Needs you">
+                <GroupHeader actions={<Tag tone="danger" dot={false}>{data.needsAttention.length} things</Tag>}>Needs you</GroupHeader>
+                {overviewTasks(data).map((task) => (
+                  <GroupRow key={task.title} className="min-h-[52px]!">
+                    <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-[7px] ${CHIP[task.chip]}`}>
+                      <Icon name={task.icon} size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{task.title}</span>
+                    </span>
+                    <ButtonLink href={task.href} size="sm" variant="secondary" aria-label={`${task.action}: ${task.title}`}>
+                      {task.action}
+                    </ButtonLink>
+                  </GroupRow>
+                ))}
+                {!data.needsAttention.length && <GroupRow><span className="text-tm-os-muted">Nothing needs you right now.</span></GroupRow>}
+              </Group>
+              <Group aria-label="Recent payments">
+                <GroupHeader actions={<ButtonLink href="/dashboard/payments" size="sm" variant="secondary">All payments</ButtonLink>}>
+                  Recent payments
+                </GroupHeader>
+                {overviewPayments(data).map((payment) => (
+                  <GroupRow key={`${payment.name}-${payment.when}`}>
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="font-medium">{payment.name}</span>
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums">{payment.amount}</span>
+                    <span className="w-14 shrink-0 text-right text-tm-os-muted">{payment.when}</span>
+                  </GroupRow>
+                ))}
+                {!data.recentPayments.length && <GroupRow><span className="text-tm-os-muted">No recent payments.</span></GroupRow>}
+              </Group>
+            </div>
+          </div>
+        </>
+      )}
     </DashboardPage>
   );
 }

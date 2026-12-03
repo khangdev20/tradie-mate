@@ -8,6 +8,7 @@ import {
   Avatar,
   StatusText,
 } from "@tradiemate/ui";
+import { SampleDataTag } from "../../../components/states";
 
 export const metadata = { title: "Customer tracking" };
 
@@ -19,7 +20,7 @@ export default function SiteTrackPage() {
       className="items-center! gap-3! px-4 py-2"
       beforeHeader={<div className="bg-tm-fill p-2"><WebsiteAddress>davesplumbing.com.au</WebsiteAddress></div>}
       leading={<BusinessBadge />}
-      actions={<p className="text-[12px] text-tm-muted">Booking 2 Dec</p>}>
+      actions={<><SampleDataTag /><p className="text-[12px] text-tm-muted">Booking 2 Dec</p></>}>
       <TrackingMap />
       <div className="relative -mt-6 rounded-t-tm-feature bg-tm-surface px-5 pb-5 pt-6">
         <h2 className="text-tm-small text-tm-muted">Arriving in <strong className="block text-[44px] font-semibold leading-tight tracking-tight text-tm-ink">8 min</strong></h2>

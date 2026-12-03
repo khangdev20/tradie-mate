@@ -1,22 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Button,
   DashboardTable,
-  SampleAction,
   Segmented,
   StatusDot,
   type Column,
   type StatusTone,
 } from "@tradiemate/ui";
-import { invoices } from "../_data/invoices";
 import { payouts } from "../_data/payouts";
+import { useInvoices, useRemindInvoice } from "../../../lib/queries/facade";
+import { toInvoiceRow } from "../../../lib/adapters/payments";
+import { ConfirmDialog } from "../../../components/confirm";
+import { ErrorState, LoadingState, SampleDataTag } from "../../../components/states";
 
 const invoiceColumns: Column[] = [
   { header: "Invoice", width: 80 },
   { header: "Customer" },
-  { header: "Tradie", width: 70 },
   { header: "Amount", numeric: true, width: 100 },
   { header: "Status", width: 110 },
   { header: "When", width: 110 },
@@ -42,35 +43,40 @@ function PlainStatus({ tone, children }: { tone: StatusTone; children: string })
 
 export function PaymentTables() {
   const [view, setView] = useState<(typeof options)[number]["value"]>("invoices");
-  const [sent, setSent] = useState<Record<string, boolean>>({});
+  const invoices = useInvoices();
+  const remind = useRemindInvoice();
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const intentKey = useRef("");
+  const rows = (invoices.data?.items ?? []).map(toInvoiceRow);
+  const confirmRow = rows.find((r) => r.id === confirmId);
+
   return (
     <div>
       <div className="mt-[22px] flex flex-wrap items-center justify-between gap-3">
         <Segmented label="Payment view" className="w-fit" options={[...options]} value={view} onChange={setView} />
-        <span className="inline-flex items-center gap-2 text-[13px] text-tm-os-muted">
-          <StatusDot tone="positive" />
-          Xero synced today 9:02 am
-        </span>
+        {view === "payouts" ? <SampleDataTag /> : null}
       </div>
       {view === "invoices" ? (
         <div className="mt-3.5">
+          {invoices.isLoading && <LoadingState label="Loading invoices" />}
+          {invoices.error && <ErrorState message={invoices.error.message} onRetry={() => invoices.refetch()} />}
+          {remind.error && <ErrorState message={remind.error.message} />}
           <DashboardTable label="Invoices" columns={invoiceColumns}
-            rows={invoices.map(([id, customer, tradie, amount, status, when]) => [
-              <span key={id} className="whitespace-nowrap font-medium">{id}</span>,
-              customer,
-              <span className="text-tm-os-muted" key="tradie">{tradie}</span>,
-              amount,
-              <PlainStatus key="status" tone={tones[status] ?? "neutral"}>{status}</PlainStatus>,
-              <span className="text-tm-os-muted" key="when">{when}</span>,
-              status === "Overdue" ? (
-                <Button key="action" size="sm" variant="secondary" disabled={!!sent[id]} onClick={() => setSent((current) => ({ ...current, [id]: true }))}>
-                  {sent[id] ? "Reminder sent" : "Send reminder"}
+            rows={rows.map((r) => [
+              <span key={r.id} className="whitespace-nowrap font-medium">{r.number}</span>,
+              r.customer,
+              r.amount,
+              <PlainStatus key="status" tone={tones[r.status] ?? "neutral"}>{r.status}</PlainStatus>,
+              <span className="text-tm-os-muted" key="when">{r.when}</span>,
+              r.overdue ? (
+                <Button key="action" size="sm" variant="secondary" disabled={remind.isPending}
+                  onClick={() => { intentKey.current = crypto.randomUUID(); setConfirmId(r.id); }}>
+                  Send reminder
                 </Button>
-              ) : status === "Draft" ? <SampleAction key="action" size="sm" variant="secondary">Send</SampleAction> : null,
+              ) : null,
             ])} />
           <div className="mt-3 flex flex-wrap justify-between gap-2 text-[13px] text-tm-os-muted">
-            <span>Showing 7 of 41. Card payments include the Stripe fee. About 1.65% of each card payment.</span>
-            <span>Fees this month: $187.20</span>
+            <span>Showing {rows.length} loaded invoice{rows.length === 1 ? "" : "s"}.</span>
           </div>
         </div>
       ) : (
@@ -86,6 +92,19 @@ export function PaymentTables() {
           </p>
         </div>
       )}
+      <ConfirmDialog
+        open={!!confirmId}
+        title="Send a payment reminder?"
+        confirmLabel="Send reminder"
+        pending={remind.isPending}
+        onCancel={() => setConfirmId(null)}
+        onConfirm={() => {
+          if (!confirmId) return;
+          remind.mutate({ id: confirmId, idempotencyKey: intentKey.current }, { onSuccess: () => setConfirmId(null) });
+        }}
+      >
+        We&apos;ll text <strong>{confirmRow?.customer}</strong> a reminder about invoice <strong>{confirmRow?.number}</strong> ({confirmRow?.amount}).
+      </ConfirmDialog>
     </div>
   );
 }

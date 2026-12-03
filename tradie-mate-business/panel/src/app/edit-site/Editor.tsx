@@ -37,6 +37,8 @@ function readSaved(orgId: string, packId: string): Pages | null {
   }
 }
 
+import { SampleDataTag } from "../../components/states";
+
 export function Editor() {
   const { orgId } = usePanelSession();
   const [ready, setReady] = useState(false);
@@ -45,9 +47,9 @@ export function Editor() {
   const [pages, setPages] = useState<Pages>(() => packPagesToData(PACKS[0]));
   const [saved, setSaved] = useState(false);
   const [published, setPublished] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const pack = getPack(packId);
-  const storageKey = `tm:site-editor:${orgId}:${packId}`;
 
   // Read ?pack and any saved draft after mount; Puck is client-only.
   useEffect(() => {
@@ -68,16 +70,9 @@ export function Editor() {
     setPublished(false);
   };
 
-  const publish = (next: Data) => {
-    const nextPages = { ...pages, [page]: next as unknown as PuckPageData };
-    setPages(nextPages);
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(nextPages));
-      setSaved(true);
-      setPublished(true);
-    } catch {
-      setSaved(false);
-    }
+  const publish = (_next: Data) => {
+    // Sample editor: publishing is disabled until the editor wiring spec/ADR lands.
+    setNotice("Publishing is disabled — this editor shows sample data.");
   };
 
   const switchPack = useCallback((id: string) => {
@@ -96,6 +91,8 @@ export function Editor() {
         <ButtonLink href="/dashboard" variant="secondary" size="sm" icon="arrowLeft">Overview</ButtonLink>
         <span className="text-[15px] font-semibold">{dashboardWorkspace.name}</span>
         <span aria-live="polite" className="text-[13px] text-tm-muted">{saveStatus}</span>
+        <SampleDataTag />
+        {notice ? <span role="status" className="text-[13px] text-tm-warn-text">{notice}</span> : null}
         <label htmlFor="site-pack" className="ml-2 text-[13px] font-medium">Template</label>
         <select
           id="site-pack"

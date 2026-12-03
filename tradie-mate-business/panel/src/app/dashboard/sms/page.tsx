@@ -1,10 +1,11 @@
 import { BusinessBadge, DashboardPage, MessageBubble, TextLink, ButtonLink } from "@tradiemate/ui";
+import { SampleDataTag } from "../../../components/states";
 
 export const metadata = { title: "Customer texts" };
 
 export default function SiteSmsPage() {
   return (
-    <DashboardPage currentHref="/dashboard/sms" title="DavesPlumb" width="phone" lead="Text message · replies not supported"
+    <DashboardPage currentHref="/dashboard/sms" title="DavesPlumb" width="phone" actions={<SampleDataTag />} lead="Text message · replies not supported"
       titleClassName="text-lg!" className="justify-center px-4 text-center"
       contentClassName="overflow-hidden rounded-tm-feature border border-tm-hairline bg-tm-surface"
       beforeHeader={<div className="mb-2 flex justify-center pt-5"><BusinessBadge /></div>}>
