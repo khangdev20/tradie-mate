@@ -87,12 +87,12 @@ export function ABNScreen({ route, navigation }: any) {
     }
 
     if (!validateABN(numbersOnly)) {
-      setAbnError('Invalid ABN format (Luhn check failed)')
+      setAbnError("This ABN doesn't look right. Check the 11 digits.")
       return
     }
     setAbnError(undefined)
 
-    // Lookup is best-effort: Luhn-valid ABNs stay submittable if ABR is down.
+    // Lookup is best-effort: ABNs that pass the weighted mod-89 checksum stay submittable if ABR is down.
     setIsValidatingAbn(true)
     try {
       const response = await api.post('/onboarding/abn/validate', { abn: numbersOnly }) as any

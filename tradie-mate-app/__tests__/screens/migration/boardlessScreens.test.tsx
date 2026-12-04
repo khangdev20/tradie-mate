@@ -214,7 +214,8 @@ describe('ABN field validation state and screen-reader announcement', () => {
     )
     // 11 digits that fail the mod-89 checksum.
     await type(r, '12345678901')
-    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/ABN/i))
+    expect(hasText(r, "This ABN doesn't look right. Check the 11 digits.")).toBe(true)
+    expect(announce).toHaveBeenCalledWith("This ABN doesn't look right. Check the 11 digits.")
     announce.mockRestore()
   })
 
