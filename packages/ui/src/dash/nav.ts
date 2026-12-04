@@ -67,7 +67,7 @@ export function dashboardNav(editorHref = "/edit-site"): SidebarGroup[] {
           icon: "globe",
           related: [
             { label: "Customer texts", href: "/dashboard/sms", icon: "message" },
-            { label: "Customer tracking", href: "/dashboard/track", icon: "mapPin" },
+            // /dashboard/track removed (ADR-0042 Phase D): not job tracking; do not wire to POST /public/track.
           ],
         },
       ],
