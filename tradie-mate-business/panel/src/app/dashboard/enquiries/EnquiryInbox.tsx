@@ -15,7 +15,7 @@ import {
 } from "@tradiemate/ui";
 import { useEnquiries, useEnquiry } from "../../../lib/queries/website";
 import { toEnquiryRow, type EnquiryRow } from "../../../lib/adapters/website";
-import { ErrorState, LoadingState } from "../../../components/states";
+import { EmptyState, ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
 import { formatDateTime } from "../../../lib/format";
 
@@ -31,6 +31,25 @@ const TONE: Record<EnquiryRow["statusTone"], StatusTone> = {
   positive: "positive", neutral: "neutral", warning: "warning", danger: "danger",
 };
 
+/** Chip without a count — enquiry status totals are not returned by the API (ADR-0045). */
+function FilterChip({ children, selected, onSelect }: { children: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      data-on={selected}
+      className={cn(
+        "tm-chip inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+        selected ? "bg-tm-ink text-white" : "bg-tm-fill-button text-tm-ink hover:bg-tm-hairline",
+        focusRing,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function EnquiryInbox() {
   const [filter, setFilter] = useState("All");
   const status = FILTERS.find((f) => f.label === filter)?.status;
@@ -44,10 +63,7 @@ export function EnquiryInbox() {
     <>
       <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Enquiry status">
         {FILTERS.map(({ label }) => (
-          <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}
-            className={cn("min-h-11 rounded-full px-3 text-[13px] font-medium", filter === label ? "bg-tm-ink text-tm-surface" : "bg-tm-fill-button", focusRing)}>
-            {label}
-          </button>
+          <FilterChip key={label} selected={filter === label} onSelect={() => setFilter(label)}>{label}</FilterChip>
         ))}
       </div>
       {enquiries.isLoading && <LoadingState label="Loading enquiries" />}
@@ -55,7 +71,10 @@ export function EnquiryInbox() {
       <div className="mt-5 grid items-start gap-8 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
         <div className="min-w-0">
           {!enquiries.isLoading && !rows.length ? (
-            <p role="status" className="px-4 py-6 text-[13px] text-tm-muted">Nothing here. New requests from your site show up in this list.</p>
+            <EmptyState
+              title="Nothing here"
+              message="New requests from your site show up in this list."
+            />
           ) : (
             <ul aria-label="Enquiries">
               {rows.map((item) => (
@@ -65,6 +84,7 @@ export function EnquiryInbox() {
                     <Avatar name={item.name} tone="soft" size={28} />
                     <span className="grid min-w-0 flex-1 gap-1">
                       <span className="flex flex-wrap justify-between gap-x-2 text-[13px]">
+                        {/* Suburb stays removed (no API). Name alone, no empty suburb slot. */}
                         <span className={cn(item.status === "new" ? "font-semibold" : "font-medium")}>{item.name}</span>
                         <span className="whitespace-nowrap text-tm-muted">{item.received}</span>
                       </span>

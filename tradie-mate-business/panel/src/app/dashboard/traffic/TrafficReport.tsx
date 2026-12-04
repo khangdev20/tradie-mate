@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BarChart, DashCard, DashboardPage, Eyebrow, LeaderRow, Segmented } from "@tradiemate/ui";
 import { useTraffic } from "../../../lib/queries/website";
 import { trafficSeries } from "../../../lib/adapters/website";
-import { ErrorState, LoadingState } from "../../../components/states";
+import { EmptyState, ErrorState, LoadingState } from "../../../components/states";
 
 const periods = [
   { value: "7d", label: "7 days" },
@@ -54,7 +54,7 @@ export function TrafficReport() {
                   </table>
                 </>
               ) : (
-                <p role="status" className="py-8 text-center text-[13px] text-tm-muted">No visits in this period yet.</p>
+                <EmptyState title="No visits in this period yet." message="Counts appear after people visit your published site." />
               )}
             </DashCard>
             <div className="rounded-tm-os-card border border-tm-os-line bg-tm-surface px-6 pt-5 pb-[18px]">
