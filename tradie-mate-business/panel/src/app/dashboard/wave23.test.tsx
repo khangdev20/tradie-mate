@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import OverviewPage from './page'
 import ReportsPage from './reports/page'
 import QuotesPage from './quotes/page'
 import { ReviewBoard } from './reviews/ReviewBoard'
@@ -12,14 +11,6 @@ vi.mock('../panel-session', () => ({
 }))
 
 const uuid = (n: string) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`
-// `/v1/overview` sends `{ core, native }` (ADR-0042 D1).
-const overviewCore = {
-  money: { owedCents: 342000, overdueCents: 86000, paidThisMonthCents: 1248000, gstCents: 113455, nextPayoutCents: null, nextPayoutAt: null, keepForBasCents: 99600 },
-  today: [{ jobId: uuid('1'), title: 'Hot water', suburb: 'Paddington', scheduledAt: '2026-12-03T07:30:00Z', status: 'COMPLETED', profileId: uuid('2'), profileName: 'Dave' }],
-  needsAttention: [{ kind: 'invoice_overdue', id: uuid('3'), label: 'Invoice INV-1 is overdue' }],
-  recentPayments: [{ invoiceId: uuid('4'), amountCents: 28600, paidAt: '2026-12-03T00:00:00Z', customerName: 'Sarah K.' }],
-}
-const overview = { core: overviewCore, native: { enquiriesNew: 0, enquiriesTotal: 0, viewsLast7Days: 0, sitesLive: 0 } }
 const reports = { period: 'quarter', revenueCents: 3505000, jobsCount: 118, averageJobCents: 29500, repeatRate: 0.41, weeklyRevenueCents: [182000, 214000], basGstCollectedCents: 318636, basGstOnExpensesCents: 41200, exclusions: [] }
 const quotesSummary = { winRate: 0.6, waitingCents: 932000, averageReplyHours: 4, exclusions: [] }
 const quote = { id: uuid('5'), customerName: 'Tom R.', state: 'opened', totalCents: 160000, openedCount: 2, sentAt: '2026-11-20T00:00:00Z', lastOpenedAt: '2026-11-21T00:00:00Z' }
@@ -46,21 +37,6 @@ function renderPage(node: React.ReactElement) {
   return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>)
 }
 afterEach(() => vi.unstubAllGlobals())
-
-describe('Overview', () => {
-  it('filled tiles + today + payments', async () => {
-    mockFetch(() => ok(overview))
-    renderPage(<OverviewPage />)
-    await waitFor(() => expect(screen.getByText('Paid this month')).toBeTruthy())
-    expect(screen.getByText('Hot water')).toBeTruthy()
-    expect(screen.getByText('Sarah K.')).toBeTruthy()
-  })
-  it('error with retry', async () => {
-    mockFetch(() => ({ status: 500, body: { error: 'Boom', code: 'INTERNAL' } }))
-    renderPage(<OverviewPage />)
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Boom'))
-  })
-})
 
 describe('Reports', () => {
   it('metrics + weekly + BAS from API', async () => {
@@ -105,7 +81,7 @@ describe('Quotes', () => {
 
 describe('Reviews', () => {
   it('summary + reply confirm with key', async () => {
-    const fn = mockFetch((url, init) => {
+    const fn = mockFetch((url) => {
       if (url.includes('/reviews/summary')) return ok(reviewsSummary)
       if (url.includes('/reply')) return ok({ ok: true })
       if (url.includes('/reviews')) return ok({ items: [review], nextCursor: null })

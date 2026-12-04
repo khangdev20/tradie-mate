@@ -1,18 +1,53 @@
 import type {
-  Overview, QuoteListItem, QuotesSummary, ReportsSummary, ReviewListItem, ReviewsSummary, ScheduleResponse,
+  Overview, QuoteListItem, QuotesSummary, ReportsSummary, ReviewListItem, ScheduleResponse,
 } from '../api/facade'
 import { formatAUD, formatDay, relativeTime } from '../format'
+
+// —— Comparison notes (ADR-0042 B4) ——
+/**
+ * Percentage change between two returned values, worded for a screen reader ("Up 14% on last month").
+ * Comparing two figures the API returned is allowed; this is not money arithmetic.
+ * Returns `null` when there is no comparable previous value.
+ */
+export function changeNote(current: number, previous: number | null | undefined, period: string): string | null {
+  if (previous == null || previous === 0) return null
+  const pct = Math.round(((current - previous) / Math.abs(previous)) * 100)
+  if (pct === 0) return `Level with ${period}`
+  return `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct)}% on ${period}`
+}
+
+export type ChangeTone = 'positive' | 'warning'
+export function changeTone(current: number, previous: number | null | undefined): ChangeTone {
+  return previous != null && current < previous ? 'warning' : 'positive'
+}
 
 // —— Overview ——
 export type OverviewTile = { label: string; value: string; sub?: string; subTone?: 'positive' | 'warning' }
 /** Money tiles; none when the role may not see money (`money: null`, ADR-0042 D11). */
 export function overviewTiles(o: Overview): OverviewTile[] {
   if (!o.money) return []
-  return [
-    { label: 'Paid this month', value: formatAUD(o.money.paidThisMonthCents) },
-    { label: 'Owed to you', value: formatAUD(o.money.owedCents), sub: `${formatAUD(o.money.overdueCents)} overdue`, subTone: 'warning' },
-    { label: 'Keep for BAS', value: formatAUD(o.money.keepForBasCents) },
+  const m = o.money
+  const paidNote = changeNote(m.paidThisMonthCents, m.paidPreviousMonthToDateCents, 'last month')
+  const tiles: OverviewTile[] = [
+    {
+      label: 'Paid this month',
+      value: formatAUD(m.paidThisMonthCents),
+      sub: paidNote ?? undefined,
+      subTone: paidNote ? changeTone(m.paidThisMonthCents, m.paidPreviousMonthToDateCents) : undefined,
+    },
+    { label: 'Owed to you', value: formatAUD(m.owedCents), sub: `${formatAUD(m.overdueCents)} overdue`, subTone: 'warning' },
+    { label: 'Keep for BAS', value: formatAUD(m.keepForBasCents) },
   ]
+  // Forecast: money in only (ADR-0042 B2, decision 5). Nothing about money going out.
+  if (m.expectedNext30Cents != null) {
+    const count = m.expectedNext30Count
+    tiles.push({
+      label: 'Expected next 30 days',
+      value: formatAUD(m.expectedNext30Cents),
+      sub: count != null ? `${count} invoice${count === 1 ? '' : 's'} due` : 'Money coming in',
+    })
+  }
+  return tiles
 }
 export type OverviewJob = { time: string; work: string; suburb: string; person: string; status: string; tone: 'positive' | 'warning' | 'neutral' }
 export function overviewToday(o: Overview): OverviewJob[] {
@@ -25,23 +60,49 @@ export function overviewToday(o: Overview): OverviewJob[] {
     tone: /COMPLETED|DONE/i.test(j.status) ? 'neutral' : /IN_PROGRESS|COMMUTING/i.test(j.status) ? 'positive' : 'warning',
   }))
 }
-export type OverviewTask = { title: string; href: string; action: string; icon: 'message' | 'calendar' | 'card' | 'alert' | 'star'; chip: 'green' | 'neutral' | 'red' | 'amber' }
+export type OverviewTask = { title: string; detail: string | null; href: string; action: string; icon: 'message' | 'calendar' | 'card' | 'alert' | 'star'; chip: 'green' | 'neutral' | 'red' | 'amber' }
 /** One entry per kind Core sends (ADR-0042 D3). */
-const TASK_META: Record<Overview['needsAttention'][number]['kind'], Omit<OverviewTask, 'title'>> = {
+const TASK_META: Record<Overview['needsAttention'][number]['kind'], Omit<OverviewTask, 'title' | 'detail'>> = {
   invoice_overdue: { href: '/dashboard/payments', action: 'Remind', icon: 'card', chip: 'red' },
   review_reply: { href: '/dashboard/reviews', action: 'Reply', icon: 'star', chip: 'neutral' },
   quote_stale: { href: '/dashboard/quotes', action: 'Nudge', icon: 'message', chip: 'amber' },
 }
 export function overviewTasks(o: Overview): OverviewTask[] {
-  return o.needsAttention.map((t) => ({ title: t.label, ...TASK_META[t.kind] }))
+  return o.needsAttention.map((t) => ({ title: t.label, detail: t.detail ?? null, ...TASK_META[t.kind] }))
 }
-export type OverviewPayment = { name: string; amount: string; when: string }
+export type OverviewPayment = { name: string; amount: string; when: string; meta: string | null }
+const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  card: 'Card', cash: 'Cash', bank_transfer: 'Bank transfer', other: 'Other',
+}
 export function overviewPayments(o: Overview): OverviewPayment[] {
-  return o.recentPayments.map((p) => ({
-    name: p.customerName ?? 'Customer',
-    amount: formatAUD(p.amountCents),
-    when: relativeTime(p.paidAt),
-  }))
+  return o.recentPayments.map((p) => {
+    // Payment line detail: invoice number and how it was paid (ADR-0042 B1).
+    const parts = [p.invoiceNumber, p.method ? PAYMENT_METHOD_LABEL[p.method] : null].filter(Boolean) as string[]
+    return {
+      name: p.customerName ?? 'Customer',
+      amount: formatAUD(p.amountCents),
+      when: relativeTime(p.paidAt),
+      meta: parts.length ? parts.join(' · ') : null,
+    }
+  })
+}
+
+// —— Overview website group (ADR-0042 B3) ——
+export type WebsiteStat = { label: string; value: string }
+/** "Your website" group; `null` when the native payload has no website figures (no website plan). */
+export function overviewWebsite(native: {
+  viewsThisMonth?: number
+  requestsThisMonth?: number
+  lastPublishedAt?: string | null
+}): WebsiteStat[] | null {
+  if (native.viewsThisMonth == null && native.requestsThisMonth == null && native.lastPublishedAt === undefined) {
+    return null
+  }
+  const stats: WebsiteStat[] = []
+  if (native.viewsThisMonth != null) stats.push({ label: 'Visits this month', value: native.viewsThisMonth.toLocaleString('en-AU') })
+  if (native.requestsThisMonth != null) stats.push({ label: 'Requests this month', value: native.requestsThisMonth.toLocaleString('en-AU') })
+  stats.push({ label: 'Last published', value: native.lastPublishedAt ? formatDay(native.lastPublishedAt) : 'Not published yet' })
+  return stats
 }
 
 // —— Reports ——

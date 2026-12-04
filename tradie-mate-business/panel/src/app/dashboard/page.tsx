@@ -12,7 +12,7 @@ import {
   Tag,
 } from "@tradiemate/ui";
 import { useOverview } from "../../lib/queries/facade";
-import { overviewTiles, overviewToday, overviewTasks, overviewPayments } from "../../lib/adapters/wave23";
+import { overviewTiles, overviewToday, overviewTasks, overviewPayments, overviewWebsite } from "../../lib/adapters/wave23";
 import { ErrorState, LoadingState } from "../../components/states";
 
 const CHIP: Record<string, string> = {
@@ -27,7 +27,9 @@ export default function OverviewPage() {
   const overview = useOverview();
   // `/v1/overview` sends `{ core, native }` (ADR-0042 D1).
   const data = overview.data?.core;
+  const native = overview.data?.native;
   const tiles = data ? overviewTiles(data) : [];
+  const website = native ? overviewWebsite(native) : null;
   return (
     <DashboardPage
       title="Overview"
@@ -82,6 +84,7 @@ export default function OverviewPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{task.title}</span>
+                      {task.detail ? <span className="block truncate text-[12px] text-tm-os-muted">{task.detail}</span> : null}
                     </span>
                     <ButtonLink href={task.href} size="sm" variant="secondary" aria-label={`${task.action}: ${task.title}`}>
                       {task.action}
@@ -99,6 +102,7 @@ export default function OverviewPage() {
                   <GroupRow key={`${payment.name}-${payment.when}`}>
                     <span className="min-w-0 flex-1 truncate">
                       <span className="font-medium">{payment.name}</span>
+                      {payment.meta ? <span className="ml-2 text-[12px] text-tm-os-muted">{payment.meta}</span> : null}
                     </span>
                     <span className="shrink-0 font-medium tabular-nums">{payment.amount}</span>
                     <span className="w-14 shrink-0 text-right text-tm-os-muted">{payment.when}</span>
@@ -106,6 +110,19 @@ export default function OverviewPage() {
                 ))}
                 {!data.recentPayments.length && <GroupRow><span className="text-tm-os-muted">No recent payments.</span></GroupRow>}
               </Group>
+              ) : null}
+              {website && website.length ? (
+                <Group aria-label="Your website">
+                  <GroupHeader actions={<ButtonLink href="/dashboard/traffic" size="sm" variant="secondary">Traffic</ButtonLink>}>
+                    Your website
+                  </GroupHeader>
+                  {website.map((stat) => (
+                    <GroupRow key={stat.label}>
+                      <span className="min-w-0 flex-1 truncate text-tm-os-muted">{stat.label}</span>
+                      <span className="shrink-0 font-medium tabular-nums">{stat.value}</span>
+                    </GroupRow>
+                  ))}
+                </Group>
               ) : null}
             </div>
           </div>
