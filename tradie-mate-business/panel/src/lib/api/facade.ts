@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   customerDetailSchema,
+  customerJobSchema,
   customerSummarySchema,
   invoiceListItemSchema,
   okResponseSchema,
@@ -14,14 +15,26 @@ const cursorPage = <T extends z.ZodTypeAny>(item: T) =>
 
 export const customersPageSchema = cursorPage(customerSummarySchema)
 export const invoicesPageSchema = cursorPage(invoiceListItemSchema)
+export const customerJobsPageSchema = cursorPage(customerJobSchema)
 export type CustomerSummary = z.infer<typeof customerSummarySchema>
 export type CustomerDetail = z.infer<typeof customerDetailSchema>
+export type CustomerJob = z.infer<typeof customerJobSchema>
 export type InvoiceListItem = z.infer<typeof invoiceListItemSchema>
 export type PaymentsSummary = z.infer<typeof paymentsSummarySchema>
 
-export function fetchCustomers(cursor?: string) {
-  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+/** `owing=true` keeps only customers with an unpaid balance; Core filters so paging stays correct (ADR-0042 B2). */
+export function fetchCustomers(cursor?: string, owing?: boolean) {
+  const params = new URLSearchParams()
+  if (cursor) params.set('cursor', cursor)
+  if (owing) params.set('owing', 'true')
+  const qs = params.toString() ? `?${params.toString()}` : ''
   return request(`/v1/customers${qs}`, undefined, { schema: customersPageSchema })
+}
+
+/** Customer history: jobs and invoices (ADR-0042 B1). Business nulls invoice amounts for managers. */
+export function fetchCustomerJobs(id: string, cursor?: string) {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+  return request(`/v1/customers/${id}/jobs${qs}`, undefined, { schema: customerJobsPageSchema })
 }
 
 export function fetchCustomer(id: string) {

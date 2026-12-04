@@ -16,13 +16,14 @@ import {
   Button,
   type Column,
 } from "@tradiemate/ui";
-import { useCustomers, useCustomer, useSaveCustomerNotes } from "../../../lib/queries/facade";
-import { toCustomerRow, type CustomerRow } from "../../../lib/adapters/customers";
+import { useCustomers, useCustomer, useCustomerJobs, useSaveCustomerNotes } from "../../../lib/queries/facade";
+import { toCustomerRow, toCustomerHistoryRow, type CustomerRow } from "../../../lib/adapters/customers";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
 import { usePanelSession } from "../../panel-session";
 
+// Client-side filters over the loaded rows. "Owing" is server-side (ADR-0042 B2), handled separately.
 const filters = {
   All: () => true,
   "From website": (c: CustomerRow) => c.source === "WEBSITE",
@@ -31,6 +32,7 @@ const filters = {
 type Filter = keyof typeof filters;
 
 const spentColumn: Column = { header: "Spent", numeric: true, width: 80 };
+const owingColumn: Column = { header: "Owing", numeric: true, width: 92 };
 const baseColumns: Column[] = [
   { header: "Customer" },
   { header: "Source", width: 96 },
@@ -39,11 +41,15 @@ const baseColumns: Column[] = [
 ];
 
 export function CustomerDirectory() {
-  const customers = useCustomers();
-  // Managers see no money (ADR-0042 D11): Business sends `spentCents: null` and the column is dropped.
+  // Managers see no money (ADR-0042 D11): Business sends `spentCents: null`; money columns are dropped.
   const showMoney = usePanelSession().role === "owner";
-  const columns = showMoney ? [...baseColumns.slice(0, 3), spentColumn, baseColumns[3]!] : baseColumns;
   const [filter, setFilter] = useState<Filter>("All");
+  // "Owing" filters on the server so paging over a large book stays correct (ADR-0042 B2).
+  const [owingOnly, setOwingOnly] = useState(false);
+  const customers = useCustomers(owingOnly && showMoney);
+  const columns = showMoney
+    ? [...baseColumns.slice(0, 3), owingColumn, spentColumn, baseColumns[3]!]
+    : baseColumns;
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<string | null>(null);
   const search = query.trim().toLowerCase();
@@ -80,7 +86,17 @@ export function CustomerDirectory() {
           value={filter}
           onChange={setFilter}
         />
-        <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. Search and filters apply to the loaded customers only.</span>
+        {showMoney ? (
+          <Button
+            size="sm"
+            variant={owingOnly ? "primary" : "secondary"}
+            aria-pressed={owingOnly}
+            onClick={() => setOwingOnly((v) => !v)}
+          >
+            {owingOnly ? "Owing only" : "Owing"}
+          </Button>
+        ) : null}
+        <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. Search and the other filters apply to the loaded customers only.</span>
       </div>
       {customers.isLoading && <LoadingState label="Loading customers" />}
       {customers.error && <ErrorState message={customers.error.message} onRetry={() => customers.refetch()} />}
@@ -101,7 +117,12 @@ export function CustomerDirectory() {
                       </span>,
                       <span className="text-tm-os-muted" key="source">{customer.sourceLabel}</span>,
                       customer.jobs,
-                      ...(showMoney ? [customer.spent ? `$${customer.spent.toLocaleString("en-AU")}` : "–"] : []),
+                      ...(showMoney ? [
+                        <span key="owing" className={customer.overdueCents ? "font-medium text-tm-danger-text" : "text-tm-os-muted"}>
+                          {customer.owedCents ? `$${(customer.owedCents / 100).toLocaleString("en-AU")}` : "–"}
+                        </span>,
+                        customer.spent ? `$${customer.spent.toLocaleString("en-AU")}` : "–",
+                      ] : []),
                       <span className="text-tm-os-muted" key="last">{customer.last}</span>,
                     ]} />
                 ))}
@@ -114,14 +135,16 @@ export function CustomerDirectory() {
               loading={customers.isFetchingNextPage} onLoadMore={() => { void customers.fetchNextPage(); }} />
           ) : null}
         </div>
-        {selectedRow ? <DetailPanel label="Customer details" className="xl:w-[324px]!"><CustomerDetails customer={selectedRow} /></DetailPanel> : null}
+        {selectedRow ? <DetailPanel label="Customer details" className="xl:w-[324px]!"><CustomerDetails customer={selectedRow} showMoney={showMoney} /></DetailPanel> : null}
       </div>
     </DashboardPage>
   );
 }
 
-function CustomerDetails({ customer }: { customer: CustomerRow }) {
+function CustomerDetails({ customer, showMoney }: { customer: CustomerRow; showMoney: boolean }) {
   const save = useSaveCustomerNotes();
+  const history = useCustomerJobs(customer.id);
+  const historyRows = history.items.map(toCustomerHistoryRow);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(customer.note);
   // One Idempotency-Key per save intent, reused if the same save is retried (ADR-0042 D8).
@@ -148,7 +171,46 @@ function CustomerDetails({ customer }: { customer: CustomerRow }) {
           <span className="w-16 shrink-0 text-tm-os-muted">Email</span>
           <span className="min-w-0 truncate">{customer.email || '—'}</span>
         </div>
+        {showMoney ? (
+          <div className="flex min-h-[34px] items-center gap-3 border-t border-tm-os-row-line px-3.5 py-[7px] text-[13px]">
+            <span className="w-16 shrink-0 text-tm-os-muted">Owes</span>
+            <span className={customer.overdueCents ? "font-medium text-tm-danger-text" : ""}>
+              {customer.owedCents == null ? '—' : customer.owedCents ? `$${(customer.owedCents / 100).toLocaleString("en-AU")}` : 'Nothing owing'}
+              {customer.overdueCents ? ` · $${(customer.overdueCents / 100).toLocaleString("en-AU")} overdue` : ''}
+            </span>
+          </div>
+        ) : null}
       </Group>
+      <section className="mt-3" aria-labelledby={`history-${customer.id}`}>
+        <Group aria-label="History">
+          <h3 id={`history-${customer.id}`} className="px-3.5 pt-3 pb-1 text-[13px]! font-semibold">History</h3>
+          {history.isLoading ? <LoadingState label="Loading history" rows={2} /> : null}
+          {history.error ? <ErrorState message={history.error.message} onRetry={() => history.refetch()} /> : null}
+          {!history.isLoading && !history.error && !historyRows.length ? (
+            <p role="status" className="px-3.5 pb-3 text-[13px] text-tm-os-muted">No past jobs yet.</p>
+          ) : null}
+          {historyRows.map((row) => (
+            <div key={row.id} className="border-t border-tm-os-row-line px-3.5 py-2 text-[13px]">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate font-medium">{row.title}</span>
+                {row.amount ? <span className="shrink-0 tabular-nums">{row.amount}</span> : null}
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-tm-os-muted">
+                <span>{row.when}</span>
+                {row.invoiceNumber ? (
+                  <span>· {row.invoiceNumber} {row.invoiceStatus ? `(${row.invoiceStatus})` : ''}{row.owed && row.owed !== '$0.00' ? ` · ${row.owed} owing` : ''}</span>
+                ) : null}
+              </div>
+            </div>
+          ))}
+          {history.data ? (
+            <div className="px-3.5 pb-2">
+              <LoadMore loaded={historyRows.length} noun="jobs" hasMore={!!history.hasNextPage}
+                loading={history.isFetchingNextPage} onLoadMore={() => { void history.fetchNextPage(); }} />
+            </div>
+          ) : null}
+        </Group>
+      </section>
       <Group aria-label="Note" className="mt-3">
         <div className="px-3.5 py-[7px] text-[13px]">
           <p className="mb-0.5 text-tm-os-muted">Note</p>
