@@ -35,4 +35,11 @@ Superseded or rejected decisions move to `docs/decisions/archive/` (history only
 - [ADR-0034 · Extract the mobile design system into `packages/ui-native` (Phases 1–2)](./2026-12-02-ui-native-package-extraction.md)
 - [ADR-0038 · Migrate tradie-mate-app to `@tradiemate/ui-native` directly (Phase 4a–4c)](./2026-12-02-ui-native-phase-4-screen-migration.md)
 
+## Index — decisions added 2026-12-04 / 2026-12-05
+- [ADR-0040 · Enforce tenant isolation and activate the payment ledger](./2026-12-04-phase-1-payment-integrity-and-tenant-isolation.md)
+- [ADR-0041 · Complete organisation tenancy and harden storefront synchronisation](./2026-12-04-phase-2-organisation-tenancy-and-storefront-sync.md)
+- [ADR-0042 · Close the Business Panel API gaps and fix the wired screens](./2026-12-05-panel-api-gaps-v2.md)
+- [ADR-0043 · Wire the Business Panel editor to the sites API](./2026-12-05-panel-editor-wiring.md)
+- [ADR-0044 · Pricing SSoT, REST contract unification, and partner foundation](./2026-12-05-phase-3-pricing-contracts-partner-foundation.md)
+
 Superseded: [FullCalendar schedule (Option A)](./archive/2026-11-30-business-panel-schedule-fullcalendar.md) → replaced by [first-party schedule calendar](./2026-11-30-business-panel-first-party-schedule-calendar.md).
