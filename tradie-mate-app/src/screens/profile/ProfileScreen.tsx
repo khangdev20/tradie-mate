@@ -64,7 +64,7 @@ export function ProfileScreen({ navigation }: any) {
       {
         text: t('auth.syncFirst'),
         onPress: async () => {
-          const result = await syncQueue()
+          const result = await syncQueue(true)
           if (result.success && useAuthStore.getState().tradieId === tradieId) await logout()
           else Alert.alert(t('auth.pendingTitle'), t('auth.syncFailed'))
         },

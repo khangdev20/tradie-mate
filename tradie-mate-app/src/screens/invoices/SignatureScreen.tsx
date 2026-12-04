@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   TouchableOpacity,
   Alert,
+  AccessibilityInfo,
   ActivityIndicator,
 } from 'react-native'
 import { Colors } from '../../constants/colors'
@@ -56,10 +57,13 @@ export function SignatureScreen({ route, navigation }: any) {
     // Offline Queue
     if (!isConnected) {
       await saveOfflineSignature(invoiceId, signature)
-      addToQueue('PAY_INVOICE', payload)
+      if (!addToQueue('SAVE_SIGNATURE', payload)) {
+        Alert.alert('Signature not queued', 'Open your organisation profile before saving a signature offline.')
+        return
+      }
       Alert.alert(
         'Offline Signature',
-        'Signature saved locally and queued. Proceeding to payment confirmation.',
+        'Signature queued for sync. You can record cash offline.',
         [
           { 
             text: 'OK', 
@@ -72,8 +76,9 @@ export function SignatureScreen({ route, navigation }: any) {
 
     try {
       setLoading(true)
-      const res = await api.patch(`/invoices/${invoiceId}/paid`, payload) as any
+      const res = await api.patch(`/invoices/${invoiceId}/signature`, payload) as any
       if (res && res.success) {
+        AccessibilityInfo.announceForAccessibility('Signature saved')
         navigation.navigate('Payment', { invoiceId, amountCents })
       }
     } catch (err: any) {
@@ -93,7 +98,7 @@ export function SignatureScreen({ route, navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backButton}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Customer Signature</Text>
@@ -162,6 +167,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     padding: Spacing.xs,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: Typography.sizes.heading,

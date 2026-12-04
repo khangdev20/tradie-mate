@@ -28,7 +28,7 @@ export function SyncHealthScreen({ navigation }: any) {
       return
     }
 
-    const result = await syncQueue()
+    const result = await syncQueue(true)
     if (result.success) {
       Alert.alert('Sync complete', `${result.syncedCount} item(s) synced.`)
     } else {

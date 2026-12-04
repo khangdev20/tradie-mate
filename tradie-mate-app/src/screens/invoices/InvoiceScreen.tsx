@@ -125,7 +125,10 @@ export function InvoiceScreen({ route, navigation }: any) {
           unitPriceCents: item.priceCents,
         })),
       })
-      addToQueue('CREATE_INVOICE', { ...invoicePayload, invoiceId: saved.localId })
+      if (!addToQueue('CREATE_INVOICE', { ...invoicePayload, invoiceId: saved.localId })) {
+        Alert.alert('Invoice not saved', 'Open your organisation profile before saving an invoice offline.')
+        return
+      }
 
       Alert.alert(
         'Offline Mode',
@@ -142,9 +145,9 @@ export function InvoiceScreen({ route, navigation }: any) {
 
     try {
       setLoading(true)
-      const res = await api.post('/invoices', invoicePayload) as any
+      const res = await api.post('/invoices', invoicePayload, { headers: { 'Idempotency-Key': `invoice:${jobId}` } }) as any
       if (res && res.success) {
-        navigation.navigate('Signature', { invoiceId: res.data.id, amountCents: total })
+        navigation.navigate('Signature', { invoiceId: res.data.id, amountCents: res.data.totalCents })
       }
     } catch (error: any) {
       Alert.alert('Creation Failed', error.message || 'Unable to create invoice.')

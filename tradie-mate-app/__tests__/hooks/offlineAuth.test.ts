@@ -19,7 +19,10 @@ describe('offline queue session ownership', () => {
 
   it('keeps expired and unowned actions and replays only the signed-in account’s actions', async () => {
     const { addToQueue, syncQueue } = useOfflineQueueStore.getState()
-    addToQueue('CREATE_JOB', { title: 'Legacy' })
+    expect(addToQueue('CREATE_JOB', { title: 'Unscoped' })).toBe(false)
+    useOfflineQueueStore.setState({
+      queue: [{ id: 'legacy', idempotencyKey: 'legacy', action: 'CREATE_JOB', payload: { title: 'Legacy' }, timestamp: '2026-12-04T00:00:00Z' }],
+    })
     TokenStorage.activateSession({ tradieId: 'a', token: 'token-a' })
     useAuthStore.setState({ tradieId: 'a', profileContext: context('a'), profileContextCurrent: true })
     addToQueue('CREATE_JOB', { title: 'Account A' })
@@ -41,13 +44,18 @@ describe('offline queue session ownership', () => {
     useAuthStore.setState({ profileContextCurrent: false })
     await expect(syncQueue()).resolves.toEqual({ success: false, syncedCount: 0 })
     expect(post).toHaveBeenCalledTimes(1)
-    useAuthStore.setState({ profileContextCurrent: true })
+    useAuthStore.setState({ profileContextCurrent: true, profileContext: context('a', 'team') })
+    await expect(syncQueue()).resolves.toEqual({ success: true, syncedCount: 0 })
+    expect(post).toHaveBeenCalledTimes(1)
+    useAuthStore.setState({ profileContext: context('a') })
     await expect(syncQueue()).resolves.toEqual({ success: false, syncedCount: 0 })
     expect(useOfflineQueueStore.getState().queue[1].retryCount).toBeUndefined()
     await expect(syncQueue()).resolves.toEqual({ success: true, syncedCount: 1 })
     expect(post).toHaveBeenLastCalledWith('/sync', {
+      orgId: 'personal-org',
+      profileId: 'personal',
       queue: [expect.objectContaining({ idempotencyKey: originalKey })],
-    }, { headers: { Authorization: 'Bearer token-a-new' } })
+    }, { headers: { Authorization: 'Bearer token-a-new', 'X-Expected-Profile-Id': 'personal' } })
     expect(useOfflineQueueStore.getState().queue).toHaveLength(1)
     expect(useOfflineQueueStore.getState().queue[0].tradieId).toBeUndefined()
   })

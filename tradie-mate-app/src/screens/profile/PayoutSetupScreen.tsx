@@ -1,17 +1,13 @@
 import React, { useState } from 'react'
-import { View } from 'react-native'
+import { AccessibilityInfo, Linking, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, ListGroup, ListRow, NavHeader, Screen, ScreenFooter, StatusText } from '@tradiemate/ui-native'
+import { AppText, Banner, Button, ListGroup, ListRow, NavHeader, Screen, ScreenFooter } from '@tradiemate/ui-native'
 import { makeStyles } from '@tradiemate/ui-native'
+import api from '../../services/apiService'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'PayoutSetup'>
 
-const SETUP = [
-  { name: 'Business details', detail: 'ABN 51 824 753 556', status: 'Done', tone: 'positive' },
-  { name: 'Identity check', detail: 'Driver licence', status: 'Done', tone: 'positive' },
-  { name: 'Bank account', detail: 'Add where your payouts go', status: 'To do', tone: 'warning' },
-] as const
 const PAYOUTS = [
   { name: 'Schedule', value: 'Next business day' },
   { name: 'Card fees', value: 'Charged by Stripe' },
@@ -19,8 +15,22 @@ const PAYOUTS = [
 
 export function PayoutSetupScreen({ navigation }: Props) {
   const styles = useStyles()
-  const [preview, setPreview] = useState('')
-  const previewBankSetup = () => setPreview('Bank connection preview')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const openStripe = async () => {
+    setError('')
+    setLoading(true)
+    try {
+      const { data } = await api.post<unknown, { data: { url: string } }>('/earnings/connect-onboarding')
+      await Linking.openURL(data.url)
+    } catch (failure) {
+      const message = failure instanceof Error ? failure.message : 'Unable to open Stripe.'
+      setError(message)
+      AccessibilityInfo.announceForAccessibility(message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <Screen
@@ -29,8 +39,8 @@ export function PayoutSetupScreen({ navigation }: Props) {
       header={<NavHeader title="Get paid" onLeadingPress={navigation.goBack} />}
       footer={
         <ScreenFooter divider>
-          {preview ? <Banner tone="neutral" title={preview} /> : null}
-          <Button label="Continue with Stripe" accessibilityHint="Previews connecting a payout bank account" onPress={previewBankSetup} />
+          {error ? <Banner tone="warning" title={error} /> : null}
+          <Button label="Continue with Stripe" size="lg" loading={loading} accessibilityHint="Opens Stripe in your browser" onPress={openStripe} />
           <AppText variant="caption" tone="muted" align="center">
             Stripe verifies your identity and holds your bank details, not TradieMate.
           </AppText>
@@ -40,20 +50,6 @@ export function PayoutSetupScreen({ navigation }: Props) {
       <AppText tone="muted">
         Customers pay you directly. The money goes to your bank. TradieMate never holds it.
       </AppText>
-      <ListGroup>
-        {SETUP.map((item) => (
-          <ListRow
-            key={item.name}
-            title={item.name}
-            subtitle={item.detail}
-            value={item.status}
-            trailing={<StatusText label={item.status} tone={item.tone} />}
-            chevron
-            accessibilityHint="Shows this payout setup step"
-            onPress={item.tone === 'warning' ? previewBankSetup : () => setPreview(`${item.name} complete in preview`)}
-          />
-        ))}
-      </ListGroup>
       <View style={styles.section}>
         <AppText variant="label" tone="muted">Payouts</AppText>
         <ListGroup>

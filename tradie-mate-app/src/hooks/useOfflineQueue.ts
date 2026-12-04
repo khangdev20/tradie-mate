@@ -30,7 +30,9 @@ export interface QueueItem {
   id: string
   idempotencyKey: string
   tradieId?: string
-  action: 'UPDATE_STATUS' | 'CREATE_INVOICE' | 'CREATE_JOB' | 'PAY_INVOICE' | 'RECORD_CASH_PAYMENT'
+  orgId?: string
+  profileId?: string
+  action: 'UPDATE_STATUS' | 'CREATE_INVOICE' | 'CREATE_JOB' | 'PAY_INVOICE' | 'RECORD_CASH_PAYMENT' | 'SAVE_SIGNATURE'
   payload: any
   timestamp: string
   retryCount?: number
@@ -38,11 +40,11 @@ export interface QueueItem {
 
 interface OfflineQueueState {
   queue: QueueItem[]
-  addToQueue: (action: QueueItem['action'], payload: any) => void
+  addToQueue: (action: QueueItem['action'], payload: any) => boolean
   removeFromQueue: (id: string) => void
   clearQueue: () => void
   clearAccountQueue: (tradieId: string) => void
-  syncQueue: () => Promise<{ success: boolean; syncedCount: number }>
+  syncQueue: (retryPaused?: boolean) => Promise<{ success: boolean; syncedCount: number }>
 }
 
 type SyncResult = { success: boolean; syncedCount: number }
@@ -54,15 +56,22 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
       queue: [],
 
       addToQueue: (action, payload) => {
+        const accountId = TokenStorage.getTradieId()
+        const context = useAuthStore.getState().profileContext
+        if (!accountId || context?.account.id !== accountId) return false
+        const { id: profileId, orgId } = context.activeProfile
         const newItem: QueueItem = {
           id: Math.random().toString(36).substring(2, 15),
-          tradieId: TokenStorage.getTradieId() ?? undefined,
+          tradieId: accountId,
+          orgId,
+          profileId,
           idempotencyKey: `${action}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           action,
           payload,
           timestamp: new Date().toISOString(),
         }
         set((state) => ({ queue: [...state.queue, newItem] }))
+        return true
       },
 
       removeFromQueue: (id) => {
@@ -77,32 +86,36 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
         set((state) => ({ queue: state.queue.filter((item) => item.tradieId !== tradieId) }))
       },
 
-      syncQueue: async () => {
+      syncQueue: async (retryPaused = false) => {
         const tradieId = TokenStorage.getTradieId()
         const token = TokenStorage.getAccessToken()
         if (!tradieId || !token) return { success: false, syncedCount: 0 }
         if (activeSync?.token === token) return activeSync.result
 
-        const queue = get().queue.filter((item) => item.tradieId === tradieId)
-        if (queue.length === 0) return { success: true, syncedCount: 0 }
+        if (!get().queue.some(item => item.tradieId === tradieId)) return { success: true, syncedCount: 0 }
         const { profileContext, profileContextCurrent, profileNotice } = useAuthStore.getState()
         if (profileContext?.account.id !== tradieId || !profileContextCurrent || profileNotice === 'writePaused') {
           return { success: false, syncedCount: 0 }
         }
 
+        const { id: profileId, orgId } = profileContext.activeProfile
+        const queue = get().queue.filter((item) => item.tradieId === tradieId &&
+          item.orgId === orgId && item.profileId === profileId && (retryPaused || (item.retryCount ?? 0) < MAX_RETRIES))
+        if (queue.length === 0) return { success: true, syncedCount: 0 }
+
         const incrementRetries = (failedIds: Set<string>) => {
           set((state) => ({
-            queue: state.queue.flatMap((item) => {
-              if (!failedIds.has(item.id)) return [item]
-              const retryCount = (item.retryCount ?? 0) + 1
-              return retryCount < MAX_RETRIES ? [{ ...item, retryCount }] : []
-            }),
+            queue: state.queue.map((item) => failedIds.has(item.id)
+              ? { ...item, retryCount: Math.min(MAX_RETRIES, (item.retryCount ?? 0) + 1) }
+              : item),
           }))
         }
 
         const result = (async () => {
           try {
             const response = (await api.post('/sync', {
+              orgId,
+              profileId,
               queue: queue.map((item) => ({
                 action: item.action,
                 payload: {
@@ -112,7 +125,7 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
                 },
                 idempotencyKey: item.idempotencyKey,
               })),
-            }, { headers: { Authorization: `Bearer ${token}` } })) as any
+            }, { headers: { Authorization: `Bearer ${token}`, 'X-Expected-Profile-Id': profileId } })) as any
 
             if (!response?.success) return { success: false, syncedCount: 0 }
             const results = response.data?.results ?? []
