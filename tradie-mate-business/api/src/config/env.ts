@@ -1,5 +1,9 @@
-import 'dotenv/config'
 import { z } from 'zod'
+import { config as loadDotenv } from 'dotenv'
+import { loadServiceEnv } from '@tradiemate/contracts/test-env'
+
+// Under NODE_ENV=test: never read .env, and exit unless every database/Redis URL is loopback (ADR-0042 B0).
+loadServiceEnv(() => loadDotenv())
 
 const httpUrl = z.string().url().regex(
   process.env.NODE_ENV === 'production' ? /^https:\/\// : /^https:\/\/|^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$)/,

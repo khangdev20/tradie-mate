@@ -16,6 +16,10 @@
     "./tenant-db": {
       "types": "./dist/tenant-db.d.ts",
       "default": "./dist/tenant-db.js"
+    },
+    "./test-env": {
+      "types": "./dist/test-env.d.ts",
+      "default": "./dist/test-env.js"
     }
   },
   "scripts": {

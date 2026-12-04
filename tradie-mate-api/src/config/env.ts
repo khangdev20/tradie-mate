@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import 'dotenv/config'
+import { config as loadDotenv } from 'dotenv'
+import { loadServiceEnv } from '@tradiemate/contracts/test-env'
+
+// Under NODE_ENV=test: never read .env, and exit unless every database/Redis URL is loopback (ADR-0042 B0).
+loadServiceEnv(() => loadDotenv())
 
 if (process.env.NODE_ENV === 'test') {
   process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/tradiemate_test'
