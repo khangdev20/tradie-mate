@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   View,
-  Text,
-  StyleSheet,
   SafeAreaView,
   ScrollView,
   TextInput,
@@ -10,14 +8,15 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native'
-import { Colors } from '../../constants/colors'
-import { AppButton } from '../../components/ui/AppButton'
+import { AppText, Button, makeStyles, useTheme } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import api from '../../services/apiService'
 import { trackEvent } from '../../services/analytics'
 
 export function VoiceAgentScreen() {
   const { getEntitlement } = useEntitlements()
+  const { colors } = useTheme()
+  const styles = useStyles()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [isEnabled, setIsEnabled] = useState(false)
@@ -64,7 +63,7 @@ export function VoiceAgentScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color={Colors.cta} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }
@@ -72,54 +71,65 @@ export function VoiceAgentScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>AI Voice Agent</Text>
-        <Text style={styles.subtitle}>
+        <AppText variant="title">AI Voice Agent</AppText>
+        <AppText variant="body" tone="muted" style={styles.subtitle}>
           Configure Vapi to answer calls when you are on the tools. ACMA disclosure is required.
-        </Text>
+        </AppText>
 
         <View style={styles.row}>
-          <Text style={styles.label}>Enable voice agent</Text>
-          <Switch value={isEnabled} onValueChange={setIsEnabled} trackColor={{ true: Colors.cta }} />
+          <AppText variant="bodyStrong">Enable voice agent</AppText>
+          <Switch
+            value={isEnabled}
+            onValueChange={setIsEnabled}
+            trackColor={{ true: colors.accent, false: colors.track }}
+            thumbColor={colors.knob}
+          />
         </View>
 
-        <Text style={styles.label}>Call script</Text>
+        <AppText variant="bodyStrong" style={styles.label}>Call script</AppText>
         <TextInput
           style={styles.input}
           multiline
           value={callScript}
           onChangeText={setCallScript}
           placeholder="Greeting and intake questions..."
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Call script"
         />
 
-        <Text style={styles.label}>Recording disclosure (ACMA)</Text>
+        <AppText variant="bodyStrong" style={styles.label}>Recording disclosure (ACMA)</AppText>
         <TextInput
           style={styles.input}
           multiline
           value={disclosureText}
           onChangeText={setDisclosureText}
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Recording disclosure (ACMA)"
         />
 
-        <AppButton title="Save settings" onPress={save} loading={saving} style={{ marginTop: 16 }} />
+        <Button label="Save settings" onPress={save} loading={saving} style={styles.save} />
       </ScrollView>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '600' },
-  subtitle: { color: Colors.textMuted, marginVertical: 12, lineHeight: 20 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 12 },
-  label: { fontWeight: '600', marginTop: 12, marginBottom: 6 },
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { padding: t.space.ml },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: t.colors.bg },
+  subtitle: { marginVertical: t.space.sm },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: t.space.sm },
+  label: { marginTop: t.space.sm, marginBottom: t.space.s },
   input: {
-    backgroundColor: Colors.elevated,
-    borderRadius: 8,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: 12,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.control,
+    borderWidth: 1,
+    borderColor: t.colors.hairlineStrong,
+    padding: t.space.sm,
     minHeight: 80,
     textAlignVertical: 'top',
+    color: t.colors.text,
+    fontSize: 16,
   },
-})
+  save: { marginTop: t.space.m },
+}))

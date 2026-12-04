@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import {
   View,
-  Text,
-  StyleSheet,
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
@@ -10,11 +8,15 @@ import {
   Alert,
   Linking,
 } from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
-import { StatusBadge } from '../../components/ui/StatusBadge'
-import { AppButton } from '../../components/ui/AppButton'
+import {
+  AppText,
+  Button,
+  Icon,
+  StatusText,
+  type StatusTone,
+  makeStyles,
+  useTheme,
+} from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import { useAuthStore } from '../../store/auth.store'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
@@ -40,6 +42,8 @@ export function ProfileScreen({ navigation }: any) {
   const { logout, tradieId } = useAuthStore()
   const { queue, syncQueue, clearAccountQueue } = useOfflineQueue()
   const { isConnected } = useNetworkState()
+  const { colors } = useTheme()
+  const styles = useStyles()
 
   const [plans, setPlans] = useState<BillingPlan[]>([])
   const [plansLoading, setPlansLoading] = useState(false)
@@ -156,13 +160,13 @@ export function ProfileScreen({ navigation }: any) {
     }).format(cents / 100)
   }
 
-  const getStatusVariant = (status: string) => {
+  const getStatusTone = (status: string): StatusTone => {
     switch (status) {
-      case 'ACTIVE': return 'success'
-      case 'TRIALING': return 'info'
+      case 'ACTIVE': return 'positive'
+      case 'TRIALING': return 'neutral'
       case 'PAST_DUE': return 'warning'
       case 'CANCELED': return 'danger'
-      default: return 'stone'
+      default: return 'neutral'
     }
   }
 
@@ -178,9 +182,14 @@ export function ProfileScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Account & Plan</Text>
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutText}>Sign Out</Text>
+        <AppText variant="navTitle">Account & Plan</AppText>
+        <TouchableOpacity
+          style={styles.logoutBtn}
+          onPress={handleLogout}
+          accessibilityRole="button"
+          accessibilityLabel="Sign Out"
+        >
+          <AppText variant="label" tone="danger" weight="500">Sign Out</AppText>
         </TouchableOpacity>
       </View>
 
@@ -190,22 +199,21 @@ export function ProfileScreen({ navigation }: any) {
         <View style={styles.card}>
           <View style={styles.statusRow}>
             <View>
-              <Text style={styles.cardTitle}>Current Plan</Text>
-              <Text style={styles.planName}>
+              <AppText variant="micro" tone="muted">Current Plan</AppText>
+              <AppText variant="subtitle" style={styles.planName}>
                 {subscription ? subscription.planCode.replace('_', ' ') : 'SOLO STARTER'}
-              </Text>
+              </AppText>
             </View>
-            <StatusBadge 
-              label={subscription ? subscription.status : 'TRIALING'} 
-              variant={getStatusVariant(subscription ? subscription.status : 'TRIALING')} 
-              showDot={false} 
+            <StatusText
+              label={subscription ? subscription.status : 'TRIALING'}
+              tone={getStatusTone(subscription ? subscription.status : 'TRIALING')}
             />
           </View>
           
           {subscription?.currentPeriodEnd && (
-            <Text style={styles.expiryText}>
+            <AppText variant="micro" tone="muted" style={styles.expiryText}>
               Period ends: {format(new Date(subscription.currentPeriodEnd), 'dd MMMM yyyy')}
-            </Text>
+            </AppText>
           )}
 
           {subscription && (
@@ -213,9 +221,11 @@ export function ProfileScreen({ navigation }: any) {
               style={styles.portalBtn} 
               onPress={handleManageBilling}
               disabled={actionLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Manage Invoice & Billing"
             >
-              <MaterialCommunityIcons name="cog" size={16} color={Colors.cta} />
-              <Text style={styles.portalBtnText}>Manage Invoice & Billing</Text>
+              <MaterialCommunityIcons name="cog" size={16} color={colors.accent} />
+              <AppText variant="caption" tone="accent" weight="500" style={styles.portalBtnText}>Manage Invoice & Billing</AppText>
             </TouchableOpacity>
           )}
         </View>
@@ -223,16 +233,18 @@ export function ProfileScreen({ navigation }: any) {
         <TouchableOpacity
           style={styles.syncRow}
           onPress={() => navigation.navigate('SyncHealth')}
+          accessibilityRole="button"
+          accessibilityLabel="Sync health"
         >
           <SyncIndicator
             status={isConnected ? (queue.length > 0 ? 'syncing' : 'online') : 'offline'}
             queuedCount={queue.length}
           />
-          <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textMuted} />
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
         </TouchableOpacity>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Features</Text>
+          <AppText variant="micro" tone="muted" style={styles.sectionTitle}>Features</AppText>
           {[
             { label: 'Earnings & Payouts', screen: 'Earnings', icon: 'cash-multiple' },
             { label: 'Team Admin', screen: 'Team', icon: 'account-group' },
@@ -251,67 +263,69 @@ export function ProfileScreen({ navigation }: any) {
               key={item.screen}
               style={styles.menuRow}
               onPress={() => navigation.navigate(item.screen)}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
             >
-              <MaterialCommunityIcons name={item.icon} size={20} color={Colors.cta} />
-              <Text style={styles.menuLabel}>{item.label}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textMuted} />
+              <MaterialCommunityIcons name={item.icon} size={20} color={colors.accent} />
+              <AppText variant="bodySm" weight="500" style={styles.menuLabel}>{item.label}</AppText>
+              <Icon name="chevronRight" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Plan usage progress limits */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Usage Limits</Text>
+          <AppText variant="micro" tone="muted" style={styles.sectionTitle}>Usage Limits</AppText>
           
           {/* Jobs limits progress */}
           <View style={styles.usageRow}>
             <View style={styles.usageLabels}>
-              <Text style={styles.usageName}>Jobs Scheduled</Text>
-              <Text style={styles.usageCount}>{currentJobs} / {maxJobs}</Text>
+              <AppText variant="caption" weight="500">Jobs Scheduled</AppText>
+              <AppText variant="caption" tone="muted" weight="500">{currentJobs} / {maxJobs}</AppText>
             </View>
             <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${jobsPct}%`, backgroundColor: jobsPct >= 90 ? Colors.danger : Colors.cta }]} />
+              <View style={[styles.progressBarFill, { width: `${jobsPct}%`, backgroundColor: jobsPct >= 90 ? colors.dangerDot : colors.accent }]} />
             </View>
           </View>
 
           {/* Invoices limits progress */}
           <View style={styles.usageRow}>
             <View style={styles.usageLabels}>
-              <Text style={styles.usageName}>Invoices Created</Text>
-              <Text style={styles.usageCount}>{currentInvoices} / {maxInvoices}</Text>
+              <AppText variant="caption" weight="500">Invoices Created</AppText>
+              <AppText variant="caption" tone="muted" weight="500">{currentInvoices} / {maxInvoices}</AppText>
             </View>
             <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${invoicesPct}%`, backgroundColor: invoicesPct >= 90 ? Colors.danger : Colors.cta }]} />
+              <View style={[styles.progressBarFill, { width: `${invoicesPct}%`, backgroundColor: invoicesPct >= 90 ? colors.dangerDot : colors.accent }]} />
             </View>
           </View>
         </View>
 
         {/* Upgrade / Paywall Grid list */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Upgrade Plan</Text>
+          <AppText variant="micro" tone="muted" style={styles.sectionTitle}>Upgrade Plan</AppText>
           {plansLoading ? (
-            <ActivityIndicator size="small" color={Colors.cta} style={{ marginTop: Spacing.md }} />
+            <ActivityIndicator size="small" color={colors.accent} style={styles.plansLoading} />
           ) : (
             plans.map((plan) => {
               const isCurrent = subscription?.planCode === plan.code
               return (
                 <View key={plan.code} style={[styles.planCard, isCurrent && styles.activePlanCard]}>
                   <View style={styles.planHeader}>
-                    <Text style={styles.planTitleText}>{plan.displayName}</Text>
-                    <Text style={styles.planPrice}>{formatAUD(plan.priceCents)} / mo</Text>
+                    <AppText variant="bodyStrong" weight="600">{plan.displayName}</AppText>
+                    <AppText variant="bodyStrong" weight="600" tone="accent">{formatAUD(plan.priceCents)} / mo</AppText>
                   </View>
                   
                   <View style={styles.planFeatures}>
                     {plan.features.map((feature, index) => (
                       <View key={index} style={styles.featureRow}>
-                        <MaterialCommunityIcons name="check" size={14} color={Colors.success} />
-                        <Text style={styles.featureText}>{feature}</Text>
+                        <Icon name="check" size={14} color={colors.positiveDot} />
+                        <AppText variant="caption" style={styles.featureText}>{feature}</AppText>
                       </View>
                     ))}
                   </View>
 
-                  <AppButton
-                    title={isCurrent ? 'Current Plan' : 'Subscribe'}
+                  <Button
+                    label={isCurrent ? 'Current Plan' : 'Subscribe'}
                     onPress={() => handleUpgrade(plan.code)}
                     variant={isCurrent ? 'secondary' : 'primary'}
                     disabled={isCurrent || actionLoading}
@@ -328,140 +342,106 @@ export function ProfileScreen({ navigation }: any) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: t.colors.bg,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
+    paddingHorizontal: t.space.l,
+    paddingTop: t.space.l,
+    paddingBottom: t.space.m,
+    backgroundColor: t.colors.surface,
+    borderBottomWidth: 1,
+    borderColor: t.colors.hairline,
   },
   logoutBtn: {
-    padding: Spacing.xs,
-  },
-  logoutText: {
-    fontSize: 14,
-    color: Colors.danger,
-    fontWeight: Typography.weights.medium,
+    paddingVertical: t.space.s,
+    paddingHorizontal: t.space.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   scrollContent: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    padding: t.space.l,
+    paddingBottom: t.space.xxl,
   },
   card: {
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-    marginBottom: Spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
+    borderRadius: t.radius.card,
+    padding: t.space.l,
+    marginBottom: t.space.l,
   },
   statusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  cardTitle: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontWeight: Typography.weights.medium,
+    marginBottom: t.space.sm,
   },
   planName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: Colors.textPrimary,
     marginTop: 2,
   },
   expiryText: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginBottom: Spacing.md,
+    marginBottom: t.space.m,
   },
   portalBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.xs,
+    marginTop: t.space.xs,
+    minHeight: 44,
   },
   portalBtnText: {
-    fontSize: 13,
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
     marginLeft: 6,
   },
   section: {
-    marginBottom: Spacing.xl,
+    marginBottom: t.space.xl,
   },
   syncRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.card,
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
+    borderRadius: t.radius.card,
+    padding: t.space.m,
+    marginBottom: t.space.l,
     minHeight: 44,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
+    minHeight: 44,
+    borderBottomWidth: 1,
+    borderBottomColor: t.colors.hairline,
     gap: 12,
   },
   menuLabel: {
     flex: 1,
-    fontSize: 15,
-    color: Colors.textPrimary,
-    fontWeight: Typography.weights.medium,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
-    marginBottom: Spacing.md,
+    marginBottom: t.space.m,
   },
   usageRow: {
-    marginBottom: Spacing.md,
+    marginBottom: t.space.m,
   },
   usageLabels: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  usageName: {
-    fontSize: 13,
-    color: Colors.textPrimary,
-    fontWeight: Typography.weights.medium,
-  },
-  usageCount: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    fontWeight: Typography.weights.medium,
-  },
   progressBarBg: {
     height: 8,
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+    backgroundColor: t.colors.fill,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -470,35 +450,25 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   planCard: {
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-    marginBottom: Spacing.md,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
+    borderRadius: t.radius.card,
+    padding: t.space.l,
+    marginBottom: t.space.m,
   },
   activePlanCard: {
-    borderColor: Colors.cta,
+    borderColor: t.colors.accent,
     borderWidth: 1.5,
   },
   planHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.md,
-  },
-  planTitleText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.textPrimary,
-  },
-  planPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.cta,
+    marginBottom: t.space.m,
   },
   planFeatures: {
-    marginBottom: Spacing.lg,
+    marginBottom: t.space.l,
   },
   featureRow: {
     flexDirection: 'row',
@@ -506,11 +476,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   featureText: {
-    fontSize: 13,
-    color: Colors.textPrimary,
     marginLeft: 8,
   },
   planBtn: {
-    height: 44,
+    minHeight: 44,
   },
-})
+  plansLoading: {
+    marginTop: t.space.m,
+  },
+}))
