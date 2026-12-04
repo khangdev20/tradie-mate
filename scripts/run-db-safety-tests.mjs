@@ -41,13 +41,34 @@ for (const suite of suites) {
   const directory = mkdtempSync(join(tmpdir(), `db-safety-${suite.name}-`))
   const outputFile = join(directory, 'report.json')
   writeFileSync(outputFile, '')
+  // inherit stdio so CI shows progress; spawnSync timeout prevents an indefinite hang
+  // if vitest leaves open handles after the suite.
   const result = spawnSync(
     'npm',
-    ['run', 'test', '-w', suite.workspace, '--', '--reporter=default', '--reporter=json', `--outputFile=${outputFile}`],
-    { cwd: root, encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'] },
+    [
+      'run', 'test', '-w', suite.workspace, '--',
+      '--reporter=default',
+      '--reporter=json',
+      `--outputFile=${outputFile}`,
+      '--pool=forks',
+      '--fileParallelism=false',
+      '--testTimeout=30000',
+      '--hookTimeout=60000',
+      '--teardownTimeout=15000',
+    ],
+    {
+      cwd: root,
+      env: process.env,
+      stdio: 'inherit',
+      timeout: 15 * 60 * 1000,
+      killSignal: 'SIGKILL',
+    },
   )
-  process.stdout.write(result.stdout ?? '')
-  process.stderr.write(result.stderr ?? '')
+  if (result.error?.code === 'ETIMEDOUT') {
+    rmSync(directory, { recursive: true, force: true })
+    console.error(`${suite.name} tests timed out after 15 minutes`)
+    process.exit(1)
+  }
   if (result.status !== 0) {
     rmSync(directory, { recursive: true, force: true })
     console.error(`${suite.name} tests failed with exit ${result.status}`)
