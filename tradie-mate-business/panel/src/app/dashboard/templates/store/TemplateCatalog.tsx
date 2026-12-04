@@ -45,8 +45,21 @@ export function TemplateCatalog() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by trade">
               {trades.map((label) => (
-                <button key={label} ref={label === "All trades" ? allTradesButton : undefined} type="button" aria-pressed={trade === label} onClick={() => setTrade(label)}
-                  className={cn("min-h-11 rounded-full px-3 text-[13px] font-medium", trade === label ? "bg-tm-ink text-tm-surface" : "bg-tm-fill-button", focusRing)}>{label}</button>
+                <button
+                  key={label}
+                  ref={label === "All trades" ? allTradesButton : undefined}
+                  type="button"
+                  aria-pressed={trade === label}
+                  data-on={trade === label}
+                  onClick={() => setTrade(label)}
+                  className={cn(
+                    "tm-chip inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+                    trade === label ? "bg-tm-ink text-white" : "bg-tm-fill-button text-tm-ink hover:bg-tm-hairline",
+                    focusRing,
+                  )}
+                >
+                  {label}
+                </button>
               ))}
             </div>
             <Segmented label="Template ownership" options={tiers.map((label) => ({ label, value: label }))} value={tier} onChange={setTier} />

@@ -49,14 +49,24 @@ export function DomainSetup() {
   const [pending, setPending] = useState<PendingAction>(null);
   const intentKey = useRef("");
 
-  if (session.role !== "owner") return <ForbiddenState message="Only the owner can manage domains." />;
-  if (sites.isLoading || domains.isLoading) return <LoadingState label="Loading domains" />;
-  if (sites.error) return <ErrorState message={sites.error.message} onRetry={() => sites.refetch()} />;
-  if (domains.error) {
-    if (domains.error instanceof PanelApiError && domains.error.code === "PLAN_MISSING") return <PlanMissingState plan="website" />;
-    return <ErrorState message={domains.error.message} onRetry={() => domains.refetch()} />;
+  if (session.role !== "owner") {
+    return <div className="mt-6"><ForbiddenState message="Only the owner can manage domains." /></div>;
   }
-  if (!siteId) return <ErrorState message="Create a site first, then add a domain." />;
+  if (sites.isLoading || domains.isLoading) {
+    return <div className="mt-6"><LoadingState label="Loading domains" /></div>;
+  }
+  if (sites.error) {
+    return <div className="mt-6"><ErrorState message={sites.error.message} onRetry={() => sites.refetch()} /></div>;
+  }
+  if (domains.error) {
+    if (domains.error instanceof PanelApiError && domains.error.code === "PLAN_MISSING") {
+      return <div className="mt-6"><PlanMissingState plan="website" /></div>;
+    }
+    return <div className="mt-6"><ErrorState message={domains.error.message} onRetry={() => domains.refetch()} /></div>;
+  }
+  if (!siteId) {
+    return <div className="mt-6"><ErrorState message="Create a site first, then add a domain." /></div>;
+  }
 
   const items = (domains.data?.items ?? []).filter((d) => d.status !== "removed");
   const selected = items.find((d) => d.id === selectedId) ?? items[0];
