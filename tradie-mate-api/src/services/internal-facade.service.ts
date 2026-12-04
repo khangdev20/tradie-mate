@@ -604,6 +604,7 @@ export class InternalFacadeService {
     }
 
     const current = await this.periodHeadline(org, fromDay, days)
+    const byProfile = await this.revenueByProfile(org, rangeStartSql, rangeEndSql)
     const prevWindow = previousWindow(query.period, { fromDay, days }, Boolean(query.from))
     const prev = await this.periodHeadline(org, prevWindow.fromDay, prevWindow.days)
 
@@ -630,6 +631,7 @@ export class InternalFacadeService {
       jobsCount: current.jobsCount,
       averageJobCents: current.averageJobCents,
       repeatRate: current.repeatRate,
+      byProfile,
       previous: prev.paidCount === 0 && prev.jobsCount === 0
         ? null
         : {
@@ -651,6 +653,29 @@ export class InternalFacadeService {
         ...(anyExpense ? [] : ['No expenses are recorded, so GST on expenses is zero']),
       ],
     }
+  }
+
+  /**
+   * Revenue by the person assigned to each paid invoice's job, on the same basis as `revenueCents`
+   * (ex GST, paid in the window), largest first; null person last (ADR-0042 B5). Bounded by the
+   * number of profiles.
+   */
+  private static async revenueByProfile(org: ResolvedOrg, start: SQL, end: SQL) {
+    const revenue = sql<string>`coalesce(sum(${invoices.subtotalCents}), 0)::bigint`
+    const rows = await db
+      .select({ profileId: profiles.id, name: profiles.displayName, revenue })
+      .from(invoices)
+      .leftJoin(jobs, and(eq(jobs.id, invoices.jobId), eq(jobs.orgId, invoices.orgId)))
+      .leftJoin(profiles, and(eq(profiles.id, jobs.assignedProfileId), eq(profiles.orgId, org.orgId)))
+      .where(and(
+        ownedBy(invoices, org),
+        eq(invoices.status, 'PAID'),
+        gte(invoices.paidAt, start),
+        lt(invoices.paidAt, end),
+      ))
+      .groupBy(profiles.id, profiles.displayName)
+      .orderBy(sql`${revenue} desc`, sql`${profiles.id} is null`, asc(profiles.displayName), asc(profiles.id))
+    return rows.map((r) => ({ profileId: r.profileId ?? null, name: r.name ?? null, revenueCents: num(r.revenue) }))
   }
 
   /**
@@ -1081,12 +1106,9 @@ export class InternalFacadeService {
    * the first accepted, declined or expired event, else when it was last updated. Reply time runs
    * from the first sent event (else creation) to the first accepted or declined event in the window.
    */
-  private static async quoteWindowMetrics(org: ResolvedOrg, fromDay: string, days: number) {
-    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
-    const decidedRows = await db.execute(sql`
-      select count(*)::int as decided,
-        (count(*) filter (where q.status = 'accepted'))::int as accepted,
-        avg(q.total_cents) filter (where q.status = 'accepted') as won
+  private static decidedQuotesSql(org: ResolvedOrg, start: SQL, end: SQL) {
+    return sql`(
+      select q.id, q.status, q.total_cents, q.customer_id, q.job_id, coalesce(d.at, q.updated_at) as decided_at
       from quotes q
       left join lateral (
         select min(e.at) as at from quote_events e
@@ -1096,6 +1118,17 @@ export class InternalFacadeService {
         and q.status in ('accepted', 'declined', 'expired')
         and coalesce(d.at, q.updated_at) >= ${start}
         and coalesce(d.at, q.updated_at) < ${end}
+    )`
+  }
+
+  private static async quoteWindowMetrics(org: ResolvedOrg, fromDay: string, days: number) {
+    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
+    const decidedRows = await db.execute(sql`
+      select count(*)::int as decided,
+        (count(*) filter (where dq.status = 'accepted'))::int as accepted,
+        coalesce(sum(dq.total_cents) filter (where dq.status = 'accepted'), 0)::bigint as won_total,
+        avg(dq.total_cents) filter (where dq.status = 'accepted') as won
+      from ${this.decidedQuotesSql(org, start, end)} dq
     `)
     const replyRows = await db.execute(sql`
       select avg(extract(epoch from (r.at - coalesce(s.at, q.created_at))) / 3600.0) as hours
@@ -1110,11 +1143,13 @@ export class InternalFacadeService {
       ) s on true
       where q.org_id = ${org.orgId} and r.at >= ${start} and r.at < ${end}
     `)
-    const d = (decidedRows as unknown as Array<{ decided: number; accepted: number; won: string | number | null }>)[0]
+    const d = (decidedRows as unknown as Array<{ decided: number; accepted: number; won_total: string | number; won: string | number | null }>)[0]
     const hours = (replyRows as unknown as Array<{ hours: string | number | null }>)[0]?.hours
     const decided = num(d?.decided)
     return {
       decided,
+      acceptedCount: num(d?.accepted),
+      acceptedTotalCents: num(d?.won_total),
       winRate: decided > 0 ? Math.round((num(d?.accepted) / decided) * 1000) / 1000 : null,
       averageReplyHours: hours === null || hours === undefined ? null : Math.round(Number(hours) * 10) / 10,
       averageWonCents: d?.won === null || d?.won === undefined ? null : Math.round(Number(d.won)),
@@ -1135,6 +1170,28 @@ export class InternalFacadeService {
     const current = await this.quoteWindowMetrics(org, month.fromDay, month.days)
     const prev = await this.quoteWindowMetrics(org, lastMonth.fromDay, lastMonth.days)
 
+    // Won this month (ADR-0042 B5): the five largest accepted quotes, by the same decision date.
+    const monthSql = dayWindowSql(month.fromDay, month.days, org.timezone)
+    const wonRows = await db.execute(sql`
+      select dq.id as quote_id, c.name as customer_name, dq.total_cents,
+        coalesce(j.title, (
+          select qi.description from quote_items qi
+          where qi.org_id = ${org.orgId} and qi.quote_id = dq.id
+          order by qi.sort_order, qi.created_at, qi.id limit 1)) as job_title
+      from ${this.decidedQuotesSql(org, monthSql.start, monthSql.end)} dq
+      left join customers c on c.org_id = ${org.orgId} and c.id = dq.customer_id
+      left join jobs j on j.org_id = ${org.orgId} and j.id = dq.job_id
+      where dq.status = 'accepted'
+      order by dq.total_cents desc, dq.decided_at desc, dq.id desc
+      limit 5
+    `)
+    const won = {
+      count: current.acceptedCount,
+      totalCents: current.acceptedTotalCents,
+      items: (wonRows as unknown as Array<{ quote_id: string; customer_name: string | null; job_title: string | null; total_cents: number }>)
+        .map((r) => ({ quoteId: r.quote_id, customerName: r.customer_name ?? null, jobTitle: r.job_title ?? null, totalCents: num(r.total_cents) })),
+    }
+
     const nudgeEligibleCount = (await this.nudgeCandidates(org)).length
 
     return {
@@ -1151,6 +1208,7 @@ export class InternalFacadeService {
       periodTo: windowLastDay(month.fromDay, month.days),
       waitingCount: num(waiting?.count),
       averageWonCents: current.averageWonCents,
+      won,
       previous: prev.decided === 0 && prev.averageReplyHours === null
         ? null
         : { winRate: prev.winRate, averageReplyHours: prev.averageReplyHours, averageWonCents: prev.averageWonCents },

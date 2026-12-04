@@ -174,6 +174,16 @@ export const reportsSummarySchema = z.object({
     averageJobCents: z.number().int(),
     repeatRate: z.number().nullable(),
   }).nullable().optional(),
+  /**
+   * Revenue in the selected period by the person assigned to each invoice's job, on the same basis
+   * as `revenueCents`, largest first (ADR-0042 B5). A null person is work with nobody assigned.
+   * The items add up to `revenueCents`. Optional: older Core omits it.
+   */
+  byProfile: z.array(z.object({
+    profileId: uuid.nullable(),
+    name: z.string().nullable(),
+    revenueCents: z.number().int(),
+  })).optional(),
 })
 
 /** How an invoice was paid, in the Panel's words (ADR-0042 B1). */
@@ -302,6 +312,20 @@ export const quotesSummarySchema = z.object({
     averageReplyHours: z.number().nullable(),
     averageWonCents: z.number().int().nullable(),
   }).nullable().optional(),
+  /**
+   * Quotes accepted this month to date, by decision date like `winRate` (ADR-0042 B5): how many,
+   * their total, and the five largest. The job title falls back to the first quote item.
+   */
+  won: z.object({
+    count: z.number().int().nonnegative(),
+    totalCents: z.number().int(),
+    items: z.array(z.object({
+      quoteId: uuid,
+      customerName: z.string().nullable(),
+      jobTitle: z.string().nullable(),
+      totalCents: z.number().int(),
+    })).max(5),
+  }).optional(),
 })
 
 export const quoteListItemSchema = z.object({
