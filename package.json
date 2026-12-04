@@ -16,6 +16,10 @@
     "dev:mobile": "npm --prefix tradie-mate-app start",
     "test:api": "npm run test -w tradie-mate-api",
     "check:migrations": "node scripts/check-migration-safety.mjs",
+    "check:migration-immutability": "node scripts/check-migration-immutability.mjs",
+    "check:loopback-db-urls": "node scripts/check-loopback-db-urls.mjs",
+    "ci:db-fixtures": "node scripts/ci-db-fixtures.mjs",
+    "ci:db-tests": "node scripts/run-db-safety-tests.mjs",
     "build:web": "npm run build -w tradie-mate-web",
     "build:api": "npm run build -w tradie-mate-api"
   },

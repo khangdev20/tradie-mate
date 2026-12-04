@@ -13,10 +13,38 @@ on:
       - 'feature/**'
       - 'fix/**'
       - 'cursor/**'
+      - 'chore/**'
 
 jobs:
-  api:
-    name: API build, type-check & tests
+  db-guards:
+    name: Migration & URL guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Migration safety (destructive SQL lint)
+        run: npm run check:migrations
+
+      - name: Migration immutability vs base
+        env:
+          MIGRATION_IMMUTABILITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run check:migration-immutability
+
+      - name: Loopback-only DB URLs in workflows/config
+        run: npm run check:loopback-db-urls
+
+  db-safety:
+    name: DB migrate & integration tests
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -24,7 +52,7 @@ jobs:
         env:
           POSTGRES_USER: tradiemate
           POSTGRES_PASSWORD: tradiemate
-          POSTGRES_DB: tradiemate
+          POSTGRES_DB: postgres
         ports:
           - 5432:5432
         options: >-
@@ -42,6 +70,85 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    env:
+      ADMIN_DATABASE_URL: postgres://tradiemate:tradiemate@127.0.0.1:5432/postgres
+      CI_DB_PASSWORD: ci
+      CORE_DB_NAME: tm_core_ci
+      BUSINESS_DB_NAME: tm_biz_ci
+      NODE_ENV: test
+      AUTH_DEV_MOCK: '0'
+      REDIS_URL: redis://127.0.0.1:6379
+      BUSINESS_TEST_REDIS_URL: redis://127.0.0.1:6379
+      BUSINESS_REDIS_URL: redis://127.0.0.1:6379
+      CORE_API_URL: http://127.0.0.1:3000
+      PANEL_URL: http://127.0.0.1:3002
+      STOREFRONT_RATE_SECRET: storefront-rate-secret-at-least-32-chars
+      OUTBOX_WEBHOOK_SECRET: outbox-webhook-secret-at-least-32-chars
+      INTERNAL_SERVICE_TOKEN: internal-service-token-at-least-32-chars
+      R2_ACCOUNT_ID: fixture
+      R2_ACCESS_KEY_ID: fixture
+      R2_SECRET_ACCESS_KEY: fixture
+      R2_BUCKET: fixture
+      SITE_BASE_DOMAIN: tradiemate.site
+      BUSINESS_PLATFORM_SUFFIX: tradiemate.site
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build shared packages (test imports)
+        run: |
+          npm run build -w @tradiemate/domain
+          npm run build -w @tradiemate/contracts
+          npm run build -w @tradiemate/auth
+          npm run build -w @tradiemate/site-schema
+          npm run build -w @tradiemate/site-sections
+          npm run build -w @tradiemate/business-db
+
+      - name: Provision disposable DBs and fixture logins
+        run: npm run ci:db-fixtures
+
+      - name: Migrate Core
+        env:
+          DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+          DIRECT_DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+        run: npm run db:migrate -w tradie-mate-api
+
+      - name: Migrate Business
+        env:
+          BUSINESS_DIRECT_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+          BUSINESS_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+        run: npm run db:migrate -w @tradiemate/business-db
+
+      - name: Grant restricted fixture roles
+        run: npm run ci:db-fixtures -- --grant-restricted
+
+      - name: Run Core + Business tests (fail on unexpected skips)
+        env:
+          DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+          DIRECT_DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+          C1_TEST_DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+          CORE_RUNTIME_TEST_DATABASE_URL: postgres://tm_core_api_fixture:ci@127.0.0.1:5432/tm_core_ci
+          CORE_DISPATCH_TEST_DATABASE_URL: postgres://c1_test:ci@127.0.0.1:5432/tm_core_ci
+          CORE_WORKER_TEST_DATABASE_URL: postgres://tm_core_worker_fixture:ci@127.0.0.1:5432/tm_core_ci
+          BUSINESS_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+          BUSINESS_DIRECT_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+          TEST_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+          BUSINESS_OWNER_TEST_DATABASE_URL: postgres://tm_biz_owner:ci@127.0.0.1:5432/tm_biz_ci
+          BUSINESS_RUNTIME_TEST_DATABASE_URL: postgres://tm_biz_runtime_fixture:ci@127.0.0.1:5432/tm_biz_ci
+          BUSINESS_WORKER_TEST_DATABASE_URL: postgres://tm_biz_worker_fixture:ci@127.0.0.1:5432/tm_biz_ci
+        run: npm run ci:db-tests
+
+  api:
+    name: API build & type-check
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -60,17 +167,9 @@ jobs:
         run: npm run type-check -w tradie-mate-api
         env:
           NODE_ENV: test
-          DATABASE_URL: postgres://tradiemate:tradiemate@localhost:5432/tradiemate
-          DIRECT_DATABASE_URL: postgres://tradiemate:tradiemate@localhost:5432/tradiemate
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run API tests
-        run: npm run test -w tradie-mate-api
-        env:
-          NODE_ENV: test
-          DATABASE_URL: postgres://tradiemate:tradiemate@localhost:5432/tradiemate
-          DIRECT_DATABASE_URL: postgres://tradiemate:tradiemate@localhost:5432/tradiemate
-          REDIS_URL: redis://localhost:6379
+          DATABASE_URL: postgres://test:test@127.0.0.1:5432/tradiemate_test
+          DIRECT_DATABASE_URL: postgres://test:test@127.0.0.1:5432/tradiemate_test
+          REDIS_URL: redis://127.0.0.1:6379
 
   mobile:
     name: Mobile type-check, tests & lint
@@ -125,7 +224,7 @@ jobs:
 
   auto-merge:
     name: Auto-merge labeled PR
-    needs: [api, mobile, web]
+    needs: [db-guards, db-safety, api, mobile, web]
     if: >-
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'automerge')
