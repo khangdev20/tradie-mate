@@ -15,6 +15,8 @@ export type SectionRenderContext = {
   // Dynamic data from core events at build time (licence badges, job photos, reviews, etc.).
   // Site JSON stores only configuration. The data comes from here.
   coreData?: { name?: string; phone?: string | null; address?: string | null; abn?: string | null }
+  /** Panel editor preview: demote the hero so the page keeps a single h1 (ADR-0043). */
+  headingLevel?: 1 | 2
 }
 
 export type SectionComponent = (props: {

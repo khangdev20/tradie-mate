@@ -1,4 +1,4 @@
-// SiteEditor route — Puck drag-drop editor (prototype, no API). Dev/admin tool: noindex.
+// Site details editor (ADR-0043 option A). Dev/admin tool: noindex.
 import type { Metadata } from "next";
 import { Editor } from "./Editor";
 

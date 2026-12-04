@@ -143,7 +143,11 @@ export default function SitesPage() {
         onCancel={() => setConfirmId(null)}
         onConfirm={() => {
           if (!confirmId) return
-          publish.mutate({ id: confirmId, idempotencyKey: intentKey.current }, {
+          publish.mutate({
+            id: confirmId,
+            idempotencyKey: intentKey.current,
+            draftRevision: confirmSite?.draftRevision ?? 0,
+          }, {
             onSuccess: () => setConfirmId(null),
           })
         }}

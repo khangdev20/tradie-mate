@@ -35,10 +35,15 @@ export function createSite(input: { slug: string; templateId: string }, expected
   }, { schema: createSiteResponseSchema })
 }
 
-export function publishSite(id: string, expectedProfileId: string, idempotencyKey: string) {
+export function publishSite(
+  id: string,
+  expectedProfileId: string,
+  idempotencyKey: string,
+  draftRevision: number,
+) {
   return request(`/v1/sites/${id}/publish`, {
     method: 'POST', headers: { 'X-Expected-Profile-Id': expectedProfileId },
-  }, { schema: publishSiteResponseSchema, idempotencyKey })
+  }, { schema: publishSiteResponseSchema, idempotencyKey, ifMatch: String(draftRevision) })
 }
 
 export function rollbackSite(id: string, versionId: string, expectedProfileId: string, idempotencyKey: string) {
@@ -47,14 +52,15 @@ export function rollbackSite(id: string, versionId: string, expectedProfileId: s
   }, { schema: publishSiteResponseSchema, idempotencyKey })
 }
 
+/** Body is the SiteDocument itself (not wrapped). If-Match is the known draftRevision. */
 export function saveDraft(id: string, draft: unknown, revision: number, expectedProfileId: string) {
   return request(`/v1/sites/${id}/draft`, {
-    method: 'PUT', body: JSON.stringify({ draft }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
+    method: 'PUT', body: JSON.stringify(draft), headers: { 'X-Expected-Profile-Id': expectedProfileId },
   }, { schema: saveDraftResponseSchema, ifMatch: String(revision) })
 }
 
-export function switchTemplate(id: string, templateId: string, expectedProfileId: string) {
+export function switchTemplate(id: string, templateId: string, revision: number, expectedProfileId: string) {
   return request(`/v1/sites/${id}/template`, {
     method: 'PUT', body: JSON.stringify({ templateId }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
-  }, { schema: switchTemplateResponseSchema })
+  }, { schema: switchTemplateResponseSchema, ifMatch: String(revision) })
 }

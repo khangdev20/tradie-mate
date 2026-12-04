@@ -75,6 +75,7 @@ describe('Sites page', () => {
       expect(call).toBeTruthy()
       const headers = new Headers((call![1] as RequestInit).headers)
       expect(headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/)
+      expect(headers.get('If-Match')).toBe(String(site.draftRevision))
     })
   })
 })

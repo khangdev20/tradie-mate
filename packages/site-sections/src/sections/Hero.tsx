@@ -12,12 +12,13 @@ export const Hero: SectionComponent = ({ layout, content, ctx }): ReactElement |
 
   const phone = ctx.coreData?.phone?.replace(/[^+\d]/g, '')
   const callHref = phone && /^\+?\d{5,20}$/.test(phone) ? `tel:${phone}` : null
+  const Heading = ctx.headingLevel === 2 ? 'h2' : 'h1'
 
   return (
     <section className={`tm-hero tm-hero--${layout.variant}`} aria-labelledby="hero-title">
-      <h1 id="hero-title" className="tm-hero__title">
+      <Heading id="hero-title" className="tm-hero__title">
         {hero.headline}
-      </h1>
+      </Heading>
       {hero.subline ? <p className="tm-hero__subline">{hero.subline}</p> : null}
       {hero.showCallButton && callHref ? (
         <a className="tm-hero__call" href={callHref}>
