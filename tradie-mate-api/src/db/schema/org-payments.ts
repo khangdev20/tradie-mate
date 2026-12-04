@@ -22,11 +22,14 @@ export const expenses = pgTable('expenses', {
   spentOn: date('spent_on').notNull(),
   jobId: uuid('job_id'),
   receiptFile: text('receipt_file'),
+  /** Soft delete (ADR-0047). Lists and BAS ignore non-null rows. */
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   unique('expenses_org_id_id_key').on(t.orgId, t.id),
   index('expenses_org_id_spent_on_idx').on(t.orgId, t.spentOn),
+  index('expenses_org_id_deleted_at_idx').on(t.orgId, t.deletedAt),
   foreignKey({ name: 'expenses_job_fk', columns: [t.orgId, t.jobId], foreignColumns: [jobs.orgId, jobs.id] }),
   check('expenses_gst_cents_check', sql`${t.gstCents} between 0 and ${t.amountCents}`),
 ])

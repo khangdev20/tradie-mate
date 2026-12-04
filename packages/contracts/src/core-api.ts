@@ -126,3 +126,65 @@ export const partnerWebhookPayloadSchema = z.object({
   occurredAt: z.string().datetime(),
   data: z.record(z.unknown()),
 })
+
+// —— Expenses + mobile tax report (ADR-0047 Slice 2) ——
+
+const dayYmd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+
+/** Client sends GST-inclusive total + explicit claimable flag; never client gstCents. */
+export const expenseCreateBodySchema = z.object({
+  supplier: z.string().trim().min(1).max(200),
+  spentOn: dayYmd,
+  amountCents: z.number().int().positive(),
+  /** Explicit labelled toggle on the app — required, no hidden default. */
+  gstClaimable: z.boolean(),
+  jobId: uuid.nullish(),
+}).strict()
+export type ExpenseCreateBody = z.infer<typeof expenseCreateBodySchema>
+
+export const expenseSchema = z.object({
+  id: uuid,
+  supplier: z.string(),
+  spentOn: dayYmd,
+  amountCents: z.number().int().nonnegative(),
+  gstCents: z.number().int().nonnegative(),
+  currency: z.string(),
+  jobId: uuid.nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+})
+export type Expense = z.infer<typeof expenseSchema>
+
+export const expenseListResponseSchema = z.object({
+  expenses: z.array(expenseSchema),
+  nextCursor: z.string().nullable(),
+})
+export type ExpenseListResponse = z.infer<typeof expenseListResponseSchema>
+
+export const expenseCreateResponseSchema = z.object({
+  expense: expenseSchema,
+})
+export type ExpenseCreateResponse = z.infer<typeof expenseCreateResponseSchema>
+
+export const taxReportQuerySchema = z.object({
+  period: z.enum(['month', 'quarter', 'year']).default('quarter'),
+})
+export type TaxReportQuery = z.infer<typeof taxReportQuerySchema>
+
+export const taxReportResponseSchema = z.object({
+  period: z.string(),
+  from: dayYmd,
+  to: dayYmd,
+  bas: z.object({
+    from: dayYmd,
+    to: dayYmd,
+    salesInclGstCents: z.number().int(),
+    gstCollectedCents: z.number().int(),
+    gstOnExpensesCents: z.number().int(),
+    basGstToPayCents: z.number().int(),
+  }).nullable(),
+  exclusions: z.array(z.string()),
+  /** True when there are no paid invoices and no (non-deleted) expenses in scope. */
+  empty: z.boolean(),
+})
+export type TaxReportResponse = z.infer<typeof taxReportResponseSchema>
