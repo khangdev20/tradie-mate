@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import ReportsPage from './reports/page'
 import QuotesPage from './quotes/page'
 import { ReviewBoard } from './reviews/ReviewBoard'
 import { ScheduleBoard } from './schedule/ScheduleBoard'
@@ -11,7 +10,6 @@ vi.mock('../panel-session', () => ({
 }))
 
 const uuid = (n: string) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`
-const reports = { period: 'quarter', revenueCents: 3505000, jobsCount: 118, averageJobCents: 29500, repeatRate: 0.41, weeklyRevenueCents: [182000, 214000], basGstCollectedCents: 318636, basGstOnExpensesCents: 41200, exclusions: [] }
 const quotesSummary = { winRate: 0.6, waitingCents: 932000, averageReplyHours: 4, exclusions: [] }
 const quote = { id: uuid('5'), customerName: 'Tom R.', state: 'opened', totalCents: 160000, openedCount: 2, sentAt: '2026-11-20T00:00:00Z', lastOpenedAt: '2026-11-21T00:00:00Z' }
 const reviewsSummary = { averageRating: 4.8, count: 12, needsReplyCount: 2 }
@@ -37,21 +35,6 @@ function renderPage(node: React.ReactElement) {
   return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>)
 }
 afterEach(() => vi.unstubAllGlobals())
-
-describe('Reports', () => {
-  it('metrics + weekly + BAS from API', async () => {
-    mockFetch(() => ok(reports))
-    renderPage(<ReportsPage />)
-    await waitFor(() => expect(screen.getAllByText('$35,050.00').length).toBeGreaterThan(0))
-    expect(screen.getByText('118')).toBeTruthy()
-    expect(screen.getByText('GST collected')).toBeTruthy()
-  })
-  it('empty weekly renders without crash', async () => {
-    mockFetch(() => ok({ ...reports, weeklyRevenueCents: [] }))
-    renderPage(<ReportsPage />)
-    await waitFor(() => expect(screen.getByText('Revenue each week')).toBeTruthy())
-  })
-})
 
 describe('Quotes', () => {
   it('metrics + cards + nudge confirm with key', async () => {

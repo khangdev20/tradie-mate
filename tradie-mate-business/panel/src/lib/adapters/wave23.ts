@@ -106,14 +106,43 @@ export function overviewWebsite(native: {
 }
 
 // —— Reports ——
-export type ReportMetric = { label: string; value: string }
+export type ReportMetric = { label: string; value: string; note?: string | null; noteTone?: ChangeTone }
 export function reportMetrics(r: ReportsSummary): ReportMetric[] {
+  const prev = r.previous ?? null
+  const repeatPct = r.repeatRate == null ? null : Math.round(r.repeatRate * 100)
+  const prevRepeatPct = prev?.repeatRate == null ? null : Math.round(prev.repeatRate * 100)
   return [
-    { label: 'Revenue', value: formatAUD(r.revenueCents) },
-    { label: 'Jobs done', value: String(r.jobsCount) },
-    { label: 'Average job', value: formatAUD(r.averageJobCents) },
-    { label: 'Repeat customers', value: r.repeatRate == null ? '–' : `${Math.round(r.repeatRate * 100)}%` },
+    {
+      label: 'Revenue', value: formatAUD(r.revenueCents),
+      note: changeNote(r.revenueCents, prev?.revenueCents, 'last period'),
+      noteTone: changeTone(r.revenueCents, prev?.revenueCents),
+    },
+    {
+      label: 'Jobs done', value: String(r.jobsCount),
+      note: changeNote(r.jobsCount, prev?.jobsCount, 'last period'),
+      noteTone: changeTone(r.jobsCount, prev?.jobsCount),
+    },
+    {
+      label: 'Average job', value: formatAUD(r.averageJobCents),
+      note: changeNote(r.averageJobCents, prev?.averageJobCents, 'last period'),
+      noteTone: changeTone(r.averageJobCents, prev?.averageJobCents),
+    },
+    {
+      label: 'Repeat customers', value: repeatPct == null ? '–' : `${repeatPct}%`,
+      note: repeatPct == null ? null : changeNote(repeatPct, prevRepeatPct, 'last period'),
+      noteTone: changeTone(repeatPct ?? 0, prevRepeatPct),
+    },
   ]
+}
+
+/** Revenue by person for the "By person" region (ADR-0042 B5). Owner only; empty until a quote/invoice writer exists. */
+export type ReportPersonRow = { id: string; name: string; amount: string }
+export function reportByProfile(r: ReportsSummary): ReportPersonRow[] {
+  return (r.byProfile ?? []).map((p, i) => ({
+    id: p.profileId ?? `none-${i}`,
+    name: p.name ?? 'No one assigned',
+    amount: formatAUD(p.revenueCents),
+  }))
 }
 
 // —— Quotes ——
