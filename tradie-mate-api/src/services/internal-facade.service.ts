@@ -130,6 +130,31 @@ export function windowLastDay(fromDay: string, days: number): string {
   return new Date(utcDay(fromDay) + (days - 1) * DAY_MS).toISOString().slice(0, 10)
 }
 
+/**
+ * The comparison window for a period to date (ADR-0042 B4): the previous calendar period cut to
+ * the same number of elapsed days, and never past its own end (31 March compares with the whole of
+ * February). An explicit `from` compares with the same number of days just before it.
+ */
+export function previousWindow(
+  period: ReportPeriod,
+  current: { fromDay: string; days: number },
+  explicitFrom = false,
+): { fromDay: string; days: number } {
+  const shift = (days: number) => new Date(utcDay(current.fromDay) - days * DAY_MS).toISOString().slice(0, 10)
+  if (explicitFrom) return { fromDay: shift(current.days), days: current.days }
+  const [y, m] = current.fromDay.split('-').map(Number) as [number, number]
+  const fromDay = (() => {
+    switch (period) {
+      case 'week': return shift(7)
+      case 'month': return ymd(y, m - 1, 1)
+      case 'quarter': return ymd(y, m - 3, 1)
+      case 'year': return ymd(y - 1, m, 1)
+    }
+  })()
+  const length = Math.round((utcDay(current.fromDay) - utcDay(fromDay)) / DAY_MS)
+  return { fromDay, days: Math.min(current.days, length) }
+}
+
 /** Bucket paid-invoice revenue into 7-day weeks from `rangeStart`. */
 export function weeklyBuckets(
   rows: Array<{ paidAt: Date; revenueCents: number }>,
@@ -565,13 +590,11 @@ export class InternalFacadeService {
       ))
       .limit(REPORT_ROW_CAP)
 
-    let revenueCents = 0
     let gstCollected = 0
     let salesInclGstCents = 0
     const dated: Array<{ paidAt: Date; revenueCents: number }> = []
     const datedInclGst: Array<{ paidAt: Date; revenueCents: number }> = []
     for (const r of paidRows) {
-      revenueCents += r.subtotalCents
       gstCollected += r.gstCents
       salesInclGstCents += r.totalCents
       if (r.paidAt) {
@@ -580,31 +603,9 @@ export class InternalFacadeService {
       }
     }
 
-    const [jobAgg] = await db
-      .select({ count: sql<string>`count(*)::bigint` })
-      .from(jobs)
-      .where(and(
-        ownedBy(jobs, org),
-        inArray(jobs.status, ['COMPLETED', 'INVOICED']),
-        gte(jobs.completedAt, rangeStartSql as unknown as SQL),
-        lt(jobs.completedAt, rangeEndSql as unknown as SQL),
-      ))
-    const jobsCount = num(jobAgg?.count)
-
-    const [repeatAgg] = await db
-      .select({
-        total: sql<string>`count(distinct ${customers.id})::bigint`,
-        repeat: sql<string>`(count(distinct ${customers.id}) filter (where ${customers.totalJobs} > 1))::bigint`,
-      })
-      .from(invoices)
-      .innerJoin(customers, eq(customers.id, invoices.customerId))
-      .where(and(
-        ownedBy(invoices, org),
-        eq(invoices.status, 'PAID'),
-        gte(invoices.paidAt, rangeStartSql as unknown as SQL),
-        lt(invoices.paidAt, rangeEndSql as unknown as SQL),
-      ))
-    const repeatTotal = num(repeatAgg?.total)
+    const current = await this.periodHeadline(org, fromDay, days)
+    const prevWindow = previousWindow(query.period, { fromDay, days }, Boolean(query.from))
+    const prev = await this.periodHeadline(org, prevWindow.fromDay, prevWindow.days)
 
     const [expAgg] = await db
       .select({ gst: sql<string>`coalesce(sum(${expenses.gstCents}), 0)::bigint` })
@@ -625,10 +626,20 @@ export class InternalFacadeService {
       salesInclGstCents,
       weeklySalesInclGstCents: weeklyBuckets(datedInclGst, rangeStart, days),
       bas,
-      revenueCents,
-      jobsCount,
-      averageJobCents: jobsCount > 0 ? Math.round(revenueCents / jobsCount) : 0,
-      repeatRate: repeatTotal > 0 ? Math.round((num(repeatAgg?.repeat) / repeatTotal) * 1000) / 1000 : null,
+      revenueCents: current.revenueCents,
+      jobsCount: current.jobsCount,
+      averageJobCents: current.averageJobCents,
+      repeatRate: current.repeatRate,
+      previous: prev.paidCount === 0 && prev.jobsCount === 0
+        ? null
+        : {
+            from: prevWindow.fromDay,
+            to: windowLastDay(prevWindow.fromDay, prevWindow.days),
+            revenueCents: prev.revenueCents,
+            jobsCount: prev.jobsCount,
+            averageJobCents: prev.averageJobCents,
+            repeatRate: prev.repeatRate,
+          },
       weeklyRevenueCents: weeklyBuckets(dated, rangeStart, days),
       basGstCollectedCents: gstCollected,
       basGstOnExpensesCents: num(expAgg?.gst),
@@ -639,6 +650,49 @@ export class InternalFacadeService {
         'GST is counted on a cash basis, from paid invoices',
         ...(anyExpense ? [] : ['No expenses are recorded, so GST on expenses is zero']),
       ],
+    }
+  }
+
+  /**
+   * Headline report metrics for a window of whole days in the org timezone (ADR-0042 B4): revenue
+   * ex GST from paid invoices, completed jobs, average job and repeat rate. `paidCount` lets the
+   * caller tell "no data" from zero.
+   */
+  private static async periodHeadline(org: ResolvedOrg, fromDay: string, days: number) {
+    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
+    const [paid] = await db
+      .select({
+        revenue: sql<string>`coalesce(sum(${invoices.subtotalCents}), 0)::bigint`,
+        count: sql<string>`count(*)::bigint`,
+        customers: sql<string>`count(distinct ${customers.id})::bigint`,
+        repeat: sql<string>`(count(distinct ${customers.id}) filter (where ${customers.totalJobs} > 1))::bigint`,
+      })
+      .from(invoices)
+      .leftJoin(customers, eq(customers.id, invoices.customerId))
+      .where(and(
+        ownedBy(invoices, org),
+        eq(invoices.status, 'PAID'),
+        gte(invoices.paidAt, start as unknown as SQL),
+        lt(invoices.paidAt, end as unknown as SQL),
+      ))
+    const [jobAgg] = await db
+      .select({ count: sql<string>`count(*)::bigint` })
+      .from(jobs)
+      .where(and(
+        ownedBy(jobs, org),
+        inArray(jobs.status, ['COMPLETED', 'INVOICED']),
+        gte(jobs.completedAt, start as unknown as SQL),
+        lt(jobs.completedAt, end as unknown as SQL),
+      ))
+    const revenueCents = num(paid?.revenue)
+    const jobsCount = num(jobAgg?.count)
+    const customerTotal = num(paid?.customers)
+    return {
+      revenueCents,
+      paidCount: num(paid?.count),
+      jobsCount,
+      averageJobCents: jobsCount > 0 ? Math.round(revenueCents / jobsCount) : 0,
+      repeatRate: customerTotal > 0 ? Math.round((num(paid?.repeat) / customerTotal) * 1000) / 1000 : null,
     }
   }
 
@@ -790,10 +844,27 @@ export class InternalFacadeService {
         or(eq(invoices.status, 'OVERDUE'), lt(invoices.dueAt, sql`now() + interval '30 days'`)),
       ))
 
+    // Last month cut to the same day of the month (ADR-0042 B4); null when nothing was paid then.
+    const lastMonth = previousWindow('month', resolveReportWindow('month', undefined, new Date(), org.timezone))
+    const lastMonthSql = dayWindowSql(lastMonth.fromDay, lastMonth.days, org.timezone)
+    const [paidLastMonth] = await db
+      .select({
+        cents: sql<string>`coalesce(sum(${invoices.totalCents}), 0)::bigint`,
+        count: sql<string>`count(*)::bigint`,
+      })
+      .from(invoices)
+      .where(and(
+        ownedBy(invoices, org),
+        eq(invoices.status, 'PAID'),
+        gte(invoices.paidAt, lastMonthSql.start as unknown as SQL),
+        lt(invoices.paidAt, lastMonthSql.end as unknown as SQL),
+      ))
+
     return {
       money: {
         ...money,
         keepForBasCents,
+        paidPreviousMonthToDateCents: num(paidLastMonth?.count) > 0 ? num(paidLastMonth?.cents) : null,
         expectedNext30Cents: num(expected?.cents),
         expectedNext30Count: num(expected?.count),
         afterBasCents: money.paidThisMonthCents - keepForBasCents,
@@ -1005,21 +1076,27 @@ export class InternalFacadeService {
   private static lastOpenedSql = sql<Date | null>`(select max(qe.at) from quote_events qe where qe.org_id = "quotes"."org_id" and qe.quote_id = "quotes"."id" and qe.kind = 'opened')`
   private static sentAtSql = sql<Date | null>`(select min(qe.at) from quote_events qe where qe.org_id = "quotes"."org_id" and qe.quote_id = "quotes"."id" and qe.kind = 'sent')`
 
-  static async quotesSummary(org: ResolvedOrg): Promise<QuotesSummary> {
-    const byStatus = await db
-      .select({
-        status: quotes.status,
-        count: sql<string>`count(*)::bigint`,
-        cents: sql<string>`coalesce(sum(${quotes.totalCents}), 0)::bigint`,
-      })
-      .from(quotes)
-      .where(eq(quotes.orgId, org.orgId))
-      .groupBy(quotes.status)
-
-    const stat = (s: string) => byStatus.find((r) => r.status === s)
-    const accepted = num(stat('accepted')?.count)
-    const decided = accepted + num(stat('declined')?.count) + num(stat('expired')?.count)
-
+  /**
+   * Quote metrics for a window of whole days (ADR-0042 B4). A quote counts on its decision date:
+   * the first accepted, declined or expired event, else when it was last updated. Reply time runs
+   * from the first sent event (else creation) to the first accepted or declined event in the window.
+   */
+  private static async quoteWindowMetrics(org: ResolvedOrg, fromDay: string, days: number) {
+    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
+    const decidedRows = await db.execute(sql`
+      select count(*)::int as decided,
+        (count(*) filter (where q.status = 'accepted'))::int as accepted,
+        avg(q.total_cents) filter (where q.status = 'accepted') as won
+      from quotes q
+      left join lateral (
+        select min(e.at) as at from quote_events e
+        where e.org_id = q.org_id and e.quote_id = q.id and e.kind in ('accepted', 'declined', 'expired')
+      ) d on true
+      where q.org_id = ${org.orgId}
+        and q.status in ('accepted', 'declined', 'expired')
+        and coalesce(d.at, q.updated_at) >= ${start}
+        and coalesce(d.at, q.updated_at) < ${end}
+    `)
     const replyRows = await db.execute(sql`
       select avg(extract(epoch from (r.at - coalesce(s.at, q.created_at))) / 3600.0) as hours
       from quotes q
@@ -1031,18 +1108,52 @@ export class InternalFacadeService {
         select min(e.at) as at from quote_events e
         where e.org_id = q.org_id and e.quote_id = q.id and e.kind = 'sent'
       ) s on true
-      where q.org_id = ${org.orgId}
+      where q.org_id = ${org.orgId} and r.at >= ${start} and r.at < ${end}
     `)
+    const d = (decidedRows as unknown as Array<{ decided: number; accepted: number; won: string | number | null }>)[0]
     const hours = (replyRows as unknown as Array<{ hours: string | number | null }>)[0]?.hours
+    const decided = num(d?.decided)
+    return {
+      decided,
+      winRate: decided > 0 ? Math.round((num(d?.accepted) / decided) * 1000) / 1000 : null,
+      averageReplyHours: hours === null || hours === undefined ? null : Math.round(Number(hours) * 10) / 10,
+      averageWonCents: d?.won === null || d?.won === undefined ? null : Math.round(Number(d.won)),
+    }
+  }
+
+  static async quotesSummary(org: ResolvedOrg): Promise<QuotesSummary> {
+    const [waiting] = await db
+      .select({
+        count: sql<string>`count(*)::bigint`,
+        cents: sql<string>`coalesce(sum(${quotes.totalCents}), 0)::bigint`,
+      })
+      .from(quotes)
+      .where(and(eq(quotes.orgId, org.orgId), eq(quotes.status, 'sent')))
+
+    const month = resolveReportWindow('month', undefined, new Date(), org.timezone)
+    const lastMonth = previousWindow('month', month)
+    const current = await this.quoteWindowMetrics(org, month.fromDay, month.days)
+    const prev = await this.quoteWindowMetrics(org, lastMonth.fromDay, lastMonth.days)
 
     const nudgeEligibleCount = (await this.nudgeCandidates(org)).length
 
     return {
-      winRate: decided > 0 ? Math.round((accepted / decided) * 1000) / 1000 : null,
-      waitingCents: num(stat('sent')?.cents),
-      averageReplyHours: hours === null || hours === undefined ? null : Math.round(Number(hours) * 10) / 10,
-      exclusions: ['Draft quotes are not counted', 'Win rate counts accepted against accepted, declined and expired quotes'],
+      winRate: current.winRate,
+      waitingCents: num(waiting?.cents),
+      averageReplyHours: current.averageReplyHours,
+      exclusions: [
+        'Draft quotes are not counted',
+        'Win rate, reply time and average won quote cover this month to date, by the day each quote was decided',
+        'Win rate counts accepted against accepted, declined and expired quotes',
+      ],
       nudgeEligibleCount,
+      periodFrom: month.fromDay,
+      periodTo: windowLastDay(month.fromDay, month.days),
+      waitingCount: num(waiting?.count),
+      averageWonCents: current.averageWonCents,
+      previous: prev.decided === 0 && prev.averageReplyHours === null
+        ? null
+        : { winRate: prev.winRate, averageReplyHours: prev.averageReplyHours, averageWonCents: prev.averageWonCents },
     }
   }
 

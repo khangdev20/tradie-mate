@@ -161,6 +161,19 @@ export const reportsSummarySchema = z.object({
     gstOnExpensesCents: z.number().int(),
     basGstToPayCents: z.number().int(),
   }).nullable().optional(),
+  /**
+   * The previous calendar period cut to the same number of elapsed days (ADR-0042 B4): 1 to 5
+   * December compares with 1 to 5 November. `null` when that window had no paid invoices and no
+   * completed jobs. Optional: older Core omits it.
+   */
+  previous: z.object({
+    from: dayString,
+    to: dayString,
+    revenueCents: z.number().int(),
+    jobsCount: z.number().int(),
+    averageJobCents: z.number().int(),
+    repeatRate: z.number().nullable(),
+  }).nullable().optional(),
 })
 
 /** How an invoice was paid, in the Panel's words (ADR-0042 B1). */
@@ -179,6 +192,11 @@ export const overviewSchema = z.object({
     expectedNext30Count: z.number().int().nonnegative().optional(),
     /** `paidThisMonthCents - keepForBasCents`, month basis like the tile. */
     afterBasCents: z.number().int().optional(),
+    /**
+     * Paid invoice totals last month, cut to the same day of the month (ADR-0042 B4). `null` when
+     * nothing was paid in that window. "Owed" is a point-in-time figure and has no comparison.
+     */
+    paidPreviousMonthToDateCents: z.number().int().nullable().optional(),
   }),
   today: z.array(z.object({
     jobId: uuid,
@@ -267,6 +285,23 @@ export const quotesSummarySchema = z.object({
   exclusions: z.array(z.string()),
   /** How many customers "Nudge" would text now (ADR-0042 D6). Optional: older Core omits it. */
   nudgeEligibleCount: z.number().int().nonnegative().optional(),
+  /**
+   * ADR-0042 B4. With these fields present, `winRate` and `averageReplyHours` cover the month to
+   * date (`periodFrom` to `periodTo`) by decision date: the first accepted, declined or expired
+   * event. Older Core omits them, and its figures are all time.
+   */
+  periodFrom: dayString.optional(),
+  periodTo: dayString.optional(),
+  /** Quotes sent and still waiting for an answer (the count behind `waitingCents`). */
+  waitingCount: z.number().int().nonnegative().optional(),
+  /** Average total of quotes accepted in the period; `null` when none were. */
+  averageWonCents: z.number().int().nullable().optional(),
+  /** The previous month cut to the same day; `null` when nothing was decided in that window. */
+  previous: z.object({
+    winRate: z.number().nullable(),
+    averageReplyHours: z.number().nullable(),
+    averageWonCents: z.number().int().nullable(),
+  }).nullable().optional(),
 })
 
 export const quoteListItemSchema = z.object({
