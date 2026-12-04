@@ -37,10 +37,10 @@ export function fetchInvoices(cursor?: string) {
   return request(`/v1/payments/invoices${qs}`, undefined, { schema: invoicesPageSchema })
 }
 
-export function saveCustomerNotes(id: string, notes: string, expectedProfileId: string) {
+export function saveCustomerNotes(id: string, notes: string, expectedProfileId: string, idempotencyKey: string) {
   return request(`/v1/customers/${id}/notes`, {
     method: 'PUT', body: JSON.stringify({ notes }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
-  }, { schema: okResponseSchema })
+  }, { schema: okResponseSchema, idempotencyKey })
 }
 
 export function remindInvoice(id: string, expectedProfileId: string, idempotencyKey: string) {
@@ -50,7 +50,7 @@ export function remindInvoice(id: string, expectedProfileId: string, idempotency
 }
 // —— Wave 2/3 reads ——
 import {
-  overviewSchema,
+  overviewResponseSchema,
   quotesSummarySchema,
   quoteListItemSchema,
   reportsSummarySchema,
@@ -64,7 +64,9 @@ import {
 
 export const quotesPageSchema = cursorPage(quoteListItemSchema)
 export const reviewsPageSchema = cursorPage(reviewListItemSchema)
-export type Overview = z.infer<typeof overviewSchema>
+export type OverviewResponse = z.infer<typeof overviewResponseSchema>
+/** Core part of `/v1/overview`; `money` is null for managers (ADR-0042 D11). */
+export type Overview = OverviewResponse['core']
 export type ReportsSummary = z.infer<typeof reportsSummarySchema>
 export type QuotesSummary = z.infer<typeof quotesSummarySchema>
 export type QuoteListItem = z.infer<typeof quoteListItemSchema>
@@ -73,7 +75,7 @@ export type ReviewListItem = z.infer<typeof reviewListItemSchema>
 export type ScheduleResponse = z.infer<typeof scheduleResponseSchema>
 
 export function fetchOverview() {
-  return request('/v1/overview', undefined, { schema: overviewSchema })
+  return request('/v1/overview', undefined, { schema: overviewResponseSchema })
 }
 export function fetchReports(period: string) {
   return request(`/v1/reports?period=${encodeURIComponent(period)}`, undefined, { schema: reportsSummarySchema })
@@ -107,9 +109,10 @@ export function replyToReview(id: string, reply: string, expectedProfileId: stri
     method: 'PUT', body: JSON.stringify({ reply }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
   }, { schema: okResponseSchema, idempotencyKey })
 }
-export function assignJob(jobId: string, profileId: string | null, expectedProfileId: string) {
+/** Assigns the job to `profileId` on `day` (YYYY-MM-DD, business timezone). Both are required (ADR-0042 D2). */
+export function assignJob(jobId: string, profileId: string, day: string, expectedProfileId: string, idempotencyKey: string) {
   return request(`/v1/jobs/${jobId}/assignment`, {
-    method: 'PUT', body: JSON.stringify({ profileId }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
-  }, { schema: okResponseSchema })
+    method: 'PUT', body: JSON.stringify({ profileId, day }), headers: { 'X-Expected-Profile-Id': expectedProfileId },
+  }, { schema: okResponseSchema, idempotencyKey })
 }
 export { replyToReviewBodySchema, assignJobBodySchema }

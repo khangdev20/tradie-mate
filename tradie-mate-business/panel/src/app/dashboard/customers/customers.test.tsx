@@ -9,7 +9,7 @@ vi.mock('../../panel-session', () => ({
 
 const customer = {
   id: '11111111-1111-4111-8111-111111111111',
-  name: 'Sarah Kowalski', phone: '0431220118', suburb: 'Paddington', source: 'Website',
+  name: 'Sarah Kowalski', phone: '0431220118', suburb: 'Paddington', source: 'WEBSITE',
   jobsCount: 3, spentCents: 124000, lastJobAt: '2026-12-01T00:00:00Z',
 }
 const detail = { ...customer, email: 'sarah@example.com', notes: 'Dog in yard.', address: null }

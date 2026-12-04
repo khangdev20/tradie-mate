@@ -3,8 +3,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { usePathname } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AccountMenu, dashboardWorkspace } from '@tradiemate/ui'
+import { AccountMenu } from '@tradiemate/ui'
 import { getPanelSession, onPanelSessionChange, PanelApiError, type PanelSession } from '../lib/api'
+import { panelWorkspace } from '../lib/workspace'
 
 const SessionContext = createContext<PanelSession | null>(null)
 const SessionActionsContext = createContext<{
@@ -179,11 +180,8 @@ function ProtectedPanel({ children, path, urls }: { children: ReactNode; path: s
     )
   }
 
-  const account = {
-    name: dashboardWorkspace.name,
-    initials: dashboardWorkspace.initials,
-    meta: `${session.role === 'owner' ? 'Owner' : 'Manager'} · ${dashboardWorkspace.meta}`,
-  }
+  const { name, initials, meta } = panelWorkspace(session)
+  const account = { name, initials, meta }
 
   return (
     <SessionContext.Provider value={session} key={identityKey}>

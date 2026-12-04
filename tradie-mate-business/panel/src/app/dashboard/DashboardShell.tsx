@@ -7,26 +7,22 @@ import {
   DashboardShellHeader,
   DashboardSidebar,
   DashLayout,
-  dashboardWorkspace,
   isOsPanelRoute,
 } from '@tradiemate/ui'
 import { usePanelSession, usePanelSessionActions } from '../panel-session'
+import { panelWorkspace } from '../../lib/workspace'
 import { editorHref, webHomeHref } from './_links'
 
-function roleLabel(role: 'owner' | 'manager') {
-  return role === 'owner' ? 'Owner' : 'Manager'
-}
+/** No sidebar badges until the API supplies real counts (ADR-0042 D12). */
+const NO_BADGES = {}
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const session = usePanelSession()
   const { signOut, signingOut, notice } = usePanelSessionActions()
   const pathname = usePathname()
   const density = isOsPanelRoute(pathname) ? 'os' : 'comfortable'
-  const account = {
-    name: dashboardWorkspace.name,
-    initials: dashboardWorkspace.initials,
-    meta: `${roleLabel(session.role)} · ${dashboardWorkspace.meta}`,
-  }
+  const workspace = panelWorkspace(session)
+  const account = { name: workspace.name, initials: workspace.initials, meta: workspace.meta }
 
   return (
     <DashboardLinksProvider editorHref={editorHref} backHref={webHomeHref}>
@@ -42,7 +38,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             density={density}
           />
         }
-        sidebar={<DashboardSidebar density={density} />}
+        sidebar={<DashboardSidebar density={density} workspace={workspace} badges={NO_BADGES} />}
       >
         {children}
       </DashLayout>

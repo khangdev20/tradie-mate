@@ -38,7 +38,8 @@ export default function ReportsPage() {
             <DashCard as="section">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-semibold">Revenue each week</h2>
-                <p className="text-[13px] text-tm-muted">GST included</p>
+                {/* Core revenue is ex GST (paid invoice subtotals), ADR-0042 D5. */}
+                <p className="text-[13px] text-tm-muted">Ex GST</p>
               </div>
               <div className="mt-3">
                 <BarChart bars={weekly.map((value, index) => ({ value: value / 100, label: weekLabels[index] ?? "" }))} unit="dollars" highlightLast
@@ -49,7 +50,7 @@ export default function ReportsPage() {
               <div className="rounded-tm-os-card border border-tm-os-line bg-tm-surface px-[22px] pt-[18px] pb-4">
                 <Eyebrow className="border-b border-dashed border-tm-hairline-strong pb-2.5">FOR YOUR BAS</Eyebrow>
                 <div className="mt-1.5">
-                  <LeaderRow className="py-[5px]!" label="Sales, GST included" value={formatAUD(data.revenueCents)} />
+                  <LeaderRow className="py-[5px]!" label="Sales, ex GST" value={formatAUD(data.revenueCents)} />
                   <LeaderRow className="py-[5px]!" label="GST collected" value={formatAUD(data.basGstCollectedCents)} />
                   <LeaderRow className="py-[5px]!" label="GST on expenses" value={formatAUD(data.basGstOnExpensesCents)} />
                 </div>

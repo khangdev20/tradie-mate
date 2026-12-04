@@ -12,12 +12,14 @@ vi.mock('../panel-session', () => ({
 }))
 
 const uuid = (n: string) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`
-const overview = {
+// `/v1/overview` sends `{ core, native }` (ADR-0042 D1).
+const overviewCore = {
   money: { owedCents: 342000, overdueCents: 86000, paidThisMonthCents: 1248000, gstCents: 113455, nextPayoutCents: null, nextPayoutAt: null, keepForBasCents: 99600 },
   today: [{ jobId: uuid('1'), title: 'Hot water', suburb: 'Paddington', scheduledAt: '2026-12-03T07:30:00Z', status: 'COMPLETED', profileId: uuid('2'), profileName: 'Dave' }],
-  needsAttention: [{ kind: 'overdue', id: uuid('3'), label: '$860.00 overdue' }],
+  needsAttention: [{ kind: 'invoice_overdue', id: uuid('3'), label: 'Invoice INV-1 is overdue' }],
   recentPayments: [{ invoiceId: uuid('4'), amountCents: 28600, paidAt: '2026-12-03T00:00:00Z', customerName: 'Sarah K.' }],
 }
+const overview = { core: overviewCore, native: { enquiriesNew: 0, enquiriesTotal: 0, viewsLast7Days: 0, sitesLive: 0 } }
 const reports = { period: 'quarter', revenueCents: 3505000, jobsCount: 118, averageJobCents: 29500, repeatRate: 0.41, weeklyRevenueCents: [182000, 214000], basGstCollectedCents: 318636, basGstOnExpensesCents: 41200, exclusions: [] }
 const quotesSummary = { winRate: 0.6, waitingCents: 932000, averageReplyHours: 4, exclusions: [] }
 const quote = { id: uuid('5'), customerName: 'Tom R.', state: 'opened', totalCents: 160000, openedCount: 2, sentAt: '2026-11-20T00:00:00Z', lastOpenedAt: '2026-11-21T00:00:00Z' }

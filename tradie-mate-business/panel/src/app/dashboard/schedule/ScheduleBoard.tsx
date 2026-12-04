@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type DragEvent } from "react";
+import { useMemo, useRef, useState, type DragEvent } from "react";
 import {
   Button,
   DashboardPage,
@@ -16,7 +16,7 @@ import { useSchedule, useAssignJob } from "../../../lib/queries/facade";
 import { schedulePeople, scheduleJobsFor, scheduleUnassigned } from "../../../lib/adapters/wave23";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
-import { formatDay } from "../../../lib/format";
+import { businessDay, formatDay } from "../../../lib/format";
 import { PanelApiError } from "../../../lib/api";
 
 const VIEWS = [
@@ -24,24 +24,22 @@ const VIEWS = [
   { value: "week", label: "Week" },
 ] as const;
 
-function isoDay(offset: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
-}
-
 export function ScheduleBoard() {
   const [view, setView] = useState<"day" | "week">("week");
   const [dayIndex, setDayIndex] = useState(0);
-  const from = useMemo(() => isoDay(0), []);
-  const to = useMemo(() => isoDay(6), []);
+  // Days are business-timezone days, not UTC days (ADR-0042 D10).
+  const from = useMemo(() => businessDay(0), []);
+  const to = useMemo(() => businessDay(6), []);
   const schedule = useSchedule(from, to);
   const assign = useAssignJob();
   const [picked, setPicked] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropCell, setDropCell] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [pending, setPending] = useState<{ jobId: string; personId: string; personName: string; jobTitle: string } | null>(null);
+  const [pending, setPending] = useState<{ jobId: string; personId: string; personName: string; jobTitle: string; day: string } | null>(null);
+  const [keyboardDay, setKeyboardDay] = useState<string>("");
+  // One Idempotency-Key per assignment intent, reused if the same assignment is retried (ADR-0042 D8).
+  const intentKey = useRef("");
 
   const data = schedule.data;
   const people = data ? schedulePeople(data) : [];
@@ -53,21 +51,23 @@ export function ScheduleBoard() {
     ? ((assign.error.details as { reason?: string } | undefined)?.reason ?? assign.error.message)
     : assign.error?.message;
 
-  function requestPlace(jobId: string, personId: string) {
+  /** Every assignment names a person and a day (ADR-0042 D2). */
+  function requestPlace(jobId: string, personId: string, day: string) {
     const person = people.find((p) => p.id === personId);
     const job = unassigned.find((j) => j.id === jobId)
       ?? days.flatMap((d) => people.flatMap((p) => scheduleJobsFor(data!, p.id, d))).find((j) => j.id === jobId);
-    if (!person || !job) return;
-    setPending({ jobId, personId, personName: person.name, jobTitle: job.work });
+    if (!person || !job || !days.includes(day)) return;
+    intentKey.current = crypto.randomUUID();
+    setPending({ jobId, personId, personName: person.name, jobTitle: job.work, day });
   }
 
   function onDragStart(jobId: string) { setDraggingId(jobId); setPicked(jobId); }
   function onDragEnd() { setDraggingId(null); setDropCell(null); }
   function allowDrop(event: DragEvent, cell: string) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; setDropCell(cell); }
-  function onDrop(event: DragEvent, personId: string) {
+  function onDrop(event: DragEvent, personId: string, day: string) {
     event.preventDefault();
     const jobId = event.dataTransfer.getData("text/plain") || draggingId || picked;
-    if (jobId) requestPlace(jobId, personId);
+    if (jobId) requestPlace(jobId, personId, day);
   }
 
   return (
@@ -129,8 +129,8 @@ export function ScheduleBoard() {
                           aria-label={`${person.name}, ${dayLabels[di]}`}
                           onDragOver={(e) => allowDrop(e, cell)}
                           onDragLeave={() => setDropCell((c) => (c === cell ? null : c))}
-                          onDrop={(e) => onDrop(e, person.id)}
-                          onClick={() => { if (canPlace && picked) requestPlace(picked, person.id); }}
+                          onDrop={(e) => onDrop(e, person.id, day)}
+                          onClick={() => { if (canPlace && picked) requestPlace(picked, person.id, day); }}
                           className={cn("min-w-0 flex-1 border-l border-tm-grid-line p-1.5 transition-colors", canPlace && "cursor-pointer bg-tm-os-cell-pick", dropCell === cell && "bg-tm-cta-tint")}
                         >
                           {cellJobs.map((job) => (
@@ -191,12 +191,25 @@ export function ScheduleBoard() {
               <p className="tm-row flex min-h-10 items-center px-3.5 text-[13px] text-tm-os-muted">Every job has someone on it.</p>
             )}
           </Group>
-          {view === "week" && picked != null && people.length ? (
+          {view === "week" && picked != null && people.length && days.length ? (
             <div className="mt-4 space-y-2 border-t border-dashed border-tm-hairline-strong pt-3">
-              <p className="text-[13px] text-tm-os-muted">Or assign with the keyboard:</p>
+              <p className="text-[13px] text-tm-os-muted">Or assign with the keyboard: choose a day, then a person.</p>
+              <label className="flex flex-col gap-1 text-[13px]">
+                <span className="font-medium">Day</span>
+                <select
+                  className={cn("min-h-11 rounded-tm-os-control border border-tm-os-control-line bg-tm-surface px-2 text-[13px]", focusRing)}
+                  value={days.includes(keyboardDay) ? keyboardDay : days[0]}
+                  onChange={(event) => setKeyboardDay(event.target.value)}
+                >
+                  {days.map((d, i) => <option key={d} value={d}>{dayLabels[i]}</option>)}
+                </select>
+              </label>
               <div className="flex flex-wrap gap-2">
                 {people.map((p) => (
-                  <Button key={p.id} size="sm" variant="secondary" onClick={() => picked && requestPlace(picked, p.id)}>{p.name}</Button>
+                  <Button key={p.id} size="sm" variant="secondary"
+                    onClick={() => picked && requestPlace(picked, p.id, days.includes(keyboardDay) ? keyboardDay : days[0]!)}>
+                    {p.name}
+                  </Button>
                 ))}
               </div>
             </div>
@@ -212,7 +225,7 @@ export function ScheduleBoard() {
         onCancel={() => setPending(null)}
         onConfirm={() => {
           if (!pending) return;
-          assign.mutate({ jobId: pending.jobId, profileId: pending.personId }, {
+          assign.mutate({ jobId: pending.jobId, profileId: pending.personId, day: pending.day, idempotencyKey: intentKey.current }, {
             onSuccess: () => {
               setAnnouncement(`${pending.jobTitle} assigned to ${pending.personName}.`);
               setPending(null); setPicked(null);
@@ -221,7 +234,7 @@ export function ScheduleBoard() {
           });
         }}
       >
-        <strong>{pending?.jobTitle}</strong> will be assigned to <strong>{pending?.personName}</strong> and appear on their schedule in the app.
+        <strong>{pending?.jobTitle}</strong> will be assigned to <strong>{pending?.personName}</strong> on <strong>{pending ? formatDay(pending.day) : ""}</strong> and appear on their schedule in the app.
       </ConfirmDialog>
     </DashboardPage>
   );

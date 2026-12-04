@@ -12,6 +12,7 @@ import { useReviews, useReviewsSummary, useReplyToReview } from "../../../lib/qu
 import { toReviewCard, reviewDistribution, type ReviewCard } from "../../../lib/adapters/wave23";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
+import { LoadMore } from "../../../components/load-more";
 
 const filters = ["All", "Needs a reply"] as const;
 type Filter = (typeof filters)[number];
@@ -20,7 +21,7 @@ export function ReviewBoard() {
   const summary = useReviewsSummary();
   const reviews = useReviews();
   const [filter, setFilter] = useState<Filter>("All");
-  const cards = (reviews.data?.items ?? []).map(toReviewCard);
+  const cards = reviews.items.map(toReviewCard);
   const forFilter = (label: Filter) => cards.filter((r) => label === "All" || !r.reply);
   const distribution = reviewDistribution(cards);
   const total = cards.length;
@@ -39,7 +40,7 @@ export function ReviewBoard() {
                 </strong>
                 <span className="text-[13px] text-tm-muted">out of 5 · {summary.data.count} reviews</span>
               </div>
-              <ol aria-label="Review ratings (loaded page)" className="mt-4">
+              <ol aria-label="Review ratings (loaded reviews)" className="mt-4">
                 {distribution.map((count, index) => (
                   <li key={index} className="grid min-h-6 grid-cols-[22px_1fr_20px] items-center gap-2.5 text-[13px] text-tm-muted">
                     <span>{5 - index}<span className="sr-only"> stars</span></span>
@@ -50,7 +51,7 @@ export function ReviewBoard() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-2 text-[12px] text-tm-muted">Distribution from the loaded page only.</p>
+              <p className="mt-2 text-[12px] text-tm-muted">Distribution from the loaded reviews only.</p>
             </>
           ) : null}
         </DashCard>
@@ -64,6 +65,10 @@ export function ReviewBoard() {
           {forFilter(filter).map((review) => <ReviewItem key={review.id} review={review} />)}
           {!reviews.isLoading && !forFilter(filter).length && <p className="p-4 text-[13px] text-tm-muted">No reviews here yet.</p>}
         </div>
+        {reviews.data ? (
+          <LoadMore loaded={cards.length} noun="reviews" hasMore={!!reviews.hasNextPage}
+            loading={reviews.isFetchingNextPage} onLoadMore={() => { void reviews.fetchNextPage(); }} />
+        ) : null}
       </div>
     </div>
   );

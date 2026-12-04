@@ -25,7 +25,9 @@ const SUB_TONE = { positive: "text-tm-cta", warning: "text-tm-warn-text" } as co
 
 export default function OverviewPage() {
   const overview = useOverview();
-  const data = overview.data;
+  // `/v1/overview` sends `{ core, native }` (ADR-0042 D1).
+  const data = overview.data?.core;
+  const tiles = data ? overviewTiles(data) : [];
   return (
     <DashboardPage
       title="Overview"
@@ -40,14 +42,16 @@ export default function OverviewPage() {
       {overview.error && <ErrorState message={overview.error.message} onRetry={() => overview.refetch()} />}
       {data && (
         <>
-          <StatBand
-            items={overviewTiles(data).map(({ label, value, sub, subTone }) => ({
-              label,
-              value,
-              sub: subTone ? <span className={SUB_TONE[subTone]}>{sub}</span> : sub,
-            }))}
-          />
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+          {tiles.length ? (
+            <StatBand
+              items={tiles.map(({ label, value, sub, subTone }) => ({
+                label,
+                value,
+                sub: subTone ? <span className={SUB_TONE[subTone]}>{sub}</span> : sub,
+              }))}
+            />
+          ) : null}
+          <div className={`${tiles.length ? "mt-4 " : ""}grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]`}>
             <div className="flex min-w-0 flex-col gap-4">
               <Group aria-label="Today">
                 <GroupHeader actions={<ButtonLink href="/dashboard/schedule" size="sm" variant="secondary">Week view</ButtonLink>}>
@@ -86,6 +90,7 @@ export default function OverviewPage() {
                 ))}
                 {!data.needsAttention.length && <GroupRow><span className="text-tm-os-muted">Nothing needs you right now.</span></GroupRow>}
               </Group>
+              {data.money ? (
               <Group aria-label="Recent payments">
                 <GroupHeader actions={<ButtonLink href="/dashboard/payments" size="sm" variant="secondary">All payments</ButtonLink>}>
                   Recent payments
@@ -101,6 +106,7 @@ export default function OverviewPage() {
                 ))}
                 {!data.recentPayments.length && <GroupRow><span className="text-tm-os-muted">No recent payments.</span></GroupRow>}
               </Group>
+              ) : null}
             </div>
           </div>
         </>

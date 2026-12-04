@@ -545,9 +545,9 @@ export class InternalFacadeService {
         profileName: r.profileName ?? null,
       })),
       needsAttention: [
-        ...overdueRows.map((r) => ({ kind: 'invoice_overdue', id: r.id, label: `Invoice ${r.number} is overdue` })),
-        ...reviewRows.map((r) => ({ kind: 'review_reply', id: r.id, label: 'A review needs a reply' })),
-        ...staleQuotes.map((r) => ({ kind: 'quote_stale', id: r.id, label: 'A quote has had no answer' })),
+        ...overdueRows.map((r) => ({ kind: 'invoice_overdue' as const, id: r.id, label: `Invoice ${r.number} is overdue` })),
+        ...reviewRows.map((r) => ({ kind: 'review_reply' as const, id: r.id, label: 'A review needs a reply' })),
+        ...staleQuotes.map((r) => ({ kind: 'quote_stale' as const, id: r.id, label: 'A quote has had no answer' })),
       ],
       recentPayments: recent.flatMap((r) =>
         r.paidAt

@@ -14,6 +14,7 @@ import { useInvoices, useRemindInvoice } from "../../../lib/queries/facade";
 import { toInvoiceRow } from "../../../lib/adapters/payments";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState, SampleDataTag } from "../../../components/states";
+import { LoadMore } from "../../../components/load-more";
 
 const invoiceColumns: Column[] = [
   { header: "Invoice", width: 80 },
@@ -47,7 +48,7 @@ export function PaymentTables() {
   const remind = useRemindInvoice();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const intentKey = useRef("");
-  const rows = (invoices.data?.items ?? []).map(toInvoiceRow);
+  const rows = invoices.items.map(toInvoiceRow);
   const confirmRow = rows.find((r) => r.id === confirmId);
 
   return (
@@ -75,9 +76,10 @@ export function PaymentTables() {
                 </Button>
               ) : null,
             ])} />
-          <div className="mt-3 flex flex-wrap justify-between gap-2 text-[13px] text-tm-os-muted">
-            <span>Showing {rows.length} loaded invoice{rows.length === 1 ? "" : "s"}.</span>
-          </div>
+          {invoices.data ? (
+            <LoadMore loaded={rows.length} noun="invoices" hasMore={!!invoices.hasNextPage}
+              loading={invoices.isFetchingNextPage} onLoadMore={() => { void invoices.fetchNextPage(); }} />
+          ) : null}
         </div>
       ) : (
         <div className="mt-3.5">

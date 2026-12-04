@@ -15,6 +15,7 @@ import { useQuotes, useQuotesSummary, useNudgeQuotes } from "../../../lib/querie
 import { quoteMetrics, toQuoteCard, type QuoteCard } from "../../../lib/adapters/wave23";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
+import { LoadMore } from "../../../components/load-more";
 
 export default function QuotesPage() {
   const summary = useQuotesSummary();
@@ -22,11 +23,14 @@ export default function QuotesPage() {
   const nudge = useNudgeQuotes();
   const [confirming, setConfirming] = useState(false);
   const intentKey = useRef("");
-  const cards = (quotes.data?.items ?? []).map(toQuoteCard);
+  const cards = quotes.items.map(toQuoteCard);
+  // Core counts exactly who a nudge would text (ADR-0042 D6). Older Core omits it.
+  const eligible = summary.data?.nudgeEligibleCount;
   const unopened = cards.filter((c) => c.state === "notOpened");
   const opened = cards.filter((c) => c.state === "opened");
   const won = cards.filter((c) => c.state === "accepted");
   const lost = cards.filter((c) => c.state === "declined" || c.state === "expired");
+  const canNudge = eligible === undefined ? opened.length + unopened.length > 0 : eligible > 0;
 
   return (
     <DashboardPage currentHref="/dashboard/quotes" title="Quotes" lead="Every price you have sent, and who still has to say yes."
@@ -51,7 +55,7 @@ export default function QuotesPage() {
         <section className="min-w-0">
           <div className="flex min-h-9 flex-wrap items-center justify-between gap-1">
             <CardHeading>Opened <span className="font-normal text-tm-muted">{opened.length}</span></CardHeading>
-            <Button size="sm" variant="secondary" disabled={nudge.isPending || !opened.length}
+            <Button size="sm" variant="secondary" disabled={nudge.isPending || !canNudge}
               onClick={() => { intentKey.current = crypto.randomUUID(); setConfirming(true); }}>
               Nudge open quotes
             </Button>
@@ -72,6 +76,10 @@ export default function QuotesPage() {
           <div className="mt-2.5 space-y-2.5">{lost.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
         </section>
       </div>
+      {quotes.data ? (
+        <LoadMore loaded={cards.length} noun="quotes" hasMore={!!quotes.hasNextPage}
+          loading={quotes.isFetchingNextPage} onLoadMore={() => { void quotes.fetchNextPage(); }} />
+      ) : null}
       <ConfirmDialog
         open={confirming}
         title="Nudge open quotes?"
@@ -80,7 +88,11 @@ export default function QuotesPage() {
         onCancel={() => setConfirming(false)}
         onConfirm={() => nudge.mutate({ idempotencyKey: intentKey.current }, { onSuccess: () => setConfirming(false) })}
       >
-        We&apos;ll text a reminder to the <strong>{opened.length}</strong> customer{opened.length === 1 ? "" : "s"} with an open quote.
+        {eligible === undefined ? (
+          <>We&apos;ll text a reminder to customers whose quote was sent more than 3 days ago and has no answer, up to 20.</>
+        ) : (
+          <>We&apos;ll text a reminder to <strong>{eligible} customer{eligible === 1 ? "" : "s"}</strong> whose quote was sent more than 3 days ago and has no answer.</>
+        )}
       </ConfirmDialog>
     </DashboardPage>
   );

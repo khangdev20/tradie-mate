@@ -7,6 +7,7 @@ import {
   Icon,
   type IconName,
 } from "@tradiemate/ui";
+import { SampleDataTag } from "../../../components/states";
 
 export const metadata = { title: "Your own website" };
 
@@ -21,7 +22,7 @@ export default function SiteIntroPage() {
     <DashboardPage currentHref="/dashboard/intro" width="phone" title="Your own website"
       lead="You already have a free profile page. Add a website if you want your own look and your own web address."
       contentClassName="flex min-h-[760px] flex-col overflow-hidden rounded-tm-feature border border-tm-hairline"
-      className="px-5" beforeHeader={<div className="px-5 pt-4"><BackLink href="/dashboard/plan">Profile</BackLink></div>}>
+      className="px-5" beforeHeader={<div className="flex items-center justify-between gap-2 px-5 pt-4"><BackLink href="/dashboard/plan">Profile</BackLink><SampleDataTag /></div>}>
       <div className="mt-4 px-5">
         <DashCard className="p-3!">
           <div className="overflow-hidden rounded-[10px] bg-tm-surface">

@@ -1,15 +1,30 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchCustomer, fetchCustomers, fetchInvoices, fetchPaymentsSummary, remindInvoice, saveCustomerNotes,
 } from '../api/facade'
 import { usePanelSession } from '../../app/panel-session'
 import { scopedKey } from './keys'
 
-export function useCustomers() {
+/**
+ * Cursor list with "Load more" (ADR-0039, ADR-0042 D14). `items` is every loaded row.
+ * Keys stay scoped by org + profile.
+ */
+function useCursorList<T>(resource: string, fetchPage: (cursor?: string) => Promise<{ items: T[]; nextCursor: string | null }>) {
   const { orgId, profileId } = usePanelSession()
-  return useQuery({ queryKey: scopedKey(orgId, profileId, 'customers'), queryFn: () => fetchCustomers() })
+  const query = useInfiniteQuery({
+    queryKey: scopedKey(orgId, profileId, resource),
+    queryFn: ({ pageParam }) => fetchPage(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  return { ...query, items }
+}
+
+export function useCustomers() {
+  return useCursorList('customers', fetchCustomers)
 }
 
 export function useCustomer(id: string | undefined) {
@@ -27,15 +42,15 @@ export function usePaymentsSummary() {
 }
 
 export function useInvoices() {
-  const { orgId, profileId } = usePanelSession()
-  return useQuery({ queryKey: scopedKey(orgId, profileId, 'invoices'), queryFn: () => fetchInvoices() })
+  return useCursorList('invoices', fetchInvoices)
 }
 
 export function useSaveCustomerNotes() {
   const qc = useQueryClient()
   const { orgId, profileId } = usePanelSession()
   return useMutation({
-    mutationFn: (vars: { id: string; notes: string }) => saveCustomerNotes(vars.id, vars.notes, profileId),
+    mutationFn: (vars: { id: string; notes: string; idempotencyKey: string }) =>
+      saveCustomerNotes(vars.id, vars.notes, profileId, vars.idempotencyKey),
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'customer', vars.id) })
       qc.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'customers') })
@@ -70,16 +85,14 @@ export function useQuotesSummary() {
   return useQuery({ queryKey: scopedKey(orgId, profileId, 'quotes-summary'), queryFn: fetchQuotesSummary })
 }
 export function useQuotes() {
-  const { orgId, profileId } = usePanelSession()
-  return useQuery({ queryKey: scopedKey(orgId, profileId, 'quotes'), queryFn: () => fetchQuotes() })
+  return useCursorList('quotes', fetchQuotes)
 }
 export function useReviewsSummary() {
   const { orgId, profileId } = usePanelSession()
   return useQuery({ queryKey: scopedKey(orgId, profileId, 'reviews-summary'), queryFn: fetchReviewsSummary })
 }
 export function useReviews() {
-  const { orgId, profileId } = usePanelSession()
-  return useQuery({ queryKey: scopedKey(orgId, profileId, 'reviews'), queryFn: () => fetchReviews() })
+  return useCursorList('reviews', fetchReviews)
 }
 export function useSchedule(from: string, to: string) {
   const { orgId, profileId } = usePanelSession()
@@ -111,7 +124,8 @@ export function useAssignJob() {
   const qc = useQueryClient()
   const { orgId, profileId } = usePanelSession()
   return useMutation({
-    mutationFn: (vars: { jobId: string; profileId: string | null }) => assignJob(vars.jobId, vars.profileId, profileId),
+    mutationFn: (vars: { jobId: string; profileId: string; day: string; idempotencyKey: string }) =>
+      assignJob(vars.jobId, vars.profileId, vars.day, profileId, vars.idempotencyKey),
     onSuccess: () => qc.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'schedule') }),
   })
 }

@@ -46,7 +46,8 @@ describe('Payments', () => {
   it('error with retry', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'Boom', code: 'INTERNAL' }) })))
     renderPage()
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Boom'))
+    // Summary and invoices both fail, so each shows its own alert.
+    await waitFor(() => expect(screen.getAllByRole('alert').some((alert) => alert.textContent?.includes('Boom'))).toBe(true))
   })
 
   it('remind requires confirm and sends Idempotency-Key', async () => {

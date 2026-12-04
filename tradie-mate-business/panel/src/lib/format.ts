@@ -54,6 +54,17 @@ export function formatDay(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat('en-AU', { timeZone: BUSINESS_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(d)
 }
 
+/**
+ * Calendar day (YYYY-MM-DD) in the business timezone, `offsetDays` from today (ADR-0042 D10).
+ * Never derive a business day from `toISOString()`: that is the UTC day.
+ */
+export function businessDay(offsetDays = 0, now: Date = new Date()): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  const date = new Date(`${today}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + offsetDays)
+  return date.toISOString().slice(0, 10)
+}
+
 /** Coarse relative time for lists ("2h ago", "3d ago"). */
 export function relativeTime(iso: string | null | undefined, now: Date = new Date()): string {
   const d = toDate(iso)

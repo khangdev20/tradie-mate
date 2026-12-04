@@ -5,7 +5,9 @@ import { formatAUD, formatDay, relativeTime } from '../format'
 
 // —— Overview ——
 export type OverviewTile = { label: string; value: string; sub?: string; subTone?: 'positive' | 'warning' }
+/** Money tiles; none when the role may not see money (`money: null`, ADR-0042 D11). */
 export function overviewTiles(o: Overview): OverviewTile[] {
+  if (!o.money) return []
   return [
     { label: 'Paid this month', value: formatAUD(o.money.paidThisMonthCents) },
     { label: 'Owed to you', value: formatAUD(o.money.owedCents), sub: `${formatAUD(o.money.overdueCents)} overdue`, subTone: 'warning' },
@@ -24,17 +26,14 @@ export function overviewToday(o: Overview): OverviewJob[] {
   }))
 }
 export type OverviewTask = { title: string; href: string; action: string; icon: 'message' | 'calendar' | 'card' | 'alert' | 'star'; chip: 'green' | 'neutral' | 'red' | 'amber' }
-const TASK_META: Record<string, { href: string; action: string; icon: OverviewTask['icon']; chip: OverviewTask['chip'] }> = {
-  enquiry: { href: '/dashboard/enquiries', action: 'Reply', icon: 'message', chip: 'green' },
-  unassigned: { href: '/dashboard/schedule', action: 'Give out', icon: 'calendar', chip: 'neutral' },
-  overdue: { href: '/dashboard/payments', action: 'Remind', icon: 'card', chip: 'red' },
-  review: { href: '/dashboard/reviews', action: 'Reply', icon: 'star', chip: 'neutral' },
+/** One entry per kind Core sends (ADR-0042 D3). */
+const TASK_META: Record<Overview['needsAttention'][number]['kind'], Omit<OverviewTask, 'title'>> = {
+  invoice_overdue: { href: '/dashboard/payments', action: 'Remind', icon: 'card', chip: 'red' },
+  review_reply: { href: '/dashboard/reviews', action: 'Reply', icon: 'star', chip: 'neutral' },
+  quote_stale: { href: '/dashboard/quotes', action: 'Nudge', icon: 'message', chip: 'amber' },
 }
 export function overviewTasks(o: Overview): OverviewTask[] {
-  return o.needsAttention.map((t) => {
-    const meta = TASK_META[t.kind] ?? { href: '/dashboard', action: 'Open', icon: 'alert' as const, chip: 'amber' as const }
-    return { title: t.label, ...meta }
-  })
+  return o.needsAttention.map((t) => ({ title: t.label, ...TASK_META[t.kind] }))
 }
 export type OverviewPayment = { name: string; amount: string; when: string }
 export function overviewPayments(o: Overview): OverviewPayment[] {
@@ -62,7 +61,8 @@ export function quoteMetrics(s: QuotesSummary): QuoteMetric[] {
   return [
     { label: 'Win rate', value: s.winRate == null ? '–' : `${Math.round(s.winRate * 100)}%` },
     { label: 'Waiting on a yes', value: formatAUD(s.waitingCents) },
-    { label: 'Average reply', value: s.averageReplyHours == null ? '–' : `${s.averageReplyHours}h` },
+    // Time customers take to accept or decline, not the tradie's reply time (ADR-0042 D6b).
+    { label: 'Customers answer in', value: s.averageReplyHours == null ? '–' : `${s.averageReplyHours}h` },
   ]
 }
 export type QuoteCard = { id: string; name: string; amount: string; age: string; ageTone: 'warning' | 'neutral' | 'positive'; status: string; statusTone: 'warning' | 'neutral' | 'positive'; state: QuoteListItem['state'] }

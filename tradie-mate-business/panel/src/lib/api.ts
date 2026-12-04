@@ -9,6 +9,8 @@ export type PanelSession = {
   orgId: string
   role: 'owner' | 'manager'
   expiresAt: string
+  /** Active organisation name from `/v1/me`; null when Core could not be reached. */
+  orgName: string | null
 }
 
 export class PanelApiError extends Error {
@@ -83,6 +85,7 @@ export async function getPanelSession(): Promise<PanelSession> {
     orgId: me.orgId,
     role: me.role,
     expiresAt: me.expiresAt,
+    orgName: me.orgName,
   }
 }
 

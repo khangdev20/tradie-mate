@@ -130,6 +130,10 @@ export const reportsSummarySchema = z.object({
   exclusions: z.array(z.string()),
 })
 
+/** Kinds Core sends in Overview "needs you" (ADR-0042 D3). */
+export const needsAttentionKindSchema = z.enum(['invoice_overdue', 'review_reply', 'quote_stale'])
+export type NeedsAttentionKind = z.infer<typeof needsAttentionKindSchema>
+
 export const overviewSchema = z.object({
   money: paymentsSummarySchema.extend({
     keepForBasCents: z.number().int(),
@@ -144,7 +148,7 @@ export const overviewSchema = z.object({
     profileName: z.string().nullable(),
   })),
   needsAttention: z.array(z.object({
-    kind: z.string(),
+    kind: needsAttentionKindSchema,
     id: uuid,
     label: z.string(),
   })),

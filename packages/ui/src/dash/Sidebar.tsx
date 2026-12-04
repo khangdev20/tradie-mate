@@ -26,7 +26,12 @@ export function DashboardLinksProvider({ editorHref, backHref, children }: Dashb
   );
 }
 
-export function DashboardSidebar({ currentHref, density = "comfortable" }: { currentHref?: string; density?: DashDensity } = {}) {
+export function DashboardSidebar({
+  currentHref,
+  density = "comfortable",
+  workspace,
+  badges,
+}: { currentHref?: string; density?: DashDensity; workspace?: SidebarWorkspace; badges?: SidebarBadges } = {}) {
   const links = useContext(DashboardLinksContext);
   return (
     <Sidebar
@@ -34,8 +39,36 @@ export function DashboardSidebar({ currentHref, density = "comfortable" }: { cur
       currentHref={currentHref}
       backHref={links?.backHref}
       density={density}
+      workspace={workspace}
+      badges={badges}
     />
   );
+}
+
+/** Workspace row at the top of the OS rail. Omit to show the design sample. */
+export interface SidebarWorkspace {
+  name: string;
+  initials: string;
+  /** Second line, e.g. "Owner". */
+  meta?: string;
+  href?: string;
+}
+
+/**
+ * Badges keyed by item href: a number, or an attention dot tone. When given, it replaces
+ * every item's built-in badge or dot, so `{}` shows none. Omit to keep the built-in ones.
+ */
+export type SidebarBadges = Record<string, number | NonNullable<SidebarItem["dot"]>>;
+
+function applyBadges(groups: SidebarGroup[], badges: SidebarBadges | undefined): SidebarGroup[] {
+  if (!badges) return groups;
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map(({ badge: _badge, dot: _dot, ...item }) => {
+      const value = badges[item.href];
+      return typeof value === "number" ? { ...item, badge: value } : value ? { ...item, dot: value } : item;
+    }),
+  }));
 }
 
 export interface SidebarItem {
@@ -63,6 +96,10 @@ interface SidebarProps {
   /** Override active detection */
   currentHref?: string;
   density?: DashDensity;
+  /** Real workspace for the OS rail; defaults to the design sample. */
+  workspace?: SidebarWorkspace;
+  /** Replaces the built-in badges when given. */
+  badges?: SidebarBadges;
 }
 
 const DOT: Record<NonNullable<SidebarItem["dot"]>, string> = {
@@ -137,7 +174,7 @@ function OsNavItem({ item, active }: { item: SidebarItem; active: boolean }) {
   );
 }
 
-function OsSidebar({ groups, backHref = "/", currentHref }: SidebarProps) {
+function OsSidebar({ groups, backHref = "/", currentHref, workspace = dashboardWorkspace }: SidebarProps) {
   const pathname = usePathname();
   const active = currentHref ?? pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -162,15 +199,15 @@ function OsSidebar({ groups, backHref = "/", currentHref }: SidebarProps) {
       </div>
       <div id="dashboard-sidebar-navigation" className={cn("min-h-0 flex-1 flex-col md:flex", mobileOpen ? "flex" : "hidden")}>
         <Link
-          href={dashboardWorkspace.href}
+          href={workspace.href ?? dashboardWorkspace.href}
           className={cn("flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-tm-os-nav-hover", focusRing)}
         >
           <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-tm-workspace text-[10px] font-semibold text-tm-surface">
-            {dashboardWorkspace.initials}
+            {workspace.initials}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium leading-4">{dashboardWorkspace.name}</span>
-            <span className="block truncate text-[11px] leading-[14px] text-tm-os-muted">{dashboardWorkspace.meta}</span>
+            <span className="block truncate text-[13px] font-medium leading-4">{workspace.name}</span>
+            {workspace.meta ? <span className="block truncate text-[11px] leading-[14px] text-tm-os-muted">{workspace.meta}</span> : null}
           </span>
           <Icon name="chevronUpDown" size={14} aria-hidden className="shrink-0 text-tm-os-subtle" />
           <span className="sr-only">Business settings</span>
@@ -203,12 +240,13 @@ function OsSidebar({ groups, backHref = "/", currentHref }: SidebarProps) {
   );
 }
 
-export function Sidebar({ groups, backHref = "/", currentHref, density = "comfortable" }: SidebarProps) {
+export function Sidebar({ groups: baseGroups, backHref = "/", currentHref, density = "comfortable", workspace, badges }: SidebarProps) {
   const pathname = usePathname();
   const active = currentHref ?? pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const groups = applyBadges(baseGroups, badges);
   if (density === "os") {
-    return <OsSidebar groups={groups} backHref={backHref} currentHref={currentHref} />;
+    return <OsSidebar groups={groups} backHref={backHref} currentHref={currentHref} workspace={workspace} />;
   }
   return (
     <aside className="shrink-0 border-b border-tm-hairline-strong bg-tm-fill px-4 pt-4 pb-2 md:flex md:h-full md:w-[248px] md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:border-tm-hairline-strong md:pt-5">
