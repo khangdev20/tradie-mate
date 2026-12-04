@@ -9,7 +9,7 @@ import { profiles } from './profiles'
 import { organisations } from './teams'
 
 export const paymentAttemptStatus = pgEnum('payment_attempt_status', ['created', 'processing', 'succeeded', 'failed', 'canceled'])
-export const paymentLedgerKind = pgEnum('payment_ledger_kind', ['charge', 'refund', 'dispute', 'dispute_won', 'cash', 'adjustment'])
+export const paymentLedgerKind = pgEnum('payment_ledger_kind', ['charge', 'refund', 'dispute', 'dispute_won', 'cash', 'adjustment', 'bank_transfer'])
 export const purchaseKind = pgEnum('purchase_kind', ['template'])
 
 export const expenses = pgTable('expenses', {
@@ -44,6 +44,7 @@ export const paymentProviderAccounts = pgTable('payment_provider_accounts', {
 }, (t) => [
   unique('payment_provider_accounts_org_id_id_key').on(t.orgId, t.id),
   unique('payment_provider_accounts_provider_external_account_id_key').on(t.provider, t.externalAccountId),
+  uniqueIndex('payment_provider_accounts_default_key').on(t.orgId, t.provider).where(sql`${t.isDefault}`),
   check('payment_provider_accounts_provider_check', sql`${t.provider} = 'stripe'`),
 ])
 

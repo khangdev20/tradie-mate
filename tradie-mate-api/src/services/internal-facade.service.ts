@@ -50,14 +50,11 @@ const num = (v: unknown): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-type OwnedTable = { orgId: AnyPgColumn; tradieId: AnyPgColumn }
+type OwnedTable = { orgId: AnyPgColumn }
 
-/** org_id match, else owner tradie for legacy rows without org_id. */
+/** Only rows explicitly assigned to the active organisation are visible in the Panel. */
 export function ownedBy(table: OwnedTable, org: ResolvedOrg): SQL {
-  return or(
-    eq(table.orgId, org.orgId),
-    and(isNull(table.orgId), eq(table.tradieId, org.ownerId)),
-  ) as SQL
+  return eq(table.orgId, org.orgId)
 }
 
 const tzText = (tz: string) => sql`${tz}::text`

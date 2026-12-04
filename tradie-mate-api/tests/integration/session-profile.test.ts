@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const sendOtpSms = vi.hoisted(() => vi.fn())
 vi.mock('../../src/services/sms.service', () => ({ sendOtpSms }))
-vi.mock('../../src/utils/redis', () => ({ redis: { status: 'ready', eval: async () => 0 } }))
+vi.mock('../../src/utils/redis', () => ({ redis: { status: 'ready', eval: async () => 0, del: async () => 0 } }))
 
 const url = process.env.C1_TEST_DATABASE_URL
 

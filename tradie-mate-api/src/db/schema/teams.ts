@@ -22,6 +22,10 @@ export const organisations = pgTable('organisations', {
   kind:            organisationKind('kind'),
   timezone:        text('timezone').default('Australia/Brisbane'),
   abn:             text('abn'),
+  publicPhone: text('public_phone'),
+  publicAddress: text('public_address'),
+  storefrontEpoch: integer('storefront_epoch').notNull().default(0),
+  showPublicAbn: boolean('show_public_abn').notNull().default(false),
   gstRegistered:   boolean('gst_registered').default(false),
   seatLimit:       integer('seat_limit'),
 }, (table) => [

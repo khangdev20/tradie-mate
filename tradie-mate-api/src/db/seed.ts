@@ -287,6 +287,11 @@ async function seed() {
   }
 
   if (targetTradie) {
+    const [identity] = await db.execute<{ org_id: string }>(
+      sql`select org_id from public.ensure_personal_org_and_owner_profile(${targetTradie.id}::uuid)`,
+    )
+    if (!identity) throw new Error('Demo account needs a personal organisation')
+    const orgId = identity.org_id
     console.log(`🌱 Seeding demo data for tradie: ${targetTradie.firstName} ${targetTradie.lastName} (Phone: ${targetTradie.phone})`)
 
     // To make seed idempotent and clean, delete existing jobs/invoices/customers for this tradie if they exist
@@ -303,6 +308,7 @@ async function seed() {
 
     // 1. Create a demo customer
     const [customer] = await db.insert(customers).values({
+      orgId,
       tradieId: targetTradie.id,
       name: 'Sarah Jenkins',
       phone: '+61499888777',
@@ -320,6 +326,7 @@ async function seed() {
     // 2. Create demo jobs
     // Job 1: Today upcoming
     const [job1] = await db.insert(jobs).values({
+      orgId,
       tradieId: targetTradie.id,
       customerId: customer.id,
       title: 'Kitchen Sink Leaking Repair',
@@ -337,6 +344,7 @@ async function seed() {
 
     // Job 2: Today active commute
     const [job2] = await db.insert(jobs).values({
+      orgId,
       tradieId: targetTradie.id,
       customerId: customer.id,
       title: 'Install Bathroom Shower Head',
@@ -353,6 +361,7 @@ async function seed() {
 
     // Job 3: Completed yesterday
     const [job3] = await db.insert(jobs).values({
+      orgId,
       tradieId: targetTradie.id,
       customerId: customer.id,
       title: 'Fix Hot Water Valves',
@@ -373,15 +382,16 @@ async function seed() {
     // 3. Create Invoices
     // Setup sequence counter
     await db.insert(invoiceSequence).values({
-      tradieId: targetTradie.id,
+      orgId,
       counter: 2,
     }).onConflictDoUpdate({
-      target: invoiceSequence.tradieId,
+      target: invoiceSequence.orgId,
       set: { counter: 2 }
     })
 
     // Invoice for completed Job 3 (PAID)
     const [invoice1] = await db.insert(invoices).values({
+      orgId,
       tradieId: targetTradie.id,
       jobId: job3.id,
       customerId: customer.id,
@@ -424,6 +434,7 @@ async function seed() {
 
     // Invoice for commuting Job 2 (DRAFT)
     const [invoice2] = await db.insert(invoices).values({
+      orgId,
       tradieId: targetTradie.id,
       jobId: job2.id,
       customerId: customer.id,

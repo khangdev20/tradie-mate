@@ -1,3 +1,4 @@
+import { processStripeWebhook } from './stripe-webhook.service'
 import { WebhookInboxService } from './webhook-inbox.service'
 import { CallToJobService, TwilioCallPayload, VapiCallPayload } from './call-to-job.service'
 
@@ -18,6 +19,17 @@ export async function replayPendingWebhooks(limit = 10) {
   let failed = 0
 
   for (const row of pending) {
+    if (row.provider === 'stripe') {
+      try {
+        const status = await processStripeWebhook(row.id)
+        if (status === 'processed') processed++
+        if (status === 'failed') failed++
+      } catch (error) {
+        console.error('[WebhookReplay] Stripe inbox unavailable:', error)
+        failed++
+      }
+      continue
+    }
     const handler = WEBHOOK_REPLAY_HANDLERS[row.provider]
     if (!handler) {
       await WebhookInboxService.markFailed(row.id, `No replay handler for provider "${row.provider}"`)

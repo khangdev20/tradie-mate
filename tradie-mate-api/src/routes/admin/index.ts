@@ -1,3 +1,5 @@
+import { profiles } from '../../db/schema/profiles'
+import { requireTenant } from '../../utils/tenant'
 import { FastifyInstance } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { EntitlementService } from '../../services/entitlement.service'
@@ -134,14 +136,15 @@ export async function adminRoutes(fastify: FastifyInstance) {
         .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation)).limit(1)
       if (existing) return existing
 
-      const [created] = await tx
-        .insert(tradieGroups)
-        .values({
-          ownerId: tradieId,
-          name: `${request.tradie.firstName}'s Team`,
-          kind: 'business',
-        })
+      const [created] = await tx.update(tradieGroups).set({ kind: 'business' })
+        .where(and(eq(tradieGroups.ownerId, tradieId), eq(tradieGroups.kind, 'personal'), eq(tradieGroups.isActive, true)))
         .returning()
+      if (!created) throw new AppError('Active personal workspace not found.', 409, 'WORKSPACE_UNAVAILABLE')
+      const context = request.authProfileContext
+      if (!context || context.orgId !== created.id || context.role !== 'owner') {
+        throw new AppError('Activate your personal workspace to grow your team.', 403, 'PROFILE_REQUIRED')
+      }
+      await tx.execute(sql`select * from public.ensure_personal_org_and_owner_profile(${tradieId}::uuid)`)
       await tx.insert(tradieGroupMembers).values({
         groupId: created.id,
         tradieId,
@@ -215,7 +218,8 @@ export async function adminRoutes(fastify: FastifyInstance) {
   fastify.post<{
     Body: { jobId: string; assignToTradieId: string }
   }>('/jobs/assign', async (request) => {
-    const tradieId = request.tradie.id
+    const { orgId, accountId, role } = requireTenant(request)
+    if (role !== 'owner' && role !== 'manager') throw new AppError('Team manager required.', 403, 'FORBIDDEN')
     const { jobId, assignToTradieId } = request.body
 
     if (!jobId || !assignToTradieId) {
@@ -226,45 +230,26 @@ export async function adminRoutes(fastify: FastifyInstance) {
     const [job] = await db
       .select()
       .from(jobs)
-      .where(and(eq(jobs.id, jobId), eq(jobs.tradieId, tradieId)))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, orgId)))
       .limit(1)
 
     if (!job) {
       throw new AppError('Job not found or you do not have permission.', 404, 'JOB_NOT_FOUND')
     }
 
-    // Verify the target tradie is in the same group
-    const [ownerGroup] = await db
-      .select()
-      .from(tradieGroups)
-      .where(and(eq(tradieGroups.ownerId, tradieId), legacyTeamOrganisation))
+    const [membership] = await db.select({ id: profiles.id }).from(profiles)
+      .where(and(eq(profiles.orgId, orgId), eq(profiles.accountId, assignToTradieId), eq(profiles.status, 'active')))
       .limit(1)
-
-    if (ownerGroup) {
-      const [membership] = await db
-        .select()
-        .from(tradieGroupMembers)
-        .where(
-          and(
-            eq(tradieGroupMembers.groupId, ownerGroup.id),
-            eq(tradieGroupMembers.tradieId, assignToTradieId)
-          )
-        )
-        .limit(1)
-
-      if (!membership) {
-        throw new AppError('Target tradie is not a member of your team.', 403, 'NOT_TEAM_MEMBER')
-      }
-    }
+    if (!membership) throw new AppError('Target tradie is not a member of your team.', 403, 'NOT_TEAM_MEMBER')
 
     // Reassign the job
     const [updated] = await db
       .update(jobs)
       .set({
-        tradieId: assignToTradieId,
+        assignedProfileId: membership.id,
         updatedAt: new Date(),
       })
-      .where(eq(jobs.id, jobId))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, orgId)))
       .returning()
 
     return {

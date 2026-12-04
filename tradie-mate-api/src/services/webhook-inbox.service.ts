@@ -1,6 +1,6 @@
 import { db } from '../config/db'
 import { rawWebhooks } from '../db/schema/webhooks'
-import { eq, and, lt } from 'drizzle-orm'
+import { eq, and } from 'drizzle-orm'
 import crypto from 'crypto'
 
 export class WebhookInboxService {
@@ -10,27 +10,21 @@ export class WebhookInboxService {
     signature?: string
     payload: unknown
   }): Promise<string> {
-    if (params.eventId) {
-      const [existing] = await db
-        .select({ id: rawWebhooks.id })
-        .from(rawWebhooks)
-        .where(and(eq(rawWebhooks.provider, params.provider), eq(rawWebhooks.eventId, params.eventId)))
-        .limit(1)
-      if (existing) return existing.id
-    }
+    const eventId = params.eventId ?? crypto.randomUUID()
+    const [row] = await db.insert(rawWebhooks).values({
+      provider: params.provider,
+      eventId,
+      signature: params.signature,
+      payload: params.payload as typeof rawWebhooks.$inferInsert['payload'],
+      status: 'pending',
+    }).onConflictDoNothing({ target: [rawWebhooks.provider, rawWebhooks.eventId] })
+      .returning({ id: rawWebhooks.id })
+    if (row) return row.id
 
-    const [row] = await db
-      .insert(rawWebhooks)
-      .values({
-        provider: params.provider,
-        eventId: params.eventId ?? crypto.randomUUID(),
-        signature: params.signature,
-        payload: params.payload as any,
-        status: 'pending',
-      })
-      .returning()
-
-    return row.id
+    const [existing] = await db.select({ id: rawWebhooks.id }).from(rawWebhooks)
+      .where(and(eq(rawWebhooks.provider, params.provider), eq(rawWebhooks.eventId, eventId))).limit(1)
+    if (!existing) throw new Error('Could not persist webhook event')
+    return existing.id
   }
 
   static async markProcessed(id: string) {

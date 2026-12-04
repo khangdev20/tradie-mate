@@ -15,7 +15,7 @@ export const invoices = pgTable('invoices', {
   jobId:          uuid('job_id').unique().references(() => jobs.id),
   customerId:     uuid('customer_id').references(() => customers.id),
 
-  // Invoice numbering — sequential PER TRADIE: INV-0001
+  // Invoice numbering is sequential within each organisation.
   invoiceNumber:   text('invoice_number').notNull(),
   invoicePrefix:   varchar('invoice_prefix', { length: 10 }).default('INV').notNull(),
   sequenceNumber:  integer('sequence_number').notNull(),
@@ -57,14 +57,16 @@ export const invoices = pgTable('invoices', {
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
-  orgId: uuid('org_id'),
+  orgId: uuid('org_id').notNull(),
   gstRegisteredAtIssue: boolean('gst_registered_at_issue'),
   lockedAt: timestamp('locked_at', { withTimezone: true }),
 }, (table) => [
   unique('invoices_org_id_id_key').on(table.orgId, table.id),
   index('invoices_org_id_created_at_idx').on(table.orgId, table.createdAt),
   foreignKey({ name: 'invoices_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
-  unique('invoices_tradie_seq_unique').on(table.tradieId, table.sequenceNumber),
+  foreignKey({ name: 'invoices_org_job_fk', columns: [table.orgId, table.jobId], foreignColumns: [jobs.orgId, jobs.id] }),
+  foreignKey({ name: 'invoices_org_customer_fk', columns: [table.orgId, table.customerId], foreignColumns: [customers.orgId, customers.id] }),
+  unique('invoices_org_seq_unique').on(table.orgId, table.sequenceNumber),
   index('invoices_tradie_status_idx').on(table.tradieId, table.status),
   index('invoices_tradie_created_idx').on(table.tradieId, table.createdAt),
   index('invoices_stripe_idx').on(table.stripePaymentIntentId),
@@ -95,7 +97,7 @@ export const invoiceItems = pgTable('invoice_items', {
 ])
 
 export const invoiceSequence = pgTable('invoice_sequence', {
-  tradieId: uuid('tradie_id').primaryKey().references(() => tradies.id, { onDelete: 'cascade' }),
+  orgId: uuid('org_id').primaryKey().references(() => organisations.id, { onDelete: 'cascade' }),
   counter:  integer('counter').default(0).notNull(),
 })
 

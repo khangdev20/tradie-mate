@@ -1,3 +1,4 @@
+import { requestTenantScope } from '@tradiemate/contracts/tenant-db'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import swagger from '@fastify/swagger'
@@ -37,6 +38,7 @@ import { stripeWebhookHandler } from './routes/webhooks/stripe'
 import { stripeBillingWebhookHandler } from './routes/webhooks/stripe-billing'
 import { internalRoutes } from './routes/internal'
 import { twilioCallWebhookHandler } from './routes/webhooks/twilio-call'
+import { partnerRoutes } from './routes/partner'
 
 export async function buildApp() {
   const fastify = Fastify({
@@ -47,6 +49,8 @@ export async function buildApp() {
     requestIdHeader: 'x-request-id',
     trustProxy: env.AUTH_TRUSTED_PROXIES?.split(',').map((proxy) => proxy.trim()).filter(Boolean) ?? false,
   })
+
+  fastify.addHook('onRequest', (_request, _reply, done) => requestTenantScope(done))
 
   // Plugins
   await fastify.register(cors, {
@@ -203,6 +207,7 @@ export async function buildApp() {
   await fastify.register(publicRoutes, { prefix: '/api/v1/public' })
   await fastify.register(analyticsRoutes, { prefix: '/api/v1/analytics' })
   await fastify.register(voiceAgentRoutes, { prefix: '/api/v1/voice-agent' })
+  await fastify.register(partnerRoutes, { prefix: '/api/v1/partner' })
 
   // Webhooks (Raw body needed for Stripe signature)
   fastify.post('/webhooks/stripe', { 

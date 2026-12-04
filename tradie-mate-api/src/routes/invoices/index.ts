@@ -1,38 +1,68 @@
-import { FastifyInstance, FastifyRequest } from 'fastify'
+import type { FastifyInstance } from 'fastify'
+import { and, desc, eq, lt, or } from 'drizzle-orm'
+import { listCursorQuerySchema } from '@tradiemate/contracts'
 import { requireAuth, requireOnboarded } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
-import { invoices, invoiceItems, invoiceSequence } from '../../db/schema/invoices'
-import { eq, and, desc } from 'drizzle-orm'
-import { EntitlementService } from '../../services/entitlement.service'
-import { calculateInvoiceTotals, formatInvoiceNumber } from '../../services/invoice.service'
-import { PaymentService } from '../../services/payment.service'
-import { AppError } from '../../utils/errors'
-import { generateInvoicePdf } from '../../services/pdf.service'
+import { invoices, invoiceItems } from '../../db/schema/invoices'
 import { tradies } from '../../db/schema/tradies'
+import { requireTenant } from '../../utils/tenant'
+import { AppError } from '../../utils/errors'
+import { createInvoice, requireInvoiceKey, saveInvoiceSignature } from '../../services/invoice-write.service'
+import { PaymentService, requireManualMethod } from '../../services/payment.service'
+import { generateInvoicePdf } from '../../services/pdf.service'
+import { decodeCreatedCursor, nextCreatedCursor } from '../../utils/cursor'
 
-function validateSignatureData(signatureData: string) {
-  const stripped = signatureData.replace(/^data:image\/\w+;base64,/, '')
-  if (stripped.length < 200) {
-    throw new AppError(
-      'Signature is too short. Please ask the customer to sign again.',
-      400,
-      'INVALID_SIGNATURE'
-    )
-  }
+async function getInvoicePdf(invoice: typeof invoices.$inferSelect, orgId: string) {
+  if (invoice.pdfUrl) return invoice.pdfUrl
+
+  const [tradie] = await db.select({ firstName: tradies.firstName, lastName: tradies.lastName, abn: tradies.abn })
+    .from(tradies).where(eq(tradies.id, invoice.tradieId)).limit(1)
+  const items = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, invoice.id))
+  const { pdfUrl } = await generateInvoicePdf({
+    invoiceId: invoice.id,
+    tradieId: invoice.tradieId,
+    invoiceNumber: invoice.invoiceNumber,
+    tradieName: `${tradie?.firstName ?? ''} ${tradie?.lastName ?? ''}`.trim(),
+    abn: tradie?.abn,
+    items: items.map((item) => ({
+      description: item.description, quantity: item.qty,
+      unitPriceCents: item.unitPriceCents, lineTotalCents: item.lineTotalCents,
+    })),
+    subtotalCents: invoice.subtotalCents,
+    gstCents: invoice.gstCents,
+    totalCents: invoice.totalCents,
+    dueAt: invoice.dueAt,
+  })
+  await db.update(invoices).set({ pdfUrl, pdfGeneratedAt: new Date() })
+    .where(and(eq(invoices.id, invoice.id), eq(invoices.orgId, orgId)))
+  return pdfUrl
 }
 
 export async function invoiceRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuth)
   fastify.addHook('preHandler', requireOnboarded)
 
-  // 0. List invoices for tradie
-  fastify.get<{ Querystring: { status?: string; limit?: number; offset?: number } }>('/', async (request) => {
-    const { status, limit = 50, offset = 0 } = request.query
-    const tradieId = request.tradie.id
+  // 0. List invoices for tradie — cursor pagination (ADR-0044)
+  fastify.get<{ Querystring: { status?: string; limit?: number; offset?: number; cursor?: string } }>('/', async (request) => {
+    const cursorQuery = listCursorQuerySchema.safeParse(request.query)
+    if (!cursorQuery.success) {
+      throw new AppError('Invalid pagination.', 422, 'VALIDATION_ERROR', cursorQuery.error.issues)
+    }
+    const { status, offset = 0 } = request.query as { status?: string; offset?: number }
+    const { orgId } = requireTenant(request)
+    const limit = cursorQuery.data.limit
+    const cursor = decodeCreatedCursor(cursorQuery.data.cursor)
 
-    const conditions = [eq(invoices.tradieId, tradieId)]
+    const conditions = [eq(invoices.orgId, orgId)]
     if (status) {
       conditions.push(eq(invoices.status, status as any))
+    }
+    if (cursor) {
+      const createdAt = new Date(cursor.createdAt)
+      conditions.push(or(
+        lt(invoices.createdAt, createdAt),
+        and(eq(invoices.createdAt, createdAt), lt(invoices.id, cursor.id)),
+      )!)
     }
 
     const invoiceList = await db
@@ -53,195 +83,66 @@ export async function invoiceRoutes(fastify: FastifyInstance) {
       })
       .from(invoices)
       .where(and(...conditions))
-      .orderBy(desc(invoices.createdAt))
+      .orderBy(desc(invoices.createdAt), desc(invoices.id))
       .limit(limit)
-      .offset(offset)
+      .offset(cursor ? 0 : offset)
 
     return {
       success: true,
       data: {
         invoices: invoiceList,
         meta: {
-          total: invoiceList.length,
           limit,
-          offset,
+          offset: cursor ? undefined : offset,
+          nextCursor: nextCreatedCursor(invoiceList, limit),
         },
       },
     }
   })
 
 
-  fastify.post('/', async (request: FastifyRequest<{
-    Body: {
-      jobId: string
-      customerId?: string
-      items: { description: string; quantity: number; unitPriceCents: number; unit?: string }[]
-    }
-  }>, reply) => {
-    const tradieId = request.tradie.id
-    const { jobId, customerId, items } = request.body
-
-    if (!jobId || !items || items.length === 0) {
-      throw new AppError('Job ID and invoice items are required.', 400)
-    }
-    const totals = calculateInvoiceTotals(items)
-
-    await EntitlementService.requireUsageLimit(tradieId, 'invoicesCreated', 'maxInvoicesPerMonth')
-
-    let newInvoice: any
-
-    await db.transaction(async (tx) => {
-      let [seq] = await tx
-        .select()
-        .from(invoiceSequence)
-        .where(eq(invoiceSequence.tradieId, tradieId))
-        .for('update')
-
-      let nextCounter = 1
-      if (!seq) {
-        await tx.insert(invoiceSequence).values({
-          tradieId,
-          counter: 1,
-        })
-      } else {
-        nextCounter = seq.counter + 1
-        await tx
-          .update(invoiceSequence)
-          .set({ counter: nextCounter })
-          .where(eq(invoiceSequence.tradieId, tradieId))
+  fastify.post('/', async (request, reply) => {
+    const { orgId, accountId } = requireTenant(request)
+    const { response, replay } = await createInvoice({
+      orgId, tradieId: accountId, body: request.body, key: requireInvoiceKey(request.headers['idempotency-key']),
+    })
+    if (!replay) {
+      try {
+        await getInvoicePdf(response.body.data, orgId)
+      } catch (error) {
+        request.log.warn({ err: error, invoiceId: response.body.data.id }, 'Invoice PDF generation failed')
       }
-
-      const invoiceNumber = formatInvoiceNumber(nextCounter)
-
-      const [invoice] = await tx
-        .insert(invoices)
-        .values({
-          tradieId,
-          jobId,
-          customerId: customerId ?? null,
-          invoiceNumber,
-          invoicePrefix: 'INV',
-          sequenceNumber: nextCounter,
-          status: 'DRAFT',
-          subtotalCents: totals.subtotalCents,
-          gstCents: totals.gstCents,
-          totalCents: totals.totalCents,
-          dueAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning()
-
-      newInvoice = invoice
-
-      await tx.insert(invoiceItems).values(
-        totals.lines.map((item) => ({
-          ...item,
-          invoiceId: invoice.id,
-          createdAt: new Date(),
-        }))
-      )
-    })
-
-    await EntitlementService.incrementUsage(tradieId, 'invoicesCreated')
-
-    // Generate PDF (best-effort)
-    try {
-      const [tradie] = await db
-        .select({ firstName: tradies.firstName, lastName: tradies.lastName, abn: tradies.abn })
-        .from(tradies)
-        .where(eq(tradies.id, tradieId))
-        .limit(1)
-
-      const items = await db
-        .select()
-        .from(invoiceItems)
-        .where(eq(invoiceItems.invoiceId, newInvoice.id))
-
-      const { pdfUrl } = await generateInvoicePdf({
-        invoiceId: newInvoice.id,
-        tradieId,
-        invoiceNumber: newInvoice.invoiceNumber,
-        tradieName: `${tradie?.firstName ?? ''} ${tradie?.lastName ?? ''}`.trim(),
-        abn: tradie?.abn,
-        items: items.map((i) => ({
-          description: i.description,
-          quantity: i.qty,
-          unitPriceCents: i.unitPriceCents,
-          lineTotalCents: i.lineTotalCents,
-        })),
-        subtotalCents: newInvoice.subtotalCents,
-        gstCents: newInvoice.gstCents,
-        totalCents: newInvoice.totalCents,
-        dueAt: newInvoice.dueAt,
-      })
-
-      await db
-        .update(invoices)
-        .set({ pdfUrl, pdfGeneratedAt: new Date(), updatedAt: new Date() })
-        .where(eq(invoices.id, newInvoice.id))
-
-      newInvoice.pdfUrl = pdfUrl
-    } catch (pdfErr) {
-      fastify.log.warn({ pdfErr, invoiceId: newInvoice.id }, 'Invoice PDF generation failed')
     }
-
-    return reply.status(201).send({
-      success: true,
-      data: newInvoice,
-    })
+    return reply.code(response.statusCode).send(response.body)
   })
 
-  /** GET /invoices/:id/pdf — regenerate or return PDF URL */
-  fastify.get('/:id/pdf', async (request: FastifyRequest<{ Params: { id: string } }>) => {
-    const tradieId = request.tradie.id
-    const { id } = request.params
-
-    const [invoice] = await db
-      .select()
-      .from(invoices)
-      .where(and(eq(invoices.id, id), eq(invoices.tradieId, tradieId)))
-      .limit(1)
-
+  fastify.get<{ Params: { id: string } }>('/:id/pdf', async (request) => {
+    const { orgId } = requireTenant(request)
+    const [invoice] = await db.select().from(invoices)
+      .where(and(eq(invoices.id, request.params.id), eq(invoices.orgId, orgId))).limit(1)
     if (!invoice) throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
-    if (invoice.pdfUrl) {
-      return { success: true, data: { pdfUrl: invoice.pdfUrl } }
-    }
-
-    throw new AppError('PDF not yet generated.', 404, 'PDF_NOT_FOUND')
+    return { success: true, data: { pdfUrl: await getInvoicePdf(invoice, orgId) } }
   })
 
-  // 2. Mark Invoice as Paid (with digital signature capture)
-  fastify.patch('/:id/paid', async (request: FastifyRequest<{
-    Params: { id: string }
-    Body: { signatureData: string; paymentMethod?: 'CASH' | 'STRIPE_TAP_TO_PAY' }
-  }>) => {
-    const { id } = request.params
-    const { signatureData, paymentMethod = 'STRIPE_TAP_TO_PAY' } = request.body
-    const tradieId = request.tradie.id
+  fastify.patch<{ Params: { id: string }; Body: { signatureData?: unknown } }>('/:id/signature', async (request) => {
+    const { orgId } = requireTenant(request)
+    const data = await saveInvoiceSignature(orgId, request.params.id, request.body?.signatureData)
+    return { success: true, data }
+  })
 
-    if (!signatureData) {
-      throw new AppError('Signature data is required.', 400, 'VALIDATION_ERROR')
+  fastify.patch<{ Params: { id: string }; Body: { paymentMethod?: unknown; signatureData?: unknown } }>('/:id/paid', async (request) => {
+    const { orgId, profileId } = requireTenant(request)
+    const method = requireManualMethod(request.body?.paymentMethod)
+    if (request.body.signatureData !== undefined) {
+      await saveInvoiceSignature(orgId, request.params.id, request.body.signatureData)
     }
-
-    validateSignatureData(signatureData)
-
-    const updated = await PaymentService.markInvoicePaid({
-      invoiceId: id,
-      tradieId,
-      paymentMethod,
-      signatureData,
-      source: 'client',
-      eventType: paymentMethod === 'CASH' ? 'offline_cash_recorded' : 'client_confirmed',
+    const { invoice, alreadyPaid } = await PaymentService.markInvoicePaid({
+      orgId, profileId, invoiceId: request.params.id, method, requestId: request.id, source: 'client',
     })
-
     return {
       success: true,
       data: {
-        invoiceId: updated.id,
-        status: updated.status,
-        signedAt: updated.signedAt,
-        signatureUrl: updated.signatureUrl,
+        invoiceId: invoice.id, status: invoice.status, signedAt: invoice.signedAt, signatureUrl: invoice.signatureUrl, alreadyPaid,
       },
     }
   })

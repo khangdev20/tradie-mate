@@ -24,6 +24,8 @@ export const outbox = pgTable('outbox', {
   payload:       jsonb('payload').notNull(),                // CoreEvent validated by Zod
   status:        outboxStatusEnum('status').default('pending').notNull(),
   attempts:      integer('attempts').default(0).notNull(),
+  leaseId: uuid('lease_id'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
   lastError:     text('last_error'),
   nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).default(sql`now()`).notNull(),
   createdAt:     timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),

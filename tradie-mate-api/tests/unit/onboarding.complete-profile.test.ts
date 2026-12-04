@@ -42,6 +42,7 @@ describe('OnboardingService.completeProfile', () => {
           return { onConflictDoNothing: vi.fn().mockResolvedValue(undefined) }
         },
       })),
+      transaction: vi.fn(async (run: (tx: typeof dbMock) => unknown) => run(dbMock)),
     }
 
     vi.doMock('../../src/config/db', () => ({ db: dbMock }))

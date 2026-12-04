@@ -1,3 +1,4 @@
+import { withTenant } from '@tradiemate/contracts/tenant-db'
 /**
  * TradieMate BullMQ Worker
  * Handles all background queue jobs:
@@ -13,18 +14,19 @@
 
 import { Worker, Queue, Job } from 'bullmq'
 import { redisConnection } from '../config/redis'
-import { db } from '../config/db'
+import { assertCoreRole, db } from '../config/db'
 import { tradeDocuments } from '../db/schema/documents'
 import { invoices } from '../db/schema/invoices'
 import { xeroConnections } from '../db/schema/xero'
 import { licenceAutomationRuns } from '../db/schema/licenceAutomation'
-import { eq, and, or, isNull, lt } from 'drizzle-orm'
+import { eq, and, or, isNull, lt, sql } from 'drizzle-orm'
 import { extractDocumentFields, evaluateOcrForDocumentType } from '../services/textract.service'
 import { checkLicenceRegistry } from '../services/licence-registry.service'
 import { CallToJobService, VapiCallPayload } from '../services/call-to-job.service'
 import { DocumentExpiryService, LicenceVerifyJob } from '../services/document-expiry.service'
 import { replayPendingWebhooks } from '../services/webhook-replay.service'
 import { OutboxService } from '../services/outbox.service'
+import { PartnerWebhookService } from '../services/partner-webhook.service'
 
 // ─── Document OCR Worker ───────────────────────────────────────────────────
 
@@ -55,7 +57,7 @@ const documentOcrWorker = new Worker(
       throw err
     }
   },
-  { connection: redisConnection, concurrency: 5 }
+  { connection: redisConnection, autorun: false, concurrency: 5 }
 )
 
 // ─── Xero Sync Worker ──────────────────────────────────────────────────────
@@ -88,11 +90,15 @@ const xeroSyncWorker = new Worker(
       }
 
       // Fetch invoice details
-      const [invoice] = await db
+      const [mapping] = await db.execute<{ org_id: string | null }>(
+        sql`select app_private.invoice_actor_org(${invoiceId}::uuid, ${tradieId}::uuid) as org_id`,
+      )
+      if (!mapping?.org_id) return
+      const [invoice] = await withTenant(mapping.org_id, () => db
         .select()
         .from(invoices)
         .where(eq(invoices.id, invoiceId))
-        .limit(1)
+        .limit(1))
 
       if (!invoice) {
         console.warn(`[Xero] Invoice ${invoiceId} not found`)
@@ -118,7 +124,7 @@ const xeroSyncWorker = new Worker(
       throw err
     }
   },
-  { connection: redisConnection, concurrency: 3 }
+  { connection: redisConnection, autorun: false, concurrency: 3 }
 )
 
 // ─── Vapi Transcript Worker ────────────────────────────────────────────────
@@ -130,7 +136,7 @@ const vapiTranscriptWorker = new Worker(
     const result = await CallToJobService.processVapiCall(job.data)
     console.log(`[Vapi] Call ${job.data.callId} processed:`, result)
   },
-  { connection: redisConnection, concurrency: 2 }
+  { connection: redisConnection, autorun: false, concurrency: 2 }
 )
 
 // ─── Licence Verification Worker (Phase 4.1) ──────────────────────────────
@@ -204,7 +210,7 @@ const licenceVerifyWorker = new Worker(
       throw err
     }
   },
-  { connection: redisConnection, concurrency: 3 }
+  { connection: redisConnection, autorun: false, concurrency: 3 }
 )
 
 // ─── Scheduled Jobs ───────────────────────────────────────────────────────
@@ -227,7 +233,7 @@ const licenceScheduleWorker = new Worker(
     })
     console.log('[Cron] Nightly document checks:', summary)
   },
-  { connection: redisConnection, concurrency: 1 }
+  { connection: redisConnection, autorun: false, concurrency: 1 }
 )
 
 async function registerSchedules() {
@@ -248,7 +254,7 @@ async function registerSchedules() {
   )
 }
 
-registerSchedules().catch((err) => console.error('[Cron] Failed to register schedules:', err))
+
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -318,7 +324,7 @@ const webhookReplayWorker = new Worker(
     const summary = await replayPendingWebhooks(10)
     if (summary.processed || summary.failed) console.log('[WebhookReplay]', summary)
   },
-  { connection: redisConnection, concurrency: 1 },
+  { connection: redisConnection, autorun: false, concurrency: 1 },
 )
 
 // ─── Outbox Dispatch Worker (core -> business, ADR-0007) ────────────────────
@@ -328,13 +334,30 @@ const outboxDispatchWorker = new Worker(
   async () => {
     const summary = await OutboxService.dispatchPending(20)
     if (summary.sent || summary.failed) console.log('[OutboxDispatch]', summary)
+    const partner = await PartnerWebhookService.dispatchPending(20)
+    if (partner.sent || partner.failed) console.log('[PartnerWebhooks]', partner)
   },
-  { connection: redisConnection, concurrency: 1 },
+  { connection: redisConnection, autorun: false, concurrency: 1 },
 )
 
 // ─── Start All Workers ────────────────────────────────────────────────────
 
 console.log('🚀 TradieMate BullMQ Worker started')
+async function startWorkers() {
+  await assertCoreRole('tm_core_worker')
+  await registerSchedules()
+  for (const worker of [
+    documentOcrWorker, xeroSyncWorker, vapiTranscriptWorker, licenceVerifyWorker,
+    licenceScheduleWorker, webhookReplayWorker, outboxDispatchWorker,
+  ]) {
+    worker.run().catch((err) => console.error('Core worker stopped', { queue: worker.name, error: err.name }))
+  }
+}
+startWorkers().catch((err) => {
+  console.error('Core worker startup failed', err)
+  process.exit(1)
+})
+
 console.log('  Workers: document-ocr, xero-sync, vapi-transcript, licence-verify, licence-schedule, webhook-replay, outbox-dispatch')
 
 // Graceful shutdown

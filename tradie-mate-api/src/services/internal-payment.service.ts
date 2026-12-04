@@ -1,7 +1,6 @@
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { StartPaymentBody } from '@tradiemate/contracts'
 import { db } from '../config/db'
-import { invoices } from '../db/schema/invoices'
 import { subscriptionPlans, tradieSubscriptions } from '../db/schema/subscriptions'
 import { tradies } from '../db/schema/tradies'
 import { StripeService } from './stripe.service'
@@ -36,28 +35,10 @@ async function linkStripeCustomer(tradieId: string, stripeCustomerId: string) {
 }
 
 export class InternalPaymentService {
-  static async start(org: ResolvedOrg, body: StartPaymentBody): Promise<{ clientSecret?: string; url?: string }> {
+  static async start(org: ResolvedOrg, body: StartPaymentBody, requestId: string): Promise<{ clientSecret?: string; url?: string }> {
     if (body.purpose === 'invoice') {
-      const [invoice] = await db
-        .select()
-        .from(invoices)
-        .where(eq(invoices.id, body.invoiceId))
-        .limit(1)
-
-      if (!invoice) {
-        throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
-      }
-      if (invoice.orgId ? invoice.orgId !== org.orgId : invoice.tradieId !== org.ownerId) {
-        throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
-      }
-
-      const intent = await StripeService.createPaymentIntent(invoice.totalCents, invoice.id)
-      await PaymentService.recordEvent({
-        invoiceId: invoice.id,
-        tradieId: org.ownerId,
-        eventType: 'payment_intent_created',
-        source: 'client',
-        stripePaymentIntentId: intent.paymentIntentId,
+      const intent = await PaymentService.startStripePayment({
+        orgId: org.orgId, invoiceId: body.invoiceId, requestId, method: 'card',
       })
       return { clientSecret: intent.clientSecret ?? undefined }
     }

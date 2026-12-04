@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { queryChain } from '../helpers/query-chain'
 
+vi.mock('../../src/services/tenant-routing.service', () => ({
+  personalOrgForAccount: vi.fn(async () => '5fce8f85-2002-49b4-8bac-6dc7261319d7'),
+}))
 vi.mock('../../src/config/db', () => ({
   db: { select: vi.fn(), insert: vi.fn(), update: vi.fn() },
 }))

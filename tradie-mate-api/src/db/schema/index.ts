@@ -18,6 +18,7 @@ export * from './enterprise'
 export * from './licenceAutomation'
 export * from './webhooks'
 export * from './outbox'
+export * from './partner'
 
 export * from './profiles'
 export * from './job-types'

@@ -1,3 +1,5 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
+import { personalOrgForAccount } from '../../services/tenant-routing.service'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
@@ -60,12 +62,16 @@ export async function enterpriseRoutes(fastify: FastifyInstance) {
       throw new AppError('Tradie not found or inactive.', 404, 'TRADIE_NOT_FOUND')
     }
 
+    const orgId = await personalOrgForAccount(tradieId)
+    bindTenant(orgId)
+
     // Create a job record
     const scheduledDate = requestedAt ? new Date(requestedAt) : new Date(Date.now() + 60 * 60 * 1000)
     const [newJob] = await db
       .insert(jobs)
       .values({
         tradieId,
+        orgId,
         title: `Enterprise: ${issueType}`,
         description: `Property: ${propertyRef}\nAddress: ${propertyAddress}\nIssue: ${issueType}`,
         jobType: 'Enterprise',

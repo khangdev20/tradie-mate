@@ -1,10 +1,13 @@
-import { FastifyInstance, FastifyRequest } from 'fastify'
+import { FastifyInstance } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
 import { invoices } from '../../db/schema/invoices'
 import { payouts } from '../../db/schema/financials'
-import { tradies } from '../../db/schema/tradies'
-import { eq, and, gte, lt, sql, sum, count } from 'drizzle-orm'
+import { env } from '../../config/env'
+import { requireTenant } from '../../utils/tenant'
+import { requireStripeAccount } from '../../services/payment.service'
+import { connectOrganisationStripe } from '../../services/stripe-account.service'
+import { eq, and, gte, lt, sql } from 'drizzle-orm'
 import { AppError } from '../../utils/errors'
 import { stripe } from '../../config/stripe'
 import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, format } from 'date-fns'
@@ -23,7 +26,7 @@ export async function earningsRoutes(fastify: FastifyInstance) {
     Querystring: { period?: 'week' | 'month' | 'year' }
   }>('/stats', async (request) => {
     const { period = 'month' } = request.query
-    const tradieId = request.tradie.id
+    const { orgId } = requireTenant(request)
 
     // Compute period start/end in UTC using Sydney local time as reference
     const nowUtc = new Date()
@@ -63,7 +66,7 @@ export async function earningsRoutes(fastify: FastifyInstance) {
       .from(invoices)
       .where(
         and(
-          eq(invoices.tradieId, tradieId),
+          eq(invoices.orgId, orgId),
           eq(invoices.status, 'PAID'),
           gte(invoices.paidAt as any, periodStart),
           lt(invoices.paidAt as any, periodEnd),
@@ -101,7 +104,7 @@ export async function earningsRoutes(fastify: FastifyInstance) {
     const [unpaidResult] = await db
       .select({ total: sql<number>`COALESCE(SUM(${invoices.totalCents}), 0)` })
       .from(invoices)
-      .where(and(eq(invoices.tradieId, tradieId), eq(invoices.status, 'SENT')))
+      .where(and(eq(invoices.orgId, orgId), eq(invoices.status, 'SENT')))
 
     const pendingPayout = Number(unpaidResult?.total ?? 0)
 
@@ -123,32 +126,9 @@ export async function earningsRoutes(fastify: FastifyInstance) {
    * Module 3.1 — Request an instant payout via Stripe Connect.
    */
   fastify.post('/payouts', async (request, reply) => {
-    const tradieId = request.tradie.id
-
-    // Look up tradie's Stripe Connect account ID
-    const [tradie] = await db
-      .select({
-        id: tradies.id,
-        firstName: tradies.firstName,
-        lastName: tradies.lastName,
-        stripeConnectAccountId: tradies.stripeConnectAccountId,
-      })
-      .from(tradies)
-      .where(eq(tradies.id, tradieId))
-      .limit(1)
-
-    if (!tradie) {
-      throw new AppError('Tradie not found.', 404, 'NOT_FOUND')
-    }
-
-    const stripeAccountId = tradie.stripeConnectAccountId || process.env.STRIPE_AU_ACCOUNT_ID
-    if (!stripeAccountId) {
-      throw new AppError(
-        'Stripe Connect account not configured for this tradie.',
-        400,
-        'STRIPE_CONNECT_NOT_CONFIGURED'
-      )
-    }
+    const { orgId, accountId: tradieId, role } = requireTenant(request)
+    if (role !== 'owner') throw new AppError('Only the owner can request a payout.', 403, 'FORBIDDEN')
+    const { externalAccountId: stripeAccountId } = await requireStripeAccount(orgId, 'transfers')
 
     // Retrieve available balance from Stripe Connect
     let availableBalance = 0
@@ -188,6 +168,7 @@ export async function earningsRoutes(fastify: FastifyInstance) {
       .insert(payouts)
       .values({
         tradieId,
+        orgId,
         amountCents: availableBalance,
         currency: 'AUD',
         status: 'pending',
@@ -219,12 +200,13 @@ export async function earningsRoutes(fastify: FastifyInstance) {
    * List payout history for the authenticated tradie.
    */
   fastify.get('/payouts', async (request) => {
-    const tradieId = request.tradie.id
+    const { orgId, role } = requireTenant(request)
+    if (role !== 'owner') throw new AppError('Only the owner can view payouts.', 403, 'FORBIDDEN')
 
     const payoutHistory = await db
       .select()
       .from(payouts)
-      .where(eq(payouts.tradieId, tradieId))
+      .where(eq(payouts.orgId, orgId))
       .orderBy(sql`${payouts.createdAt} DESC`)
       .limit(50)
 
@@ -234,43 +216,23 @@ export async function earningsRoutes(fastify: FastifyInstance) {
     }
   })
 
-  /**
-   * POST /api/v1/earnings/connect-onboarding
-   * Create Stripe Connect Express account for per-tradie payouts.
-   */
   fastify.post('/connect-onboarding', async (request) => {
-    const tradieId = request.tradie.id
+    const { orgId, role } = requireTenant(request)
+    if (role !== 'owner') throw new AppError('Only the owner can connect Stripe.', 403, 'FORBIDDEN')
 
-    const [tradie] = await db
-      .select({ email: tradies.email, stripeConnectAccountId: tradies.stripeConnectAccountId })
-      .from(tradies)
-      .where(eq(tradies.id, tradieId))
-      .limit(1)
-
-    if (tradie?.stripeConnectAccountId) {
-      const loginLink = await stripe.accounts.createLoginLink(tradie.stripeConnectAccountId)
-      return { success: true, data: { url: loginLink.url, accountId: tradie.stripeConnectAccountId } }
+    const account = await connectOrganisationStripe(orgId, request.tradie.email ?? null)
+    if (account.details_submitted && account.charges_enabled && account.payouts_enabled) {
+      const link = await stripe.accounts.createLoginLink(account.id)
+      return { success: true, data: { url: link.url, accountId: account.id } }
     }
 
-    const account = await stripe.accounts.create({
-      type: 'express',
-      country: 'AU',
-      email: tradie?.email ?? undefined,
-      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-    })
-
-    await db
-      .update(tradies)
-      .set({ stripeConnectAccountId: account.id, updatedAt: new Date() })
-      .where(eq(tradies.id, tradieId))
-
-    const accountLink = await stripe.accountLinks.create({
+    const returnUrl = new URL('/enterprise', env.WEB_APP_URL || 'https://tradiemate.com.au').href
+    const link = await stripe.accountLinks.create({
       account: account.id,
-      refresh_url: `${process.env.WEB_APP_URL || 'https://tradiemate.com.au'}/enterprise`,
-      return_url: `tradiemate://earnings/connect?success=true`,
+      refresh_url: returnUrl,
+      return_url: returnUrl,
       type: 'account_onboarding',
     })
-
-    return { success: true, data: { url: accountLink.url, accountId: account.id } }
+    return { success: true, data: { url: link.url, accountId: account.id } }
   })
 }

@@ -28,7 +28,7 @@ export const customers = pgTable('customers', {
   source:          jobSourceEnum('source').default('MANUAL').notNull(),
   createdAt:       timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
   updatedAt:       timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
-  orgId: uuid('org_id'),
+  orgId: uuid('org_id').notNull(),
 }, (table) => [
   unique('customers_org_id_id_key').on(table.orgId, table.id),
   index('customers_org_id_phone_idx').on(table.orgId, table.phone),

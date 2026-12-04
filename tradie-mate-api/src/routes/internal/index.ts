@@ -1,3 +1,5 @@
+import { withTenant } from '@tradiemate/contracts/tenant-db'
+import { getStorefrontStatus, getStorefrontSnapshot, readOrgDirectory } from '../../services/storefront.service'
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { timingSafeEqual } from 'node:crypto'
 import type { ZodType } from 'zod'
@@ -191,7 +193,8 @@ export async function internalRoutes(fastify: FastifyInstance) {
    * GET /internal/orgs/:id/entitlements
    */
   fastify.get<{ Params: { id: string } }>('/orgs/:id/entitlements', async (request, reply) => {
-    const resolved = await OutboxService.resolveOrgEntitlements(request.params.id)
+    const orgId = requireUuid(request.params.id, 'organisation ID')
+    const resolved = await withTenant(orgId, () => OutboxService.resolveOrgEntitlements(orgId))
     if (!resolved) {
       return reply.status(404).send({
         success: false,
@@ -199,6 +202,21 @@ export async function internalRoutes(fastify: FastifyInstance) {
       })
     }
     return reply.send({ success: true, data: resolved })
+  })
+
+  fastify.get<{ Querystring: { cursor?: string } }>('/orgs/storefront-directory', async (request) => {
+    const cursor = request.query.cursor ? requireUuid(request.query.cursor, 'cursor') : null
+    return { success: true, data: await readOrgDirectory(cursor) }
+  })
+
+  fastify.get<{ Params: { id: string } }>('/orgs/:id/storefront-status', async (request) => {
+    const id = requireUuid(request.params.id, 'organisation ID')
+    return { success: true, data: await getStorefrontStatus(id) }
+  })
+
+  fastify.get<{ Params: { id: string } }>('/orgs/:id/storefront-snapshot', async (request) => {
+    const id = requireUuid(request.params.id, 'organisation ID')
+    return { success: true, data: await getStorefrontSnapshot(id) }
   })
 
   fastify.post<{ Body: { kind: 'cookie' | 'bearer'; credential: string } }>('/sessions/resolve', {
@@ -247,41 +265,10 @@ export async function internalRoutes(fastify: FastifyInstance) {
     if (!parsed.success) {
       throw new AppError('Invalid from-enquiry body.', 422, 'VALIDATION', parsed.error.issues)
     }
-    const idempotencyKey = requireIdempotencyKey(request)
-    const scope = `internal.jobs.from-enquiry:${org.orgId}:${parsed.data.enquiryId}`
-    const requestHash = InternalIdempotency.hashRequest({
-      enquiryId: parsed.data.enquiryId,
-      phone: parsed.data.customerPhone.replace(/\s/g, ''),
+    const result = await JobFromEnquiryService.create(org, parsed.data, {
+      key: requireIdempotencyKey(request), requestId: requestIdOf(request), profileId: actorProfileId(request),
     })
-    const existing = await InternalIdempotency.begin({
-      orgId: org.orgId,
-      scope,
-      key: idempotencyKey,
-      requestHash,
-    })
-    if (existing.hit) {
-      const replay = createJobFromEnquiryResponseSchema.parse(existing.response)
-      return reply.send({ success: true, data: replay })
-    }
-
-    try {
-      const result = await JobFromEnquiryService.create(org, parsed.data)
-      const data = createJobFromEnquiryResponseSchema.parse(result)
-      await InternalIdempotency.complete(scope, idempotencyKey, data)
-      await InternalAuditService.write({
-        orgId: org.orgId,
-        action: 'job.from_enquiry',
-        entity: 'job',
-        entityId: data.jobId,
-        requestId: requestIdOf(request),
-        profileId: actorProfileId(request),
-        changes: { customerId: data.customerId, enquiryId: parsed.data.enquiryId },
-      })
-      return reply.send({ success: true, data })
-    } catch (err) {
-      await InternalIdempotency.fail(scope, idempotencyKey)
-      throw err
-    }
+    return reply.send({ success: true, data: createJobFromEnquiryResponseSchema.parse(result) })
   })
 
   /**
@@ -365,7 +352,7 @@ export async function internalRoutes(fastify: FastifyInstance) {
     }
 
     try {
-      const result = await InternalPaymentService.start(org, parsed.data)
+      const result = await InternalPaymentService.start(org, parsed.data, requestIdOf(request))
       const data = startPaymentResponseSchema.parse(result)
       await InternalIdempotency.complete(scope, idempotencyKey, data)
       await InternalAuditService.write({

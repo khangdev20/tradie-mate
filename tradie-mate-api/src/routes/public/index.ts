@@ -1,11 +1,12 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
+import { trackingOrg } from '../../services/tenant-routing.service'
 import { FastifyInstance } from 'fastify'
 import { db } from '../../config/db'
 import { jobs } from '../../db/schema/jobs'
 import { tradies } from '../../db/schema/tradies'
-import { reviews } from '../../db/schema/reviews'
 import { trackingSessions } from '../../db/schema/location'
 import { firestore } from '../../config/firebase'
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, sql } from 'drizzle-orm'
 import { AppError } from '../../utils/errors'
 
 export async function publicRoutes(fastify: FastifyInstance) {
@@ -15,6 +16,9 @@ export async function publicRoutes(fastify: FastifyInstance) {
    */
   fastify.get<{ Params: { token: string } }>('/track/:token', async (request) => {
     const { token } = request.params
+    const orgId = await trackingOrg(token)
+    if (!orgId) throw new AppError('Tracking link not found.', 404, 'NOT_FOUND')
+    bindTenant(orgId)
 
     const [job] = await db
       .select({
@@ -114,23 +118,16 @@ export async function publicRoutes(fastify: FastifyInstance) {
         hourlyRatePublic: tradies.hourlyRatePublic,
       })
       .from(tradies)
-      .where(and(eq(tradies.publicProfileSlug, slug), eq(tradies.publicProfileEnabled, true)))
+      .where(and(eq(tradies.publicProfileSlug, slug), eq(tradies.publicProfileEnabled, true), eq(tradies.isActive, true)))
       .limit(1)
 
     if (!tradie) {
       throw new AppError('Profile not found.', 404, 'NOT_FOUND')
     }
 
-    const tradieReviews = await db
-      .select({
-        rating: reviews.rating,
-        comment: reviews.body,
-        createdAt: reviews.createdAt,
-      })
-      .from(reviews)
-      .where(and(eq(reviews.tradieId, tradie.id), eq(reviews.isPublic, true)))
-      .orderBy(desc(reviews.createdAt))
-      .limit(20)
+    const tradieReviews = await db.execute<{ rating: number; comment: string | null; created_at: string }>(
+      sql`select * from app_private.public_reviews(${slug})`,
+    )
 
     return {
       success: true,
@@ -140,7 +137,7 @@ export async function publicRoutes(fastify: FastifyInstance) {
         reviews: tradieReviews.map((r) => ({
           rating: r.rating,
           comment: r.comment ?? '',
-          createdAt: r.createdAt,
+          createdAt: r.created_at,
         })),
       },
     }

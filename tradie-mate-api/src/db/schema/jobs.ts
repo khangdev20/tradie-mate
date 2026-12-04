@@ -56,15 +56,20 @@ export const jobs = pgTable('jobs', {
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`now()`).notNull(),
-  orgId: uuid('org_id'),
+  /** Optimistic concurrency token for status transitions (ADR-0044). */
+  version: integer('version').notNull().default(1),
+  orgId: uuid('org_id').notNull(),
+  enquiryId: uuid('enquiry_id'),
   assignedProfileId: uuid('assigned_profile_id'),
   jobTypeId: uuid('job_type_id'),
   quotedMinutes: integer('quoted_minutes'),
   callbackOfJobId: uuid('callback_of_job_id'),
 }, (table) => [
+  unique('jobs_org_enquiry_key').on(table.orgId, table.enquiryId),
   unique('jobs_org_id_id_key').on(table.orgId, table.id),
   index('jobs_org_id_scheduled_at_idx').on(table.orgId, table.scheduledAt),
   foreignKey({ name: 'jobs_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
+  foreignKey({ name: 'jobs_org_customer_fk', columns: [table.orgId, table.customerId], foreignColumns: [customers.orgId, customers.id] }),
   foreignKey({
     name: 'jobs_assigned_profile_fk',
     columns: [table.orgId, table.assignedProfileId],

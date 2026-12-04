@@ -4,14 +4,17 @@ import { db } from '../../config/db'
 import { jobs } from '../../db/schema/jobs'
 import { customers } from '../../db/schema/customers'
 import { trackingSessions } from '../../db/schema/location'
-import { eq, and, asc, count } from 'drizzle-orm'
+import { eq, and, asc, count, desc, lt, or, sql } from 'drizzle-orm'
 import { JobService, JobStatus, CreateJobInput } from '../../services/job.service'
 import { EntitlementService } from '../../services/entitlement.service'
 import { AppError } from '../../utils/errors'
+import { requireTenant } from '../../utils/tenant'
 import { firestore } from '../../config/firebase'
 import { env } from '../../config/env'
 import twilio from 'twilio'
 import crypto from 'crypto'
+import { listCursorQuerySchema, jobCreateBodySchema, jobTransitionBodySchema } from '@tradiemate/contracts'
+import { decodeCreatedCursor, nextCreatedCursor } from '../../utils/cursor'
 
 const twilioClient = twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN)
 
@@ -19,33 +22,50 @@ export async function jobRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuth)
   fastify.addHook('preHandler', requireOnboarded)
 
-  // 1. List jobs
-  fastify.get<{ Querystring: { status?: string; limit?: number; offset?: number } }>('/', async (request) => {
-    const { status, limit = 20, offset = 0 } = request.query
-    const tradieId = request.tradie.id
+  // 1. List jobs — cursor pagination (ADR-0044); legacy offset still accepted.
+  fastify.get<{ Querystring: { status?: string; limit?: number; offset?: number; cursor?: string } }>('/', async (request) => {
+    const cursorQuery = listCursorQuerySchema.safeParse(request.query)
+    if (!cursorQuery.success) {
+      throw new AppError('Invalid pagination.', 422, 'VALIDATION_ERROR', cursorQuery.error.issues)
+    }
+    const { status, offset = 0 } = request.query as { status?: string; offset?: number }
+    const { orgId } = requireTenant(request)
+    const limit = cursorQuery.data.limit
+    const cursor = decodeCreatedCursor(cursorQuery.data.cursor)
 
-    const conditions = [eq(jobs.tradieId, tradieId)]
+    const conditions = [eq(jobs.orgId, orgId)]
     if (status) {
       const normalizedStatus = JobService.normalizeStatus(status)
       conditions.push(eq(jobs.status, normalizedStatus as any))
+    }
+    if (cursor) {
+      const createdAt = new Date(cursor.createdAt)
+      conditions.push(or(
+        lt(jobs.createdAt, createdAt),
+        and(eq(jobs.createdAt, createdAt), lt(jobs.id, cursor.id)),
+      )!)
     }
 
     const whereClause = and(...conditions)
     const [totalResult] = await db
       .select({ total: count() })
       .from(jobs)
-      .where(whereClause)
+      .where(and(eq(jobs.orgId, orgId), status ? eq(jobs.status, JobService.normalizeStatus(status) as any) : sql`true`))
 
     const jobRows = await db
       .select({ job: jobs, customer: customers })
       .from(jobs)
-      .leftJoin(customers, eq(jobs.customerId, customers.id))
+      .leftJoin(customers, and(eq(jobs.customerId, customers.id), eq(customers.orgId, orgId)))
       .where(whereClause)
-      .orderBy(asc(jobs.scheduledAt))
+      .orderBy(desc(jobs.createdAt), desc(jobs.id))
       .limit(limit)
-      .offset(offset)
+      .offset(cursor ? 0 : offset)
 
     const jobList = jobRows.map((row) => JobService.formatJobResponse(row.job, row.customer))
+    const nextCursor = nextCreatedCursor(jobList.map((j) => ({
+      id: j.id,
+      createdAt: j.createdAt,
+    })), limit)
 
     return {
       success: true,
@@ -54,7 +74,8 @@ export async function jobRoutes(fastify: FastifyInstance) {
         meta: {
           total: Number(totalResult?.total ?? 0),
           limit,
-          offset,
+          offset: cursor ? undefined : offset,
+          nextCursor,
         },
       },
     }
@@ -62,7 +83,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
 
   // 2. Get job by ID
   fastify.get<{ Params: { id: string } }>('/:id', async (request) => {
-    const job = await JobService.getJobWithOwnerCheck(request.params.id, request.tradie.id)
+    const job = await JobService.getJobInOrg(request.params.id, requireTenant(request).orgId)
     return {
       success: true,
       data: job,
@@ -72,11 +93,11 @@ export async function jobRoutes(fastify: FastifyInstance) {
   // 3. Create job
   fastify.post<{ Body: CreateJobInput }>('/', async (request, reply) => {
     const tradieId = request.tradie.id
-    const body = request.body
-
-    if (!body.title?.trim() || !body.address?.trim()) {
-      throw new AppError('Job title and address are required.', 400, 'VALIDATION_ERROR')
+    const parsed = jobCreateBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      throw new AppError('Job title and address are required.', 422, 'VALIDATION_ERROR', parsed.error.issues)
     }
+    const body = parsed.data
 
     await EntitlementService.requireUsageLimit(tradieId, 'jobsCreated', 'maxJobsPerMonth')
 
@@ -84,7 +105,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
       ...body,
       title: body.title.trim(),
       address: body.address.trim(),
-    })
+    }, requireTenant(request).orgId)
 
     await EntitlementService.incrementUsage(tradieId, 'jobsCreated')
 
@@ -101,7 +122,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
       throw new AppError('Notes field is required.', 400, 'VALIDATION_ERROR')
     }
 
-    const updated = await JobService.updateNotes(request.params.id, request.tradie.id, notes)
+    const updated = await JobService.updateNotes(request.params.id, requireTenant(request).orgId, notes)
     return {
       success: true,
       data: updated,
@@ -111,12 +132,13 @@ export async function jobRoutes(fastify: FastifyInstance) {
   // 5. Update status
   fastify.patch<{
     Params: { id: string }
-    Body: { status: JobStatus }
+    Body: { status: JobStatus; expectedVersion?: number }
   }>('/:id/status', async (request) => {
-    const { status } = request.body
-    if (!status) {
-      throw new AppError('Status is required', 400, 'VALIDATION_ERROR')
+    const parsed = jobTransitionBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      throw new AppError('Status is required', 422, 'VALIDATION_ERROR', parsed.error.issues)
     }
+    const { status, expectedVersion } = parsed.data
 
     if (status === 'COMMUTING') {
       await EntitlementService.requireEntitlement(request.tradie.id, 'customerTrackingEnabled')
@@ -124,8 +146,9 @@ export async function jobRoutes(fastify: FastifyInstance) {
 
     const updatedJob = await JobService.transitionStatus(
       request.params.id,
-      request.tradie.id,
-      status
+      requireTenant(request).orgId,
+      status,
+      expectedVersion,
     )
 
     return {
@@ -144,7 +167,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
     await EntitlementService.requireEntitlement(tradieId, 'customerTrackingEnabled')
 
     // Verify job ownership
-    const job = await JobService.getJobWithOwnerCheck(jobId, tradieId)
+    const job = await JobService.getJobInOrg(jobId, requireTenant(request).orgId)
 
     // Generate unique tracking token
     const trackingToken = crypto.randomUUID()
@@ -178,7 +201,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
         status: 'COMMUTING',
         updatedAt: new Date(),
       })
-      .where(and(eq(jobs.id, jobId), eq(jobs.tradieId, tradieId)))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, requireTenant(request).orgId)))
 
     // Create initial Firestore tracking document
     const tradieName = `${tradie.firstName} ${tradie.lastName}`.trim()
@@ -209,7 +232,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
         const [customer] = await db
           .select({ phone: customers.phone })
           .from(customers)
-          .where(eq(customers.id, job.customerId))
+          .where(and(eq(customers.id, job.customerId), eq(customers.orgId, requireTenant(request).orgId)))
           .limit(1)
 
         if (customer?.phone) {
@@ -221,7 +244,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
           await db
             .update(jobs)
             .set({ trackingLinkSentAt: new Date() })
-            .where(eq(jobs.id, jobId))
+            .where(and(eq(jobs.id, jobId), eq(jobs.orgId, requireTenant(request).orgId)))
         }
       } catch (smsErr) {
         fastify.log.warn({ smsErr, jobId }, 'Failed to send tracking SMS')
@@ -241,14 +264,12 @@ export async function jobRoutes(fastify: FastifyInstance) {
   // 7. End commute — closes tracking session + deletes Firestore doc
   fastify.post<{ Params: { id: string } }>('/:id/end-commute', async (request) => {
     const { id: jobId } = request.params
-    const tradieId = request.tradie.id
-
-    await JobService.getJobWithOwnerCheck(jobId, tradieId)
+    await JobService.getJobInOrg(jobId, requireTenant(request).orgId)
 
     await db
       .update(trackingSessions)
       .set({ isActive: false, endedAt: new Date() })
-      .where(and(eq(trackingSessions.jobId, jobId), eq(trackingSessions.tradieId, tradieId)))
+      .where(eq(trackingSessions.jobId, jobId))
 
     try {
       await firestore.collection('tracking').doc(jobId).delete()
@@ -269,8 +290,6 @@ export async function jobRoutes(fastify: FastifyInstance) {
   }>('/:id/reschedule', async (request) => {
     const { id: jobId } = request.params
     const { scheduledAt, estimatedDurationMin } = request.body
-    const tradieId = request.tradie.id
-
     if (!scheduledAt) {
       throw new AppError('scheduledAt is required.', 400, 'VALIDATION_ERROR')
     }
@@ -280,7 +299,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
       throw new AppError('Invalid scheduledAt date format.', 400, 'INVALID_DATE')
     }
 
-    await JobService.getJobWithOwnerCheck(jobId, tradieId)
+    await JobService.getJobInOrg(jobId, requireTenant(request).orgId)
 
     const updateValues: Record<string, any> = {
       scheduledAt: newDate,
@@ -293,7 +312,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
     const [updated] = await db
       .update(jobs)
       .set(updateValues)
-      .where(and(eq(jobs.id, jobId), eq(jobs.tradieId, tradieId)))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, requireTenant(request).orgId)))
       .returning()
 
     return {
@@ -310,9 +329,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
   // 9. Approve job completion
   fastify.post<{ Params: { id: string } }>('/:id/approve-completion', async (request) => {
     const { id: jobId } = request.params
-    const tradieId = request.tradie.id
-
-    const job = await JobService.getJobWithOwnerCheck(jobId, tradieId)
+    const job = await JobService.getJobInOrg(jobId, requireTenant(request).orgId)
 
     if (job.status !== 'COMPLETED') {
       throw new AppError('Job must be COMPLETED before approval.', 400, 'INVALID_JOB_STATE')
@@ -329,15 +346,13 @@ export async function jobRoutes(fastify: FastifyInstance) {
     Body: { notes: string }
   }>('/:id/notes', async (request) => {
     const { notes } = request.body
-    const tradieId = request.tradie.id
-
     // Verify ownership
-    await JobService.getJobWithOwnerCheck(request.params.id, tradieId)
+    await JobService.getJobInOrg(request.params.id, requireTenant(request).orgId)
 
     const [updated] = await db
       .update(jobs)
       .set({ notes, updatedAt: new Date() })
-      .where(and(eq(jobs.id, request.params.id), eq(jobs.tradieId, tradieId)))
+      .where(and(eq(jobs.id, request.params.id), eq(jobs.orgId, requireTenant(request).orgId)))
       .returning()
 
     return {

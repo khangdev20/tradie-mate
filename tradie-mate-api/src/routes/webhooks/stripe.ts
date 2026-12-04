@@ -1,156 +1,40 @@
-import { FastifyRequest, FastifyReply } from 'fastify'
-import Stripe from 'stripe'
-import { eq } from 'drizzle-orm'
+import type { FastifyRequest, FastifyReply } from 'fastify'
+import type Stripe from 'stripe'
 import { env } from '../../config/env'
 import { stripe } from '../../config/stripe'
-import { db } from '../../config/db'
-import { invoices } from '../../db/schema/invoices'
-import { redis } from '../../utils/redis'
-import { PaymentService } from '../../services/payment.service'
-import {
-  upsertTradieSubscriptionAndEmit,
-  updateSubscriptionStatusByStripeIdAndEmit,
-} from '../../services/billing-webhook.service'
-
-type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'INCOMPLETE'
-
-const IDEMPOTENCY_TTL_SECONDS = 60 * 60 * 72 // 72 hours
-
-async function isEventProcessed(eventId: string): Promise<boolean> {
-  const key = `stripe:event:${eventId}`
-  const exists = await redis.get(key)
-  return exists === '1'
-}
-
-async function markEventProcessed(eventId: string): Promise<void> {
-  const key = `stripe:event:${eventId}`
-  await redis.set(key, '1', 'EX', IDEMPOTENCY_TTL_SECONDS)
-}
+import { WebhookInboxService } from '../../services/webhook-inbox.service'
+import { processStripeWebhook } from '../../services/stripe-webhook.service'
 
 export async function stripeWebhookHandler(request: FastifyRequest, reply: FastifyReply) {
-  const sig = request.headers['stripe-signature'] as string
-  let event: Stripe.Event
+  const signature = request.headers['stripe-signature']
+  if (typeof signature !== 'string') return reply.code(400).send({ error: 'Invalid Stripe webhook signature.' })
+  const raw = request.rawBody
+  const secrets = [env.STRIPE_WEBHOOK_SECRET, env.STRIPE_CONNECT_WEBHOOK_SECRET, env.STRIPE_BILLING_WEBHOOK_SECRET]
 
-  try {
-    event = stripe.webhooks.constructEvent(
-      ((request as any).rawBody ?? request.body) as string | Buffer,
-      sig,
-      env.STRIPE_WEBHOOK_SECRET
-    )
-  } catch (err: any) {
-    return reply.status(400).send(`Webhook Error: ${err.message}`)
-  }
-
-  try {
-    if (await isEventProcessed(event.id)) {
-      return reply.status(200).send({
-        success: true,
-        data: { received: true, duplicate: true },
-      })
+  let event: Stripe.Event | undefined
+  if (raw) {
+    for (const secret of secrets) {
+      if (!secret) continue
+      try {
+        event = stripe.webhooks.constructEvent(raw, signature, secret)
+        break
+      } catch {
+        // Each configured Stripe endpoint has its own signing secret.
+      }
     }
-
-    switch (event.type) {
-      case 'payment_intent.succeeded': {
-        await handlePaymentSuccess(event.data.object as Stripe.PaymentIntent)
-        break
-      }
-      case 'payment_intent.payment_failed':
-        console.warn('Payment failed:', (event.data.object as Stripe.PaymentIntent).id)
-        break
-      case 'checkout.session.completed': {
-        await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
-        break
-      }
-      case 'customer.subscription.created':
-      case 'customer.subscription.updated':
-      case 'customer.subscription.deleted': {
-        if (event.type === 'customer.subscription.deleted') {
-          await updateSubscriptionStatusByStripeIdAndEmit(
-            (event.data.object as Stripe.Subscription).id,
-            { status: 'CANCELED' }
-          )
-        } else {
-          await upsertTradieSubscriptionAndEmit(event.data.object as Stripe.Subscription)
-        }
-        break
-      }
-      case 'invoice.payment_succeeded':
-      case 'invoice.payment_failed':
-        await handleBillingInvoice(event.data.object as Stripe.Invoice, event.type)
-        break
-      default:
-        break
-    }
-
-    await markEventProcessed(event.id)
-  } catch (err) {
-    console.error('Stripe webhook processing error:', err)
-    return reply.status(500).send({
-      success: false,
-      error: {
-        statusCode: 500,
-        code: 'STRIPE_WEBHOOK_PROCESSING_FAILED',
-        message: 'Stripe webhook processing failed.',
-      },
-    })
   }
+  if (!event) return reply.code(400).send({ error: 'Invalid Stripe webhook signature.' })
 
-  return reply.status(200).send({
-    success: true,
-    data: { received: true },
-  })
-}
-
-async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
-  const invoiceId = paymentIntent.metadata.invoiceId ?? paymentIntent.metadata.invoice_id
-  if (!invoiceId) return
-
-  const [invoice] = await db
-    .select()
-    .from(invoices)
-    .where(eq(invoices.id, invoiceId))
-    .limit(1)
-
-  if (!invoice) return
-
-  if (invoice.status === 'PAID') {
-    await PaymentService.recordEvent({
-      invoiceId,
-      tradieId: invoice.tradieId,
-      eventType: 'webhook_succeeded',
-      source: 'webhook',
-      stripePaymentIntentId: paymentIntent.id,
-      metadata: { duplicate: true },
-    })
-    return
+  let id: string
+  try {
+    id = await WebhookInboxService.ingest({ provider: 'stripe', eventId: event.id, signature, payload: event })
+  } catch {
+    request.log.error({ eventId: event.id }, 'Stripe webhook could not be persisted')
+    return reply.code(503).send({ error: 'Stripe webhook inbox unavailable.' })
   }
-
-  await PaymentService.markInvoicePaid({
-    invoiceId,
-    tradieId: invoice.tradieId,
-    paymentMethod: 'STRIPE_TAP_TO_PAY',
-    stripePaymentIntentId: paymentIntent.id,
-    source: 'webhook',
-    eventType: 'webhook_succeeded',
-  })
-}
-
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
-  if (!session.subscription || typeof session.subscription !== 'string') return
-
-  const subscription = await stripe.subscriptions.retrieve(session.subscription)
-  await upsertTradieSubscriptionAndEmit(subscription, {
-    tradieId: session.metadata?.tradieId,
-    planCode: session.metadata?.planCode,
-  })
-}
-
-async function handleBillingInvoice(invoice: Stripe.Invoice, eventType: string) {
-  const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : null
-  if (!subscriptionId) return
-
-  const status: SubscriptionStatus =
-    eventType === 'invoice.payment_failed' ? 'PAST_DUE' : 'ACTIVE'
-
-  await updateSubscriptionStatusByStripeIdAndEmit(subscriptionId, { status })
+  // The replay worker can pick up any pending delivery if this process exits.
+  void processStripeWebhook(id).then((status) => {
+    if (status === 'failed') request.log.warn({ eventId: event.id }, 'Stripe webhook processing failed')
+  }).catch((error) => request.log.error({ err: error, eventId: event.id }, 'Stripe webhook retry state could not be saved'))
+  return reply.code(200).send({ success: true, data: { received: true } })
 }

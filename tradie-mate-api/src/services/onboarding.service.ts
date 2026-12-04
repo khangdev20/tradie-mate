@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm'
+import { organisations } from '../db/schema/teams'
+import { and, eq } from 'drizzle-orm'
 import { db } from '../config/db'
 import { tradies, tradieAuthMethods, onboardingEvents } from '../db/schema/tradies'
 import { tradeDocuments } from '../db/schema/documents'
@@ -174,44 +175,52 @@ export class OnboardingService {
       disclaimerVersion: legal_consent.disclaimer_version,
     }
 
-    let tradie = existing
-    if (existing) {
-      const [updated] = await db
-        .update(tradies)
-        .set(profileValues)
-        .where(eq(tradies.id, existing.id))
-        .returning()
-      tradie = updated
-    } else {
-      const [created] = await db
-        .insert(tradies)
-        .values({
-          authUserId,
-          ...profileValues,
-          isOnboarded: false,
-        })
-        .returning()
-      tradie = created
-    }
+    const tradie = await db.transaction(async (tx) => {
+      let account = existing
+      if (existing) {
+        const [updated] = await tx
+          .update(tradies)
+          .set(profileValues)
+          .where(eq(tradies.id, existing.id))
+          .returning()
+        account = updated
+      } else {
+        const [created] = await tx
+          .insert(tradies)
+          .values({
+            authUserId,
+            ...profileValues,
+            isOnboarded: false,
+          })
+          .returning()
+        account = created
+      }
 
-    // 7. Record phone auth method
-    await db.insert(tradieAuthMethods).values({
-      tradieId: tradie.id,
-      provider: 'phone',
-      providerId: authUserId,
-      phone,
-      isPrimary: true,
-    }).onConflictDoNothing()
+      await tx.update(organisations).set({
+        name: business_name, ...(abnVerifiedAt ? { abn: ABNService.clean(abn) } : {}),
+      }).where(and(eq(organisations.ownerId, account.id), eq(organisations.kind, 'personal')))
 
-    // 8. Emit audit event
-    await db.insert(onboardingEvents).values({
-      tradieId: tradie.id,
-      step: 'PROFILE_SUBMITTED',
-      metadata: JSON.stringify({
-        trade_type,
-        abn_status: abnVerificationStatus,
-        advanced_existing: Boolean(existing),
-      }),
+      // 7. Record phone auth method
+      await tx.insert(tradieAuthMethods).values({
+        tradieId: account.id,
+        provider: 'phone',
+        providerId: authUserId,
+        phone,
+        isPrimary: true,
+      }).onConflictDoNothing()
+
+      // 8. Emit audit event
+      await tx.insert(onboardingEvents).values({
+        tradieId: account.id,
+        step: 'PROFILE_SUBMITTED',
+        metadata: JSON.stringify({
+          trade_type,
+          abn_status: abnVerificationStatus,
+          advanced_existing: Boolean(existing),
+        }),
+      })
+
+      return account
     })
 
     return {

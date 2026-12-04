@@ -1,3 +1,4 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
 import { db } from '../config/db'
 import { env } from '../config/env'
 import { tradies } from '../db/schema'
@@ -95,8 +96,10 @@ async function authenticate(req: FastifyRequest, reply: FastifyReply, tradieRequ
       if (!req.authSession) throw new SessionProfileError(401, 'UNAUTHORIZED', 'A stored session is required')
       const context = await resolveSessionProfile(req.authSession, tradie.id)
       const { id, orgId, role } = context.activeProfile
+      bindTenant(orgId)
       req.authProfileContext = { accountId: tradie.id, profileId: id, orgId, role }
-      if (context.changed) {
+      const expected = req.headers['x-expected-profile-id']
+      if (context.changed || (expected !== undefined && expected !== id)) {
         reply.header('X-Profile-Changed', '1')
         if (!safeMethods.includes(req.method)) {
           throw new SessionProfileError(409, 'PROFILE_ENDED', 'The active profile changed. Review your organisation and retry.')

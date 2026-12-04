@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
-import { db } from '../config/db'
+import { db, type DbTransaction } from '../config/db'
 import { auditLog, idempotencyKeys } from '../db/schema/audit'
 import { uuidV7 } from '../utils/uuid-v7'
 
@@ -17,8 +17,8 @@ export class InternalAuditService {
     profileId?: string | null
     accountId?: string | null
     changes?: Record<string, unknown>
-  }) {
-    await db.insert(auditLog).values({
+  }, exec: typeof db | DbTransaction = db) {
+    await exec.insert(auditLog).values({
       id: uuidV7(),
       orgId: params.orgId,
       accountId: params.accountId ?? null,

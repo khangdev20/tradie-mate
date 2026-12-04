@@ -17,6 +17,7 @@ vi.mock('../../src/middleware/auth.middleware', () => ({
   requireAuth: async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.headers.authorization !== headers.authorization) return reply.code(401).send()
     request.tradie = { id: tradieId } as FastifyRequest['tradie']
+    request.authProfileContext = { accountId: tradieId, orgId: tradieId, profileId: tradieId, role: 'owner' }
   },
 }))
 
@@ -59,12 +60,15 @@ describe('customer routes', () => {
     const response = await app.inject({ method: 'GET', url: `${path}?search=Alex&filter=${filter}`, headers })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ success: true, data: { customers: [] } })
+    expect(response.json()).toEqual({
+      success: true,
+      data: { customers: [], meta: { limit: 25, nextCursor: null } },
+    })
     const [query, params] = runQuery.mock.calls[0]
-    expect(query).toContain('"customers"."tradie_id" = $1 and ("customers"."name" ilike $2 or "customers"."phone" ilike $3 or "customers"."suburb" ilike $4)')
+    expect(query).toContain('"customers"."org_id" = $1 and ("customers"."name" ilike $2 or "customers"."phone" ilike $3 or "customers"."suburb" ilike $4)')
     expect(query).toContain(`"customers"."source" ${operator} $5`)
-    expect(query).toContain('order by "customers"."last_job_at" desc nulls last, "customers"."name"')
-    expect(params).toEqual([tradieId, '%Alex%', '%Alex%', '%Alex%', 'MANUAL'])
+    expect(query).toContain('order by "customers"."created_at" desc, "customers"."id" desc')
+    expect(params).toEqual([tradieId, '%Alex%', '%Alex%', '%Alex%', 'MANUAL', 25])
   })
 
   it('loads a customer and job history with independent tenancy checks', async () => {
@@ -78,9 +82,9 @@ describe('customer routes', () => {
     expect(response.statusCode).toBe(200)
     expect(response.json().data).toMatchObject({ id: customerId, name: 'Alex', jobs: [] })
     const [customerQuery, jobQuery] = runQuery.mock.calls
-    expect(customerQuery[0]).toContain('"customers"."id" = $1 and "customers"."tradie_id" = $2')
+    expect(customerQuery[0]).toContain('"customers"."id" = $1 and "customers"."org_id" = $2')
     expect(customerQuery[1]).toEqual([customerId, tradieId, 1])
-    expect(jobQuery[0]).toContain('"jobs"."customer_id" = $1 and "jobs"."tradie_id" = $2')
+    expect(jobQuery[0]).toContain('"jobs"."customer_id" = $1 and "jobs"."org_id" = $2')
     expect(jobQuery[1]).toEqual([customerId, tradieId])
   })
 
@@ -100,7 +104,7 @@ describe('customer routes', () => {
     expect(response.statusCode).toBe(404)
     expect(response.json().error.code).toBe('CUSTOMER_NOT_FOUND')
     const [query, params] = runQuery.mock.calls[0]
-    expect(query).toContain('set "notes" = $1, "updated_at" = $2 where ("customers"."id" = $3 and "customers"."tradie_id" = $4)')
+    expect(query).toContain('set "notes" = $1, "updated_at" = $2 where ("customers"."id" = $3 and "customers"."org_id" = $4)')
     expect(params).toEqual([null, expect.any(String), customerId, tradieId])
   })
 
@@ -122,6 +126,6 @@ describe('customer routes', () => {
     expect(response.json().data).toMatchObject({ id: customerId, name: 'Alex', tradieId })
     const [query, params] = runQuery.mock.calls[0]
     expect(query).toContain('insert into "customers"')
-    expect(params).toEqual([tradieId, 'Alex', '0400111222'])
+    expect(params).toEqual([tradieId, 'Alex', '0400111222', tradieId])
   })
 })

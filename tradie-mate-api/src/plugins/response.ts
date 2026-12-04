@@ -8,6 +8,11 @@ const responseWrapperPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
       return payload
     }
 
+    // Partner routes use { data, meta } / { error } without a success boolean (ADR-0044).
+    if (request.url.includes('/partner') || reply.getHeader('x-tradiemate-envelope') === 'partner') {
+      return payload
+    }
+
     // Only wrap success responses (HTTP 2xx)
     if (reply.statusCode < 200 || reply.statusCode >= 300) {
       return payload
@@ -27,12 +32,11 @@ const responseWrapperPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
     let parsedPayload: any
     try {
       parsedPayload = JSON.parse(payload)
-    } catch (e) {
-      // If it's not valid JSON, don't wrap it
+    } catch {
       return payload
     }
 
-    // If it already conforms to the wrapper (success + data/error), skip wrapping
+    // Already conforms to legacy success wrapper
     if (
       parsedPayload &&
       typeof parsedPayload === 'object' &&
@@ -42,10 +46,19 @@ const responseWrapperPlugin: FastifyPluginAsync = async (fastify: FastifyInstanc
       return payload
     }
 
-    // Wrap in standardized success envelope
+    // Already a modern { data, meta? } envelope — leave alone during dual-read period
+    if (
+      parsedPayload &&
+      typeof parsedPayload === 'object' &&
+      'data' in parsedPayload &&
+      !('success' in parsedPayload)
+    ) {
+      return payload
+    }
+
     const wrapped = {
       success: true,
-      data: parsedPayload
+      data: parsedPayload,
     }
 
     return JSON.stringify(wrapped)

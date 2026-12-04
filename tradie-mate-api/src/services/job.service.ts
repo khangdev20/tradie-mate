@@ -4,6 +4,7 @@ import { customers } from '../db/schema/customers'
 import { eq, and, sql } from 'drizzle-orm'
 import { AppError } from '../utils/errors'
 import { MapboxService } from './mapbox.service'
+import { PartnerWebhookService } from './partner-webhook.service'
 
 export type JobStatus =
   | 'DRAFT'
@@ -66,6 +67,7 @@ export class JobService {
   }
 
   static async findOrCreateCustomer(
+    orgId: string,
     tradieId: string,
     name: string,
     phone: string,
@@ -76,7 +78,7 @@ export class JobService {
     const [existing] = await db
       .select()
       .from(customers)
-      .where(and(eq(customers.tradieId, tradieId), eq(customers.phone, normalizedPhone)))
+      .where(and(eq(customers.orgId, orgId), eq(customers.phone, normalizedPhone)))
       .limit(1)
 
     if (existing) {
@@ -84,7 +86,7 @@ export class JobService {
         await db
           .update(customers)
           .set({ address, updatedAt: new Date() })
-          .where(eq(customers.id, existing.id))
+          .where(and(eq(customers.id, existing.id), eq(customers.orgId, orgId)))
       }
       return existing
     }
@@ -93,6 +95,7 @@ export class JobService {
       .insert(customers)
       .values({
         tradieId,
+        orgId,
         name,
         phone: normalizedPhone,
         address: address ?? null,
@@ -105,12 +108,13 @@ export class JobService {
     return created
   }
 
-  static async createJob(tradieId: string, input: CreateJobInput) {
+  static async createJob(tradieId: string, input: CreateJobInput, orgId: string) {
     let customerId = input.customerId ?? null
     let customerRecord: typeof customers.$inferSelect | null = null
 
     if (!customerId && input.customerName && input.customerPhone) {
       customerRecord = await this.findOrCreateCustomer(
+        orgId,
         tradieId,
         input.customerName,
         input.customerPhone,
@@ -121,7 +125,7 @@ export class JobService {
       const [customer] = await db
         .select()
         .from(customers)
-        .where(and(eq(customers.id, customerId), eq(customers.tradieId, tradieId)))
+        .where(and(eq(customers.id, customerId), eq(customers.orgId, orgId)))
         .limit(1)
       if (!customer) {
         throw new AppError(
@@ -147,6 +151,7 @@ export class JobService {
       .insert(jobs)
       .values({
         tradieId,
+        orgId,
         customerId,
         title: input.title,
         description: input.description ?? null,
@@ -173,18 +178,25 @@ export class JobService {
           lastJobAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(eq(customers.id, customerId))
+        .where(and(eq(customers.id, customerId), eq(customers.orgId, orgId)))
     }
+
+    await PartnerWebhookService.enqueue(db, {
+      orgId,
+      type: 'job.created',
+      data: { jobId: newJob.id, status: newJob.status },
+      eventId: newJob.id,
+    }).catch(() => undefined)
 
     return this.formatJobResponse(newJob, customerRecord)
   }
 
-  static async getJobWithOwnerCheck(jobId: string, tradieId: string) {
+  static async getJobInOrg(jobId: string, orgId: string) {
     const [row] = await db
       .select({ job: jobs, customer: customers })
       .from(jobs)
-      .leftJoin(customers, eq(jobs.customerId, customers.id))
-      .where(and(eq(jobs.id, jobId), eq(jobs.tradieId, tradieId)))
+      .leftJoin(customers, and(eq(jobs.customerId, customers.id), eq(customers.orgId, orgId)))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, orgId)))
       .limit(1)
 
     if (!row) {
@@ -194,33 +206,53 @@ export class JobService {
     return this.formatJobResponse(row.job, row.customer)
   }
 
-  static async updateNotes(jobId: string, tradieId: string, notes: string) {
-    await this.getJobWithOwnerCheck(jobId, tradieId)
+  static async updateNotes(jobId: string, orgId: string, notes: string) {
+    await this.getJobInOrg(jobId, orgId)
 
     const [updated] = await db
       .update(jobs)
       .set({ notes, updatedAt: new Date() })
-      .where(and(eq(jobs.id, jobId), eq(jobs.tradieId, tradieId)))
+      .where(and(eq(jobs.id, jobId), eq(jobs.orgId, orgId)))
       .returning()
 
     return updated
   }
 
-  static async transitionStatus(jobId: string, tradieId: string, targetStatus: JobStatus) {
+  static async transitionStatus(
+    jobId: string,
+    orgId: string,
+    targetStatus: JobStatus,
+    expectedVersion?: number,
+  ) {
     const normalizedTarget = this.normalizeStatus(targetStatus)
-    const job = await this.getJobWithOwnerCheck(jobId, tradieId)
+    const job = await this.getJobInOrg(jobId, orgId)
     const currentStatus = this.normalizeStatus(job.status as string)
+    const currentVersion = Number(job.version ?? 1)
 
     if (!this.validateTransition(currentStatus, normalizedTarget)) {
       throw new AppError(
         `Cannot transition status directly from ${currentStatus} to ${normalizedTarget}.`,
         400,
-        'INVALID_JOB_TRANSITION'
+        'INVALID_JOB_TRANSITION',
       )
+    }
+
+    if (currentStatus === normalizedTarget) {
+      // Idempotent retry of the same status is OK only when the caller's version still matches.
+      if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+        throw new AppError(
+          'This job was updated by another request. Refresh and try again.',
+          409,
+          'JOB_VERSION_CONFLICT',
+          { jobId, expectedStatus: currentStatus, expectedVersion },
+        )
+      }
+      return job
     }
 
     const updateFields: Record<string, unknown> = {
       status: normalizedTarget,
+      version: sql`${jobs.version} + 1`,
       updatedAt: new Date(),
     }
 
@@ -234,11 +266,36 @@ export class JobService {
       updateFields.completedAt = new Date()
     }
 
+    const predicates = [
+      eq(jobs.id, jobId),
+      eq(jobs.orgId, orgId),
+      eq(jobs.status, currentStatus as any),
+      eq(jobs.version, expectedVersion ?? currentVersion),
+    ]
+
     const [updatedJob] = await db
       .update(jobs)
       .set(updateFields)
-      .where(eq(jobs.id, jobId))
+      .where(and(...predicates))
       .returning()
+
+    if (!updatedJob) {
+      throw new AppError(
+        'This job was updated by another request. Refresh and try again.',
+        409,
+        'JOB_VERSION_CONFLICT',
+        { jobId, expectedStatus: currentStatus, expectedVersion: expectedVersion ?? currentVersion },
+      )
+    }
+
+    if (normalizedTarget === 'COMPLETED') {
+      await PartnerWebhookService.enqueue(db, {
+        orgId,
+        type: 'job.completed',
+        data: { jobId: updatedJob.id, status: updatedJob.status, version: updatedJob.version },
+        eventId: updatedJob.id,
+      }).catch(() => undefined)
+    }
 
     return updatedJob
   }

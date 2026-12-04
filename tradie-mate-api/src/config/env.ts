@@ -18,6 +18,7 @@ if (process.env.NODE_ENV === 'test') {
   process.env.XERO_CLIENT_SECRET ??= 'test-xero-client-secret'
   process.env.ATO_ABN_API_GUID ??= 'test-ato-guid'
   process.env.OUTBOX_WEBHOOK_SECRET ??= 'test-outbox-secret-at-least-32-characters'
+  process.env.API_KEY_PEPPER ??= 'test-api-key-pepper-at-least-32-characters'
   process.env.INTERNAL_SERVICE_TOKEN ??= 'test-internal-service-token-32-characters'
   process.env.BUSINESS_WEBHOOK_URL ??= 'http://localhost:4000/webhooks/core'
   process.env.EMAIL_DRIVER ??= 'console'
@@ -53,6 +54,8 @@ const envSchema = z.object({
   // Stripe (AU)
   STRIPE_SECRET_KEY: z.string().startsWith('sk_'),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_'),
+  STRIPE_CONNECT_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  STRIPE_BILLING_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
   STRIPE_AU_ACCOUNT_ID: z.string().optional(),
 
   // Redis (BullMQ)
@@ -98,7 +101,7 @@ const envSchema = z.object({
   // Parent domain for cookies shared by the app and panel (e.g. ".tradiemate.com"). Empty disables sharing.
   AUTH_COOKIE_DOMAIN: z.string().optional(),
   AUTH_DEV_MOCK: z.enum(['0', '1']).default('0'),
-  AUTH_REQUIRE_PROFILE: z.enum(['0', '1']).default('0'),
+  AUTH_REQUIRE_PROFILE: z.enum(['0', '1']).default('1'),
   AUTH_TRUSTED_PROXIES: z.string().optional(),
   AUTH_LEGACY_SUNSET: z.string().date().default('2027-03-01'),
   XERO_REDIRECT_URI: z.string().url().optional(),
@@ -116,6 +119,7 @@ const envSchema = z.object({
   // Required in production. Optional in dev/test so the business service can be skipped.
   OUTBOX_WEBHOOK_SECRET: z.string().min(32).optional(),   // HMAC secret for signing webhooks sent to business
   BUSINESS_WEBHOOK_URL: z.string().url().optional(),       // receiving endpoint on the business worker
+  API_KEY_PEPPER: z.string().min(32).optional(),           // HMAC pepper for partner API key hashes (ADR-0044)
   INTERNAL_SERVICE_TOKEN: z.string().min(32).optional(),   // bearer token for /internal/*
   INTERNAL_SERVICE_TOKEN_NEXT: z.string().min(32).optional(),
   INTERNAL_IP_ALLOWLIST: z.string().optional(),            // comma-separated CIDR/IP allowlist. Empty disables it

@@ -34,7 +34,7 @@ describe('JobService.createJob customer ownership', () => {
         title: 'Leak repair',
         address: '1 Test St',
         customerId: 'customer-foreign',
-      }),
+      }, 'org-1'),
     ).rejects.toThrow(/Customer not found/)
 
     expect(MapboxService.geocodeAddress).not.toHaveBeenCalled()

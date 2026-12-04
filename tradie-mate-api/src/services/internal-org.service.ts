@@ -1,3 +1,5 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
+import { tradies } from '../db/schema/tradies'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../config/db'
 import { organisations } from '../db/schema/teams'
@@ -20,18 +22,21 @@ export class InternalOrgService {
         name: organisations.name,
         timezone: organisations.timezone,
         isActive: organisations.isActive,
+        ownerActive: tradies.isActive,
       })
       .from(organisations)
+      .innerJoin(tradies, eq(organisations.ownerId, tradies.id))
       .where(eq(organisations.id, orgId))
       .limit(1)
 
     if (!org) {
       throw new AppError('Organisation not found.', 404, 'ORG_NOT_FOUND')
     }
-    if (!org.isActive) {
+    if (!org.isActive || !org.ownerActive) {
       throw new AppError('Organisation is inactive.', 404, 'ORG_NOT_FOUND')
     }
 
+    bindTenant(org.orgId)
     return {
       orgId: org.orgId,
       ownerId: org.ownerId,

@@ -1,3 +1,4 @@
+import { requireTenant } from '../../utils/tenant'
 // src/routes/tradies/handler.ts
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { db } from '../../config/db'
@@ -15,7 +16,7 @@ import { AppError } from '../../utils/errors'
 const AEST = 'Australia/Sydney'
 const TRIAL_DAYS = 14
 
-export async function getDashboardStats(tradieId: string) {
+export async function getDashboardStats(orgId: string) {
   const now = new Date()
   const aestNow = toZonedTime(now, AEST)
   const todayStart = startOfDay(aestNow)
@@ -32,7 +33,7 @@ export async function getDashboardStats(tradieId: string) {
       .from(jobs)
       .where(
         and(
-          eq(jobs.tradieId, tradieId),
+          eq(jobs.orgId, orgId),
           inArray(jobs.status, ['UPCOMING', 'COMMUTING', 'IN_PROGRESS', 'COMPLETED']),
           gte(jobs.scheduledAt, todayStart),
           lt(jobs.scheduledAt, todayEnd)
@@ -45,7 +46,7 @@ export async function getDashboardStats(tradieId: string) {
         todayRevenue: sql<number>`coalesce(sum(total_cents) filter (where status = 'PAID' and paid_at >= ${todayStart.toISOString()} and paid_at < ${todayEnd.toISOString()}), 0)`,
       })
       .from(invoices)
-      .where(eq(invoices.tradieId, tradieId)),
+      .where(eq(invoices.orgId, orgId)),
 
     db
       .select({ job: jobs, customer: customers })
@@ -53,7 +54,7 @@ export async function getDashboardStats(tradieId: string) {
       .leftJoin(customers, eq(jobs.customerId, customers.id))
       .where(
         and(
-          eq(jobs.tradieId, tradieId),
+          eq(jobs.orgId, orgId),
           inArray(jobs.status, ['UPCOMING', 'COMMUTING']),
           gte(jobs.scheduledAt, now)
         )
@@ -178,8 +179,8 @@ export const registerTradieHandler = async (
 }
 
 export const getDashboardStatsHandler = async (request: FastifyRequest<any>) => {
-  const tradieId = request.tradie.id
-  const stats = await getDashboardStats(tradieId)
+  const { orgId } = requireTenant(request)
+  const stats = await getDashboardStats(orgId)
   return {
     success: true,
     data: stats,

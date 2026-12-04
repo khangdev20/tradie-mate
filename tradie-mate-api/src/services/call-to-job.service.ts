@@ -1,3 +1,5 @@
+import { withTenant } from '@tradiemate/contracts/tenant-db'
+import { personalOrgForAccount } from './tenant-routing.service'
 import { eq } from 'drizzle-orm'
 import OpenAI from 'openai'
 import { db } from '../config/db'
@@ -146,10 +148,12 @@ export class CallToJobService {
 
     const details = await extractJobDetails(params.transcript, params.from)
 
-    const [draftJob] = await db
+    const orgId = await personalOrgForAccount(params.tradieId)
+    const [draftJob] = await withTenant(orgId, () => db
       .insert(jobs)
       .values({
         tradieId: params.tradieId,
+        orgId,
         title: details.jobDescription.slice(0, 100) || 'Call-to-Job Draft',
         description: params.transcript,
         jobType: 'Call-to-Job',
@@ -163,7 +167,7 @@ export class CallToJobService {
         createdAt: now,
         updatedAt: now,
       })
-      .returning()
+      .returning())
 
     await db
       .update(callLogs)

@@ -1,4 +1,4 @@
-import { db } from '../config/db'
+import { db, type DB, type DbTransaction } from '../config/db'
 import {
   tradieSubscriptions,
   planEntitlements,
@@ -63,7 +63,7 @@ export class EntitlementService {
       )
     }
   }
-  static async getEffectiveEntitlements(tradieId: string): Promise<{
+  static async getEffectiveEntitlements(tradieId: string, exec: DB | DbTransaction = db): Promise<{
     planCode: string
     status: string
     currentPeriodStart: Date
@@ -71,7 +71,7 @@ export class EntitlementService {
     entitlements: EntitlementsPayload
   }> {
     // 1. Get active subscription (including past-due grace)
-    const [sub] = await db
+    const [sub] = await exec
       .select()
       .from(tradieSubscriptions)
       .where(
@@ -93,7 +93,7 @@ export class EntitlementService {
     // 2. Fetch base plan entitlements
     let baseEntitlements = { ...DEFAULT_ENTITLEMENTS }
     if (sub) {
-      const [planEnt] = await db
+      const [planEnt] = await exec
         .select()
         .from(planEntitlements)
         .where(eq(planEntitlements.planCode, planCode))
@@ -105,7 +105,7 @@ export class EntitlementService {
     }
 
     // 3. Fetch active overrides
-    const overrides = await db
+    const overrides = await exec
       .select()
       .from(entitlementOverrides)
       .where(
@@ -147,9 +147,10 @@ export class EntitlementService {
     tradieId: string,
     key: string,
     periodStart: Date,
-    periodEnd: Date
+    periodEnd: Date,
+    exec: DB | DbTransaction = db
   ): Promise<number> {
-    const [counter] = await db
+    const [counter] = await exec
       .select()
       .from(usageCounters)
       .where(
@@ -168,10 +169,11 @@ export class EntitlementService {
   static async requireUsageLimit(
     tradieId: string,
     usageKey: string,
-    limitKey: keyof EntitlementsPayload
+    limitKey: keyof EntitlementsPayload,
+    exec: DB | DbTransaction = db
   ) {
     const { entitlements, currentPeriodStart, currentPeriodEnd } = await this.getEffectiveEntitlements(
-      tradieId
+      tradieId, exec
     )
 
     const limit = entitlements[limitKey]
@@ -181,7 +183,7 @@ export class EntitlementService {
       tradieId,
       usageKey,
       currentPeriodStart,
-      currentPeriodEnd
+      currentPeriodEnd, exec
     )
 
     if (currentUsage >= limit) {
@@ -193,11 +195,11 @@ export class EntitlementService {
     }
   }
 
-  static async incrementUsage(tradieId: string, key: string) {
-    const { currentPeriodStart, currentPeriodEnd } = await this.getEffectiveEntitlements(tradieId)
+  static async incrementUsage(tradieId: string, key: string, exec: DB | DbTransaction = db) {
+    const { currentPeriodStart, currentPeriodEnd } = await this.getEffectiveEntitlements(tradieId, exec)
 
     // Atomic upsert usage counter
-    await db
+    await exec
       .insert(usageCounters)
       .values({
         tradieId,

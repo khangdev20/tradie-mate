@@ -100,7 +100,7 @@ describe.skipIf(!testUrl)('C1 identity backfill database integration', () => {
     const roster = await app.inject({ method: 'GET', url: '/admin/members', headers: joined.headers })
     expect(roster.json().data.members.map((member: { tradieId: string }) => member.tradieId)).toContain(owner.id)
 
-    const [job] = await sql`INSERT INTO jobs (tradie_id, title) VALUES (${owner.id}, 'Fixture job') RETURNING id`
+    const [job] = await sql`INSERT INTO jobs (tradie_id, org_id, title) VALUES (${owner.id}, ${team.id}, 'Fixture job') RETURNING id`
     const assigned = await app.inject({
       method: 'POST', url: '/admin/jobs/assign', headers: owner.headers,
       payload: { jobId: job.id, assignToTradieId: joined.id },

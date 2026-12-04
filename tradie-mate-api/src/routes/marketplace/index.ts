@@ -1,3 +1,4 @@
+import { requireTenant } from '../../utils/tenant'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
@@ -236,6 +237,7 @@ export async function marketplaceRoutes(fastify: FastifyInstance) {
       throw new AppError(`Cannot accept a booking in ${booking.status} status.`, 400, 'INVALID_STATUS')
     }
 
+    const { orgId } = requireTenant(request)
     const platformFeeCents = Math.round(quotedAmountCents * PLATFORM_FEE_PERCENT)
     const netPayoutCents = quotedAmountCents - platformFeeCents
 
@@ -262,6 +264,7 @@ export async function marketplaceRoutes(fastify: FastifyInstance) {
       .insert(jobs)
       .values({
         tradieId,
+        orgId,
         title: `Marketplace: ${booking.description.slice(0, 80)}`,
         description: booking.description,
         jobType: 'Marketplace',

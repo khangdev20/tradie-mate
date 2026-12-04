@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { env } from '../config/env'
 import { AppError } from '../utils/errors'
@@ -28,7 +29,8 @@ export class StorageService {
     }
 
     const { buffer, contentType } = parseBase64Image(signatureData)
-    const key = `signatures/${tradieId}/${invoiceId}.png`
+    const digest = createHash('sha256').update(buffer).digest('hex')
+    const key = `signatures/${tradieId}/${invoiceId}/${digest}.png`
     const client = getR2Client()
 
     if (!client) {

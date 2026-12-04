@@ -1,88 +1,84 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
+import { withTenant } from '@tradiemate/contracts/tenant-db'
 import type { CreateJobFromEnquiryBody } from '@tradiemate/contracts'
 import { db } from '../config/db'
 import { customers } from '../db/schema/customers'
 import { jobs } from '../db/schema/jobs'
-import { JobService } from './job.service'
+import { idempotencyKeys } from '../db/schema/audit'
+import { InternalAuditService } from './internal-audit.service'
 import type { ResolvedOrg } from './internal-org.service'
+import { MapboxService } from './mapbox.service'
+import { AppError } from '../utils/errors'
 
-/**
- * Create (or match) a customer and an UPCOMING job from an accepted website enquiry.
- * Idempotent per enquiry id via the caller's Idempotency-Key scope.
- */
 export class JobFromEnquiryService {
-  static async create(org: ResolvedOrg, input: CreateJobFromEnquiryBody) {
-    const normalizedPhone = input.customerPhone.replace(/\s/g, '')
+  static async create(org: ResolvedOrg, input: CreateJobFromEnquiryBody, audit?: {
+    key: string
+    requestId: string
+    profileId?: string | null
+  }) {
+    const { orgId, ownerId } = org
+    const scope = `internal.jobs.from-enquiry:${orgId}`
+    const keyWhere = audit && and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, audit.key))
+    const sourceWhere = and(eq(jobs.orgId, orgId), eq(jobs.enquiryId, input.enquiryId))
     const address = input.suburb?.trim() || 'Address TBC'
+    const phone = input.customerPhone.replace(/\s/g, '')
 
-    const [existingByOrg] = await db
-      .select()
-      .from(customers)
-      .where(and(eq(customers.orgId, org.orgId), eq(customers.phone, normalizedPhone)))
-      .limit(1)
+    return withTenant(orgId, async () => {
+      const [known] = await db.select({ id: jobs.id }).from(jobs).where(sourceWhere).limit(1)
+      const point = known || !input.suburb ? null : await MapboxService.geocodeAddress(address).catch(() => null)
 
-    let customer = existingByOrg
-    if (!customer) {
-      const [existingByOwner] = await db
-        .select()
-        .from(customers)
-        .where(and(eq(customers.tradieId, org.ownerId), eq(customers.phone, normalizedPhone)))
-        .limit(1)
-      customer = existingByOwner
-    }
+      return db.transaction(async (tx) => {
+        if (audit) {
+          const [claim] = await tx.insert(idempotencyKeys).values({
+            orgId, scope, key: audit.key, requestHash: input.enquiryId,
+            expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+          }).onConflictDoNothing({ target: [idempotencyKeys.scope, idempotencyKeys.key] }).returning({ id: idempotencyKeys.id })
+          if (!claim) {
+            const [previous] = await tx.select({ hash: idempotencyKeys.requestHash }).from(idempotencyKeys).where(keyWhere)
+            if (previous?.hash !== input.enquiryId) {
+              throw new AppError('This key belongs to a different enquiry.', 409, 'IDEMPOTENCY_CONFLICT')
+            }
+          }
+        }
 
-    if (!customer) {
-      const [created] = await db
-        .insert(customers)
-        .values({
-          tradieId: org.ownerId,
-          orgId: org.orgId,
-          name: input.customerName,
-          phone: normalizedPhone,
-          email: input.customerEmail ?? null,
-          suburb: input.suburb ?? null,
-          address,
-          source: 'WEBSITE',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning()
-      customer = created
-    } else if (!customer.orgId) {
-      await db
-        .update(customers)
-        .set({ orgId: org.orgId, updatedAt: new Date() })
-        .where(eq(customers.id, customer.id))
-    }
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`website-enquiry:${orgId}:${input.enquiryId}`}, 0))`)
+        const [existing] = await tx.select({ id: jobs.id, customerId: jobs.customerId }).from(jobs).where(sourceWhere).limit(1)
+        if (existing?.customerId) {
+          const result = { jobId: existing.id, customerId: existing.customerId }
+          if (keyWhere) await tx.update(idempotencyKeys).set({ response: result, status: 'completed' }).where(keyWhere)
+          return result
+        }
 
-    const title = input.message.slice(0, 100) || `Website enquiry from ${input.customerName}`
-    const created = await JobService.createJob(org.ownerId, {
-      title,
-      customerId: customer.id,
-      customerName: input.customerName,
-      customerPhone: normalizedPhone,
-      description: input.message,
-      address,
-      source: 'WEBSITE',
-      urgency: 'FLEXIBLE',
-      notes: `enquiryId:${input.enquiryId}`,
-      jobType: 'Website',
+        let [customer] = await tx.select({ id: customers.id }).from(customers)
+          .where(and(eq(customers.orgId, orgId), eq(customers.phone, phone))).orderBy(customers.id).limit(1)
+        if (!customer) {
+          ;[customer] = await tx.insert(customers).values({
+            orgId, tradieId: ownerId, name: input.customerName, phone, email: input.customerEmail,
+            address, suburb: input.suburb, source: 'WEBSITE',
+          }).returning({ id: customers.id })
+        }
+        const [job] = await tx.insert(jobs).values({
+          orgId, tradieId: ownerId, customerId: customer.id, enquiryId: input.enquiryId,
+          title: input.message.slice(0, 100) || `Website enquiry from ${input.customerName}`,
+          description: input.message, address, suburb: input.suburb, photos: input.photoKeys,
+          source: 'WEBSITE', urgency: 'FLEXIBLE', jobType: 'Website', status: 'UPCOMING',
+          scheduledAt: new Date(), estimatedDurationMin: 60,
+          lat: String(point?.latitude ?? 0), lng: String(point?.longitude ?? 0),
+        }).returning({ id: jobs.id })
+        await tx.update(customers).set({
+          totalJobs: sql`${customers.totalJobs} + 1`, lastJobAt: new Date(), updatedAt: new Date(),
+        }).where(and(eq(customers.id, customer.id), eq(customers.orgId, orgId)))
+
+        const result = { jobId: job.id, customerId: customer.id }
+        if (audit && keyWhere) {
+          await InternalAuditService.write({
+            orgId, requestId: audit.requestId, profileId: audit.profileId, action: 'job.from_enquiry',
+            entity: 'job', entityId: job.id, changes: { customerId: customer.id, enquiryId: input.enquiryId, sourceChannel: input.sourceChannel },
+          }, tx)
+          await tx.update(idempotencyKeys).set({ response: result, status: 'completed' }).where(keyWhere)
+        }
+        return result
+      })
     })
-
-    if (created.orgId !== org.orgId) {
-      await db
-        .update(jobs)
-        .set({ orgId: org.orgId, suburb: input.suburb ?? created.suburb, updatedAt: new Date() })
-        .where(eq(jobs.id, created.id))
-    }
-
-    if (input.photoKeys?.length) {
-      await db
-        .update(jobs)
-        .set({ photos: input.photoKeys, updatedAt: new Date() })
-        .where(eq(jobs.id, created.id))
-    }
-
-    return { jobId: created.id as string, customerId: customer.id }
   }
 }

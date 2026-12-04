@@ -16,11 +16,12 @@ export const paymentEvents = pgTable('payment_events', {
   stripePaymentIntentId: text('stripe_payment_intent_id'),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
-  orgId: uuid('org_id'),
+  orgId: uuid('org_id').notNull(),
 }, (table) => [
   unique('payment_events_org_id_id_key').on(table.orgId, table.id),
   index('payment_events_org_id_invoice_id_created_at_idx').on(table.orgId, table.invoiceId, table.createdAt),
   foreignKey({ name: 'payment_events_organisations_fk', columns: [table.orgId], foreignColumns: [organisations.id] }),
+  foreignKey({ name: 'payment_events_org_invoice_fk', columns: [table.orgId, table.invoiceId], foreignColumns: [invoices.orgId, invoices.id] }),
   index('payment_events_invoice_idx').on(table.invoiceId),
   index('payment_events_tradie_created_idx').on(table.tradieId, table.createdAt),
 ])
@@ -42,7 +43,7 @@ export const payouts = pgTable('payouts', {
   paidAt:            timestamp('paid_at', { withTimezone: true }),
 
   createdAt: timestamp('created_at', { withTimezone: true }).default(sql`now()`).notNull(),
-  orgId: uuid('org_id'),
+  orgId: uuid('org_id').notNull(),
 }, (table) => [
   unique('payouts_org_id_id_key').on(table.orgId, table.id),
   index('payouts_org_id_created_at_idx').on(table.orgId, table.createdAt),

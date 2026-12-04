@@ -25,7 +25,17 @@ vi.mock('../../src/config/db', () => ({
   },
 }))
 
-vi.mock('../../src/utils/redis', () => ({ redis: { status: 'ready', eval: otpBudget } }))
+vi.mock('../../src/utils/redis', () => ({ redis: { status: 'ready', eval: otpBudget, del: async () => 0 } }))
+vi.mock('../../src/services/session-profile.service', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/services/session-profile.service')>()
+  return {
+    ...real,
+    resolveSessionProfile: async () => ({
+      activeProfile: { id: 'profile-test', orgId: '75e989c5-d401-45de-87b0-b05d935d9af9', role: 'owner' },
+      changed: false,
+    }),
+  }
+})
 vi.mock('../../src/services/sms.service', () => ({ sendOtpSms: sendSms }))
 
 const phone = '+61412000111'

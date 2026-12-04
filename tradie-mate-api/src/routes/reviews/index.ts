@@ -1,3 +1,6 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
+import { trackingOrg } from '../../services/tenant-routing.service'
+import { z } from 'zod'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
@@ -36,6 +39,10 @@ export async function reviewRoutes(fastify: FastifyInstance) {
       throw new AppError('Review text must be at least 10 characters.', 400, 'REVIEW_TOO_SHORT')
     }
 
+    const orgId = z.string().uuid().safeParse(jobId).success ? await trackingOrg(trackingToken, jobId) : null
+    if (!orgId) throw new AppError('Invalid tracking token or job not found.', 401, 'INVALID_TRACKING_TOKEN')
+    bindTenant(orgId)
+
     // Validate tracking token against the job
     const [job] = await db
       .select()
@@ -43,7 +50,7 @@ export async function reviewRoutes(fastify: FastifyInstance) {
       .where(and(eq(jobs.id, jobId), eq(jobs.trackingToken, trackingToken)))
       .limit(1)
 
-    if (!job) {
+    if (!job || (job.trackingTokenExpiresAt && job.trackingTokenExpiresAt < new Date())) {
       throw new AppError('Invalid tracking token or job not found.', 401, 'INVALID_TRACKING_TOKEN')
     }
 
@@ -78,6 +85,7 @@ export async function reviewRoutes(fastify: FastifyInstance) {
       .insert(reviews)
       .values({
         tradieId: job.tradieId,
+        orgId: job.orgId,
         jobId,
         rating,
         title: title?.trim() || null,

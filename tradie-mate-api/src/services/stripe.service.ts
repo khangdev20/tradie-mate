@@ -2,9 +2,9 @@ import { stripe } from '../config/stripe'
 import { AppError } from '../utils/errors'
 
 export class StripeService {
-  static async createConnectionToken() {
+  static async createConnectionToken(stripeAccount: string) {
     try {
-      const token = await stripe.terminal.connectionTokens.create()
+      const token = await stripe.terminal.connectionTokens.create({}, { stripeAccount })
       return token.secret
     } catch (err: any) {
       console.error('Failed to create Stripe Terminal connection token:', err)
@@ -15,26 +15,24 @@ export class StripeService {
     }
   }
 
-  static async createPaymentIntent(amountCents: number, invoiceId: string) {
-    try {
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: amountCents,
-        currency: 'aud',
-        payment_method_types: ['card_present'],
-        capture_method: 'automatic',
-        metadata: { invoiceId },
-      }, {
-        idempotencyKey: invoiceId,
-      })
-
-      return {
-        clientSecret: paymentIntent.client_secret,
-        paymentIntentId: paymentIntent.id,
-      }
-    } catch (err: any) {
-      console.error('Failed to create Stripe PaymentIntent:', err)
-      throw new AppError(err.message || 'Failed to create Stripe PaymentIntent.', 400)
-    }
+  static async createPaymentIntent(params: {
+    stripeAccount: string
+    invoiceId: string
+    attemptId: string
+    amountCents: number
+    currency: string
+    method: 'card' | 'card_present'
+  }) {
+    return stripe.paymentIntents.create({
+      amount: params.amountCents,
+      currency: params.currency.toLowerCase(),
+      ...(params.method === 'card_present' ? { payment_method_types: ['card_present'] } : {}),
+      capture_method: 'automatic',
+      metadata: { invoice_id: params.invoiceId, payment_attempt_id: params.attemptId },
+    }, {
+      stripeAccount: params.stripeAccount,
+      idempotencyKey: `invoice-payment:${params.attemptId}`,
+    })
   }
 
   static async getOrCreateCustomer(email: string, name: string): Promise<string> {
