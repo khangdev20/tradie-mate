@@ -81,6 +81,7 @@ export function paginate<T extends { id: string }>(rows: T[], limit: number): { 
   return { items, nextCursor }
 }
 
+/** Window length used only when the caller passes an explicit `from` day. */
 export const REPORT_PERIOD_DAYS: Record<ReportPeriod, number> = {
   week: 7,
   month: 30,
@@ -88,15 +89,37 @@ export const REPORT_PERIOD_DAYS: Record<ReportPeriod, number> = {
   year: 365,
 }
 
+const utcDay = (day: string) => Date.parse(`${day}T00:00:00Z`)
+const ymd = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10)
+
+/** First day of the calendar period containing `today` (YYYY-MM-DD). Year is the Australian financial year from 1 July. */
+export function periodStartDay(period: ReportPeriod, today: string): string {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number]
+  switch (period) {
+    case 'week': {
+      const weekday = new Date(utcDay(today)).getUTCDay() // 0 Sunday … 6 Saturday
+      return ymd(y, m, d - ((weekday + 6) % 7))
+    }
+    case 'month': return ymd(y, m, 1)
+    case 'quarter': return ymd(y, m - ((m - 1) % 3), 1)
+    case 'year': return m >= 7 ? ymd(y, 7, 1) : ymd(y - 1, 7, 1)
+  }
+}
+
+/**
+ * Report window (ADR-0042 D4): the calendar period to date in the org timezone, today included.
+ * An explicit `from` keeps the earlier fixed-length window.
+ */
 export function resolveReportWindow(
   period: ReportPeriod,
   from: string | undefined,
   now: Date,
   timezone: string,
 ): { fromDay: string; days: number } {
-  const days = REPORT_PERIOD_DAYS[period]
-  const fromDay = from ?? dayInTimezone(new Date(now.getTime() - (days - 1) * DAY_MS), timezone)
-  return { fromDay, days }
+  if (from) return { fromDay: from, days: REPORT_PERIOD_DAYS[period] }
+  const today = dayInTimezone(now, timezone)
+  const fromDay = periodStartDay(period, today)
+  return { fromDay, days: Math.round((utcDay(today) - utcDay(fromDay)) / DAY_MS) + 1 }
 }
 
 /** Bucket paid-invoice revenue into 7-day weeks from `rangeStart`. */
@@ -699,11 +722,14 @@ export class InternalFacadeService {
     `)
     const hours = (replyRows as unknown as Array<{ hours: string | number | null }>)[0]?.hours
 
+    const nudgeEligibleCount = (await this.nudgeCandidates(org)).length
+
     return {
       winRate: decided > 0 ? Math.round((accepted / decided) * 1000) / 1000 : null,
       waitingCents: num(stat('sent')?.cents),
       averageReplyHours: hours === null || hours === undefined ? null : Math.round(Number(hours) * 10) / 10,
       exclusions: ['Draft quotes are not counted', 'Win rate counts accepted against accepted, declined and expired quotes'],
+      nudgeEligibleCount,
     }
   }
 
@@ -757,10 +783,10 @@ export class InternalFacadeService {
   }
 
   /**
-   * Nudge sent quotes older than 3 days that were not nudged in the last 3 days.
-   * Returns how many texts were sent. Quiet hours abort the whole batch (409 from the SMS layer).
+   * Quotes a nudge would text now: sent, older than 3 days, still valid, not nudged in the
+   * last 3 days, at most 20. Shared by `quotesSummary.nudgeEligibleCount` and `nudgeQuotes` (ADR-0042 D6).
    */
-  static async nudgeQuotes(org: ResolvedOrg, requestId: string, profileId: string | null) {
+  private static async nudgeCandidates(org: ResolvedOrg) {
     const cutoff = new Date(Date.now() - QUOTE_NUDGE_AFTER_DAYS * DAY_MS)
     const candidates = await db
       .select({
@@ -779,7 +805,7 @@ export class InternalFacadeService {
       .orderBy(asc(quotes.createdAt))
       .limit(QUOTE_NUDGE_BATCH * 3)
 
-    if (candidates.length === 0) return { nudged: 0 }
+    if (candidates.length === 0) return []
 
     const recent = await db
       .select({ entityId: auditLog.entityId })
@@ -791,11 +817,16 @@ export class InternalFacadeService {
         inArray(auditLog.entityId, candidates.map((c) => c.id)),
       ))
     const alreadyNudged = new Set(recent.map((r) => r.entityId))
+    return candidates.filter((c) => !alreadyNudged.has(c.id)).slice(0, QUOTE_NUDGE_BATCH)
+  }
 
+  /**
+   * Nudge sent quotes older than 3 days that were not nudged in the last 3 days.
+   * Returns how many texts were sent. Quiet hours abort the whole batch (409 from the SMS layer).
+   */
+  static async nudgeQuotes(org: ResolvedOrg, requestId: string, profileId: string | null) {
     let nudged = 0
-    for (const quote of candidates) {
-      if (nudged >= QUOTE_NUDGE_BATCH) break
-      if (alreadyNudged.has(quote.id)) continue
+    for (const quote of await this.nudgeCandidates(org)) {
       try {
         const sent = await sendTransactionalSms({
           orgId: org.orgId,
@@ -859,8 +890,12 @@ export class InternalFacadeService {
         profileId: jobs.assignedProfileId,
       })
       .from(reviews)
-      .leftJoin(customers, eq(customers.id, reviews.customerId))
-      .leftJoin(jobs, eq(jobs.id, reviews.jobId))
+      .leftJoin(jobs, and(eq(jobs.id, reviews.jobId), eq(jobs.orgId, reviews.orgId)))
+      // Public reviews are stored without customer_id: fall back to the job's customer (ADR-0042 D9).
+      .leftJoin(customers, and(
+        eq(customers.id, sql`coalesce(${reviews.customerId}, ${jobs.customerId})`),
+        eq(customers.orgId, reviews.orgId),
+      ))
       .where(and(
         ownedBy(reviews, org),
         query.needsReply === true ? isNull(reviews.replyBody) : undefined,

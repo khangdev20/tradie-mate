@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, lt, or, sql } from 'drizzle-orm'
 import { db, type DbTransaction } from '../config/db'
 import { auditLog, idempotencyKeys } from '../db/schema/audit'
+import { AppError } from '../utils/errors'
 import { uuidV7 } from '../utils/uuid-v7'
+
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60_000
 
 type AuditSource = 'app' | 'panel' | 'website' | 'webhook' | 'worker'
 
@@ -38,34 +41,49 @@ export class InternalIdempotency {
     return createHash('sha256').update(JSON.stringify(payload)).digest('hex')
   }
 
+  /**
+   * Claims `key` for this request, or returns the stored response of a completed one.
+   * A key another request is still processing gives 409 IDEMPOTENCY_IN_PROGRESS, so a
+   * concurrent double submit cannot repeat a side effect (ADR-0042 D13). A failed key, or a
+   * processing key older than 60 s (its request died), may be claimed again.
+   */
   static async begin(params: {
     orgId: string
     scope: string
     key: string
     requestHash: string
   }): Promise<{ hit: true; response: unknown } | { hit: false }> {
-    const [existing] = await db
-      .select()
-      .from(idempotencyKeys)
-      .where(and(eq(idempotencyKeys.scope, params.scope), eq(idempotencyKeys.key, params.key)))
-      .limit(1)
+    const match = and(eq(idempotencyKeys.scope, params.scope), eq(idempotencyKeys.key, params.key))
 
-    if (existing?.status === 'completed') {
-      return { hit: true, response: existing.response }
-    }
-
-    if (!existing) {
-      await db.insert(idempotencyKeys).values({
+    const inserted = await db
+      .insert(idempotencyKeys)
+      .values({
         orgId: params.orgId,
         scope: params.scope,
         key: params.key,
         requestHash: params.requestHash,
         status: 'processing',
-        expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+        expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
       })
-    }
+      .onConflictDoNothing({ target: [idempotencyKeys.scope, idempotencyKeys.key] })
+      .returning({ id: idempotencyKeys.id })
+    if (inserted.length > 0) return { hit: false }
 
-    return { hit: false }
+    const [existing] = await db.select().from(idempotencyKeys).where(match).limit(1)
+    if (existing?.status === 'completed') return { hit: true, response: existing.response }
+
+    // Claim a failed or stale key atomically: only one retry wins.
+    const reclaimed = await db
+      .update(idempotencyKeys)
+      .set({ status: 'processing', requestHash: params.requestHash, createdAt: sql`now()`, expiresAt: sql`now() + interval '1 day'` })
+      .where(and(match, or(
+        eq(idempotencyKeys.status, 'failed'),
+        and(eq(idempotencyKeys.status, 'processing'), lt(idempotencyKeys.createdAt, sql`now() - interval '60 seconds'`)),
+      )))
+      .returning({ id: idempotencyKeys.id })
+    if (reclaimed.length > 0) return { hit: false }
+
+    throw new AppError('This request is already being processed. Try again shortly.', 409, 'IDEMPOTENCY_IN_PROGRESS')
   }
 
   static async complete(scope: string, key: string, response: unknown) {

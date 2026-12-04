@@ -186,6 +186,8 @@ export const quotesSummarySchema = z.object({
   waitingCents: z.number().int(),
   averageReplyHours: z.number().nullable(),
   exclusions: z.array(z.string()),
+  /** How many customers "Nudge" would text now (ADR-0042 D6). Optional: older Core omits it. */
+  nudgeEligibleCount: z.number().int().nonnegative().optional(),
 })
 
 export const quoteListItemSchema = z.object({

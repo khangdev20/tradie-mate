@@ -97,11 +97,48 @@ describe('pure facade helpers', () => {
     expect(dayInTimezone(new Date('2026-12-01T23:30:00Z'), 'UTC')).toBe('2026-12-01')
   })
 
-  it('resolves rolling report windows', () => {
-    const now = new Date('2026-12-10T02:00:00Z')
-    expect(resolveReportWindow('week', undefined, now, 'Australia/Brisbane')).toEqual({ fromDay: '2026-12-04', days: 7 })
-    expect(resolveReportWindow('month', '2026-11-01', now, 'UTC')).toEqual({ fromDay: '2026-11-01', days: 30 })
-    expect(resolveReportWindow('year', undefined, now, 'UTC').days).toBe(365)
+  describe('calendar report periods to date in the org timezone (ADR-0042 D4)', () => {
+    const tz = 'Australia/Brisbane'
+
+    it('week runs from Monday and includes today', () => {
+      // Saturday 5 Dec 2026, 10:00 Brisbane.
+      expect(resolveReportWindow('week', undefined, new Date('2026-12-05T00:00:00Z'), tz)).toEqual({ fromDay: '2026-11-30', days: 6 })
+      // 00:30 Monday 7 Dec in Brisbane is still Sunday 6 Dec in UTC.
+      expect(resolveReportWindow('week', undefined, new Date('2026-12-06T14:30:00Z'), tz)).toEqual({ fromDay: '2026-12-07', days: 1 })
+    })
+
+    it('month rolls over at local midnight, not UTC midnight', () => {
+      // 23:59 on 30 Nov in Brisbane.
+      expect(resolveReportWindow('month', undefined, new Date('2026-11-30T13:59:00Z'), tz)).toEqual({ fromDay: '2026-11-01', days: 30 })
+      // 00:00 on 1 Dec in Brisbane, still 30 Nov in UTC.
+      expect(resolveReportWindow('month', undefined, new Date('2026-11-30T14:00:00Z'), tz)).toEqual({ fromDay: '2026-12-01', days: 1 })
+      // Sydney is on daylight time (UTC+11) in December.
+      expect(resolveReportWindow('month', undefined, new Date('2026-11-30T13:00:00Z'), 'Australia/Sydney')).toEqual({ fromDay: '2026-12-01', days: 1 })
+    })
+
+    it('quarter covers the whole calendar quarter on its last day', () => {
+      // 12:00 on 30 Sep in Brisbane.
+      expect(resolveReportWindow('quarter', undefined, new Date('2026-09-30T02:00:00Z'), tz)).toEqual({ fromDay: '2026-07-01', days: 92 })
+      // 23:00 on 31 Dec in Brisbane.
+      expect(resolveReportWindow('quarter', undefined, new Date('2026-12-31T13:00:00Z'), tz)).toEqual({ fromDay: '2026-10-01', days: 92 })
+      expect(resolveReportWindow('quarter', undefined, new Date('2026-02-14T00:00:00Z'), tz)).toEqual({ fromDay: '2026-01-01', days: 45 })
+    })
+
+    it('year is the Australian financial year from 1 July (30 June / 1 July boundary)', () => {
+      // 23:59 on 30 Jun 2026 in Brisbane: last day of FY 2025-26.
+      expect(resolveReportWindow('year', undefined, new Date('2026-06-30T13:59:00Z'), tz)).toEqual({ fromDay: '2025-07-01', days: 365 })
+      // 00:30 on 1 Jul 2026 in Brisbane, still 30 Jun in UTC: first day of FY 2026-27.
+      expect(resolveReportWindow('year', undefined, new Date('2026-06-30T14:30:00Z'), tz)).toEqual({ fromDay: '2026-07-01', days: 1 })
+      expect(resolveReportWindow('quarter', undefined, new Date('2026-06-30T14:30:00Z'), tz)).toEqual({ fromDay: '2026-07-01', days: 1 })
+      // January to June belongs to the year that started the previous July.
+      expect(resolveReportWindow('year', undefined, new Date('2027-02-10T00:00:00Z'), tz).fromDay).toBe('2026-07-01')
+    })
+
+    it('an explicit from keeps its fixed-length window', () => {
+      const now = new Date('2026-12-10T02:00:00Z')
+      expect(resolveReportWindow('month', '2026-11-01', now, 'UTC')).toEqual({ fromDay: '2026-11-01', days: 30 })
+      expect(resolveReportWindow('year', '2026-01-01', now, 'UTC').days).toBe(365)
+    })
   })
 
   it('buckets revenue into 7-day weeks in integer cents', () => {
