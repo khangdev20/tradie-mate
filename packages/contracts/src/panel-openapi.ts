@@ -46,6 +46,7 @@ import {
   assignJobBodySchema,
   cursorPageSchema,
   customerDetailSchema,
+  customerJobSchema,
   customerSummarySchema,
   invoiceListItemSchema,
   nudgeQuotesResponseSchema,
@@ -115,6 +116,7 @@ const schemas: Record<string, JsonSchema> = {
   OverviewResponse: toSchema(overviewResponseSchema),
   CustomersPage: toSchema(cursorPageSchema(customerSummarySchema)),
   CustomerDetail: toSchema(customerDetailSchema),
+  CustomerJobsPage: toSchema(cursorPageSchema(customerJobSchema)),
   UpdateCustomerNotesBody: toSchema(updateCustomerNotesBodySchema),
   PaymentsSummary: toSchema(paymentsSummarySchema),
   InvoicesPage: toSchema(cursorPageSchema(invoiceListItemSchema)),
@@ -415,6 +417,14 @@ export const panelOpenApiDocument = {
     },
     '/v1/customers/{id}': {
       get: op('Customer detail', { tag: 'Facade', response: 'CustomerDetail', params: { id: idParam } }),
+    },
+    '/v1/customers/{id}/jobs': {
+      get: op('Customer history: jobs and invoices (no amounts for managers)', {
+        tag: 'Facade',
+        response: 'CustomerJobsPage',
+        params: { id: idParam },
+        query: cursorQuery,
+      }),
     },
     '/v1/customers/{id}/notes': {
       put: op('Save customer notes', {

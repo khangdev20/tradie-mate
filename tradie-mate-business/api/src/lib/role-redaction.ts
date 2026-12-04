@@ -1,5 +1,5 @@
 import type { SessionRole } from '@tradiemate/auth'
-import type { CustomerDetail, CustomerSummary, Overview } from '@tradiemate/contracts'
+import type { CustomerDetail, CustomerJob, CustomerSummary, Overview } from '@tradiemate/contracts'
 
 /**
  * The one place that decides which money a Panel role may see (ADR-0042 D11, decision 4).
@@ -19,6 +19,12 @@ export function redactOverview(role: SessionRole, overview: Overview) {
     recentPayments: [],
     needsAttention: overview.needsAttention.filter((task) => task.kind !== 'invoice_overdue'),
   }
+}
+
+/** Customer history row for managers: the invoice number and status stay, its amounts are hidden (ADR-0042 B1). */
+export function redactCustomerJob(role: SessionRole, job: CustomerJob): CustomerJob {
+  if (canSeeMoney(role) || !job.invoice) return job
+  return { ...job, invoice: { ...job.invoice, totalCents: null, owedCents: null } }
 }
 
 /** Customer list row or detail for managers: lifetime spend is hidden. */

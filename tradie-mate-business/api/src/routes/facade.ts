@@ -18,7 +18,7 @@ import {
 import type { DB } from '@tradiemate/business-db'
 import { enquiries, sites, trafficDaily } from '@tradiemate/business-db/schema'
 import { mapCoreFailure, validation } from '../errors'
-import { redactCustomer, redactOverview } from '../lib/role-redaction'
+import { redactCustomer, redactCustomerJob, redactOverview } from '../lib/role-redaction'
 
 export type FacadeRouteOptions = { db: DB; core: CoreApiClient }
 
@@ -115,6 +115,15 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
     const session = await app.requireSession(request)
     const id = paramId(request)
     return redactCustomer(session.role, await viaCore(() => core.getCustomer(session.orgId, id)))
+  })
+
+  /** Customer history (ADR-0042 B1): jobs and invoices, invoice amounts hidden from managers. */
+  app.get('/v1/customers/:id/jobs', async (request) => {
+    const session = await app.requireSession(request)
+    const id = paramId(request)
+    const query = parse(cursorQuerySchema, request.query, 'query')
+    const page = await viaCore(() => core.listCustomerJobs(session.orgId, id, query))
+    return { ...page, items: page.items.map((job) => redactCustomerJob(session.role, job)) }
   })
 
   app.put('/v1/customers/:id/notes', async (request) => {

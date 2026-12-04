@@ -116,6 +116,9 @@ export const invoiceListItemSchema = z.object({
   customerName: z.string().nullable(),
   dueAt: isoDateTime.nullable(),
   paidAt: isoDateTime.nullable(),
+  /** Person on the invoice's job (ADR-0042 B1). Optional: older Core omits it. */
+  profileId: uuid.nullable().optional(),
+  profileName: z.string().nullable().optional(),
 })
 
 export const reportsSummarySchema = z.object({
@@ -129,6 +132,10 @@ export const reportsSummarySchema = z.object({
   basGstOnExpensesCents: z.number().int(),
   exclusions: z.array(z.string()),
 })
+
+/** How an invoice was paid, in the Panel's words (ADR-0042 B1). */
+export const paymentMethodSchema = z.enum(['card', 'cash', 'bank_transfer', 'other'])
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>
 
 /** Kinds Core sends in Overview "needs you" (ADR-0042 D3). */
 export const needsAttentionKindSchema = z.enum(['invoice_overdue', 'review_reply', 'quote_stale'])
@@ -151,13 +158,41 @@ export const overviewSchema = z.object({
     kind: needsAttentionKindSchema,
     id: uuid,
     label: z.string(),
+    /** Second line: customer name, amount owing or quote age (ADR-0042 B1). Optional: older Core omits it. */
+    detail: z.string().nullable().optional(),
   })),
   recentPayments: z.array(z.object({
     invoiceId: uuid,
     amountCents: z.number().int(),
     paidAt: isoDateTime,
     customerName: z.string().nullable(),
+    /** ADR-0042 B1. Optional: older Core omits them. */
+    invoiceNumber: z.string().optional(),
+    method: paymentMethodSchema.nullable().optional(),
   })),
+})
+
+/** Customer and notes on a schedule card (ADR-0042 B1). Optional: older Core omits them. */
+const scheduleJobExtras = {
+  customerId: uuid.nullable().optional(),
+  customerName: z.string().nullable().optional(),
+  customerPhone: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+}
+
+/**
+ * Licence and insurance state of a person, by the assignment rule (`blockingDocuments`).
+ * `expiring` means a document ends within 60 days. Status only, never document details.
+ */
+export const licenceStatusSchema = z.enum(['ok', 'expiring', 'blocked', 'none_on_file'])
+export type LicenceStatus = z.infer<typeof licenceStatusSchema>
+
+export const schedulePersonSchema = z.object({
+  profileId: uuid,
+  name: z.string(),
+  role: z.enum(['owner', 'manager', 'tradie']),
+  licenceStatus: licenceStatusSchema,
+  licenceExpiresAt: isoDateTime.nullable(),
 })
 
 export const scheduleResponseSchema = z.object({
@@ -174,6 +209,7 @@ export const scheduleResponseSchema = z.object({
         suburb: z.string().nullable(),
         status: z.string(),
         scheduledAt: isoDateTime.nullable(),
+        ...scheduleJobExtras,
       })),
     })),
   })),
@@ -183,7 +219,10 @@ export const scheduleResponseSchema = z.object({
     suburb: z.string().nullable(),
     scheduledAt: isoDateTime.nullable(),
     status: z.string(),
+    ...scheduleJobExtras,
   })),
+  /** Every active profile, including people with no jobs in range (ADR-0042 B1). Optional: older Core omits it. */
+  people: z.array(schedulePersonSchema).optional(),
 })
 
 export const quotesSummarySchema = z.object({
@@ -203,12 +242,23 @@ export const quoteListItemSchema = z.object({
   openedCount: z.number().int(),
   sentAt: isoDateTime.nullable(),
   lastOpenedAt: isoDateTime.nullable(),
+  /** ADR-0042 B1. Optional: older Core omits them. Job title falls back to the first quote item. */
+  customerId: uuid.optional(),
+  jobTitle: z.string().nullable().optional(),
+  suburb: z.string().nullable().optional(),
 })
 
 export const reviewsSummarySchema = z.object({
   averageRating: z.number().nullable(),
   count: z.number().int(),
   needsReplyCount: z.number().int(),
+  /** Review counts for 5, 4, 3, 2 and 1 stars, over all reviews (ADR-0042 B1). Optional: older Core omits it. */
+  distribution: z.tuple([
+    z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative(),
+    z.number().int().nonnegative(), z.number().int().nonnegative(),
+  ]).optional(),
+  /** Reviews per person on the reviewed job, for the tradie filter (ADR-0042 B1). */
+  byProfile: z.array(z.object({ profileId: uuid, name: z.string(), count: z.number().int().nonnegative() })).optional(),
 })
 
 export const reviewListItemSchema = z.object({
@@ -219,6 +269,28 @@ export const reviewListItemSchema = z.object({
   reply: z.string().nullable(),
   createdAt: isoDateTime,
   profileId: uuid.nullable(),
+  /** From the reviewed job (ADR-0042 B1). Optional: older Core omits them. */
+  profileName: z.string().nullable().optional(),
+  suburb: z.string().nullable().optional(),
+  jobTitle: z.string().nullable().optional(),
+})
+
+/**
+ * One row of a customer's history: a job and its invoice (ADR-0042 B1).
+ * Core always sends amounts; Business sends `null` amounts to roles that may not see money.
+ */
+export const customerJobSchema = z.object({
+  jobId: uuid,
+  title: z.string(),
+  status: z.string(),
+  scheduledAt: isoDateTime.nullable(),
+  completedAt: isoDateTime.nullable(),
+  invoice: z.object({
+    number: z.string(),
+    status: z.string(),
+    totalCents: z.number().int().nullable(),
+    owedCents: z.number().int().nullable(),
+  }).nullable(),
 })
 
 export const dayStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
@@ -313,6 +385,8 @@ export type QuotesSummary = z.infer<typeof quotesSummarySchema>
 export type QuoteListItem = z.infer<typeof quoteListItemSchema>
 export type ReviewsSummary = z.infer<typeof reviewsSummarySchema>
 export type ReviewListItem = z.infer<typeof reviewListItemSchema>
+export type CustomerJob = z.infer<typeof customerJobSchema>
+export type SchedulePerson = z.infer<typeof schedulePersonSchema>
 export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>
 export type ReportsQuery = z.infer<typeof reportsQuerySchema>
 export type ScheduleQuery = z.infer<typeof scheduleQuerySchema>

@@ -10,6 +10,7 @@ import {
   cursorPageSchema,
   cursorQuerySchema,
   customerDetailSchema,
+  customerJobSchema,
   customerSummarySchema,
   invoiceListItemSchema,
   listInvoicesQuerySchema,
@@ -397,6 +398,15 @@ export async function internalRoutes(fastify: FastifyInstance) {
     const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
     const id = requireUuid(request.params.id, 'customer id')
     const data = customerDetailSchema.parse(await InternalFacadeService.getCustomer(org, id))
+    return reply.send({ success: true, data })
+  })
+
+  /** A customer's jobs and invoices, newest first (ADR-0042 B1). Inside the existing customers group. */
+  fastify.get<{ Params: { orgId: string; id: string } }>('/orgs/:orgId/customers/:id/jobs', async (request, reply) => {
+    const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
+    const id = requireUuid(request.params.id, 'customer id')
+    const query = parseOrThrow(cursorQuerySchema, request.query, 'query')
+    const data = cursorPageSchema(customerJobSchema).parse(await InternalFacadeService.listCustomerJobs(org, id, query))
     return reply.send({ success: true, data })
   })
 

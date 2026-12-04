@@ -3,10 +3,13 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type {
   AssignJobBody,
   CustomerDetail,
+  CustomerJob,
   CustomerSummary,
   InvoiceListItem,
+  LicenceStatus,
   Overview,
   PanelContextResponse,
+  PaymentMethod,
   PaymentsSummary,
   QuoteListItem,
   QuotesSummary,
@@ -25,7 +28,7 @@ import { jobs } from '../db/schema/jobs'
 import { expenses } from '../db/schema/org-payments'
 import { payouts } from '../db/schema/financials'
 import { profiles } from '../db/schema/profiles'
-import { quoteEvents, quotes } from '../db/schema/quotes'
+import { quoteItems, quotes } from '../db/schema/quotes'
 import { reviews } from '../db/schema/reviews'
 import { organisations } from '../db/schema/teams'
 import { AppError } from '../utils/errors'
@@ -168,17 +171,74 @@ export function blockingDocuments(
     .map((d) => d.docType)
 }
 
+/** A live document ending within this many days makes a person `expiring` (ADR-0042 B1). */
+const LICENCE_EXPIRING_DAYS = 60
+
+/**
+ * Licence and insurance state of one person today (ADR-0042 B1), by the same rule as assignment.
+ * Returns the earliest relevant expiry; never document details.
+ */
+export function licenceStatus(
+  docs: Array<{ docType: string; status: string; expiresAt: Date | null }>,
+  now: Date,
+): { status: LicenceStatus; expiresAt: string | null } {
+  const live = docs
+    .filter((d) => (LICENCE_DOC_TYPES as readonly string[]).includes(d.docType))
+    .filter((d) => LIVE_DOC_STATUSES.includes(d.status))
+  if (live.length === 0) return { status: 'none_on_file', expiresAt: null }
+
+  const earliest = (list: typeof live) => {
+    const times = list.flatMap((d) => (d.expiresAt ? [d.expiresAt.getTime()] : []))
+    return times.length ? new Date(Math.min(...times)).toISOString() : null
+  }
+  const blocking = live.filter((d) => d.status === 'EXPIRED' || (d.expiresAt !== null && d.expiresAt.getTime() <= now.getTime()))
+  if (blocking.length > 0) return { status: 'blocked', expiresAt: earliest(blocking) }
+
+  const soon = now.getTime() + LICENCE_EXPIRING_DAYS * DAY_MS
+  const expiring = live.filter((d) => d.expiresAt !== null && d.expiresAt.getTime() <= soon)
+  if (expiring.length > 0) return { status: 'expiring', expiresAt: earliest(expiring) }
+  return { status: 'ok', expiresAt: earliest(live) }
+}
+
+/** Stored payment method in the Panel's words (ADR-0042 B1). */
+export function paymentMethodOf(method: string | null): PaymentMethod | null {
+  switch (method) {
+    case null: return null
+    case 'STRIPE_CARD':
+    case 'STRIPE_TAP_TO_PAY': return 'card'
+    case 'CASH': return 'cash'
+    case 'BANK_TRANSFER': return 'bank_transfer'
+    default: return 'other'
+  }
+}
+
+/** Review counts for 5, 4, 3, 2 and 1 stars, zero-filled. */
+export function ratingDistribution(
+  rows: Array<{ rating: number; count: number | string }>,
+): [number, number, number, number, number] {
+  const out: [number, number, number, number, number] = [0, 0, 0, 0, 0]
+  for (const r of rows) {
+    if (r.rating >= 1 && r.rating <= 5) out[5 - r.rating] += num(r.count)
+  }
+  return out
+}
+
+/** Days between two instants, rounded down, for "sent 6 days ago". */
+function wholeDaysSince(then: Date, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - then.getTime()) / DAY_MS))
+}
+
 function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || 'there'
 }
 
 async function cursorAnchor(
-  table: 'customers' | 'invoices' | 'quotes' | 'reviews',
+  table: 'customers' | 'invoices' | 'jobs' | 'quotes' | 'reviews',
   org: ResolvedOrg,
   cursor: string | undefined,
 ): Promise<string | null> {
   if (!cursor) return null
-  const source = { customers, invoices, quotes, reviews }[table]
+  const source = { customers, invoices, jobs, quotes, reviews }[table]
   const where = table === 'quotes'
     ? and(eq(quotes.id, cursor), eq(quotes.orgId, org.orgId))
     : and(eq(source.id, cursor), ownedBy(source as unknown as OwnedTable, org))
@@ -262,6 +322,61 @@ export class InternalFacadeService {
     }
   }
 
+  /**
+   * A customer's jobs with their invoice, newest first (ADR-0042 B1). 404 when the customer is
+   * not in this org, so another org's customer cannot be probed.
+   */
+  static async listCustomerJobs(org: ResolvedOrg, customerId: string, query: { cursor?: string; limit: number }) {
+    const [owner] = await db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(and(eq(customers.id, customerId), ownedBy(customers, org)))
+      .limit(1)
+    if (!owner) throw new AppError('Customer not found.', 404, 'CUSTOMER_NOT_FOUND')
+
+    const anchor = await cursorAnchor('jobs', org, query.cursor)
+    const rows = await db
+      .select({
+        id: jobs.id,
+        title: jobs.title,
+        status: jobs.status,
+        scheduledAt: jobs.scheduledAt,
+        completedAt: jobs.completedAt,
+        invoiceNumber: invoices.invoiceNumber,
+        invoiceStatus: invoices.status,
+        totalCents: invoices.totalCents,
+        paidCents: invoices.paidCents,
+      })
+      .from(jobs)
+      .leftJoin(invoices, and(eq(invoices.jobId, jobs.id), eq(invoices.orgId, jobs.orgId)))
+      .where(and(
+        ownedBy(jobs, org),
+        eq(jobs.customerId, customerId),
+        keysetBefore(jobs.createdAt, jobs.id, anchor, query.cursor),
+      ))
+      .orderBy(desc(jobs.createdAt), desc(jobs.id))
+      .limit(query.limit + 1)
+
+    const page = paginate(rows, query.limit)
+    const items: CustomerJob[] = page.items.map((r) => ({
+      jobId: r.id,
+      title: r.title,
+      status: r.status,
+      scheduledAt: r.scheduledAt?.toISOString() ?? null,
+      completedAt: r.completedAt?.toISOString() ?? null,
+      invoice: r.invoiceNumber && r.invoiceStatus && r.totalCents !== null
+        ? {
+            number: r.invoiceNumber,
+            status: r.invoiceStatus,
+            totalCents: r.totalCents,
+            // Same "owed" rule as the payments summary: unpaid balance of sent and overdue invoices.
+            owedCents: r.invoiceStatus === 'SENT' || r.invoiceStatus === 'OVERDUE' ? Math.max(0, r.totalCents - (r.paidCents ?? 0)) : 0,
+          }
+        : null,
+    }))
+    return { items, nextCursor: page.nextCursor }
+  }
+
   static async updateCustomerNotes(org: ResolvedOrg, customerId: string, notes: string) {
     const updated = await db
       .update(customers)
@@ -318,9 +433,13 @@ export class InternalFacadeService {
         customerName: customers.name,
         dueAt: invoices.dueAt,
         paidAt: invoices.paidAt,
+        profileId: profiles.id,
+        profileName: profiles.displayName,
       })
       .from(invoices)
       .leftJoin(customers, eq(customers.id, invoices.customerId))
+      .leftJoin(jobs, and(eq(jobs.id, invoices.jobId), eq(jobs.orgId, invoices.orgId)))
+      .leftJoin(profiles, and(eq(profiles.id, jobs.assignedProfileId), eq(profiles.orgId, org.orgId)))
       .where(and(
         ownedBy(invoices, org),
         query.status ? eq(invoices.status, query.status) : undefined,
@@ -489,8 +608,14 @@ export class InternalFacadeService {
       .limit(50)
 
     const overdueRows = await db
-      .select({ id: invoices.id, number: invoices.invoiceNumber })
+      .select({
+        id: invoices.id,
+        number: invoices.invoiceNumber,
+        customerName: customers.name,
+        owingCents: sql<number>`greatest(${invoices.totalCents} - ${invoices.paidCents}, 0)::int`,
+      })
       .from(invoices)
+      .leftJoin(customers, and(eq(customers.id, invoices.customerId), eq(customers.orgId, invoices.orgId)))
       .where(and(
         ownedBy(invoices, org),
         or(eq(invoices.status, 'OVERDUE'), and(eq(invoices.status, 'SENT'), lt(invoices.dueAt, sql`now()`))),
@@ -499,16 +624,23 @@ export class InternalFacadeService {
       .limit(5)
 
     const reviewRows = await db
-      .select({ id: reviews.id })
+      .select({ id: reviews.id, customerName: customers.name })
       .from(reviews)
+      .leftJoin(jobs, and(eq(jobs.id, reviews.jobId), eq(jobs.orgId, reviews.orgId)))
+      .leftJoin(customers, and(
+        eq(customers.id, sql`coalesce(${reviews.customerId}, ${jobs.customerId})`),
+        eq(customers.orgId, reviews.orgId),
+      ))
       .where(and(ownedBy(reviews, org), isNull(reviews.replyBody)))
       .orderBy(desc(reviews.createdAt))
       .limit(5)
 
-    const staleBefore = new Date(Date.now() - QUOTE_NUDGE_AFTER_DAYS * DAY_MS)
+    const now = new Date()
+    const staleBefore = new Date(now.getTime() - QUOTE_NUDGE_AFTER_DAYS * DAY_MS)
     const staleQuotes = await db
-      .select({ id: quotes.id })
+      .select({ id: quotes.id, createdAt: quotes.createdAt, sentAt: this.sentAtSql, customerName: customers.name })
       .from(quotes)
+      .leftJoin(customers, and(eq(customers.orgId, quotes.orgId), eq(customers.id, quotes.customerId)))
       .where(and(eq(quotes.orgId, org.orgId), eq(quotes.status, 'sent'), lt(quotes.createdAt, staleBefore)))
       .orderBy(asc(quotes.createdAt))
       .limit(5)
@@ -519,6 +651,8 @@ export class InternalFacadeService {
         amountCents: invoices.totalCents,
         paidAt: invoices.paidAt,
         customerName: customers.name,
+        invoiceNumber: invoices.invoiceNumber,
+        paymentMethod: invoices.paymentMethod,
       })
       .from(invoices)
       .leftJoin(customers, eq(customers.id, invoices.customerId))
@@ -544,14 +678,34 @@ export class InternalFacadeService {
         profileId: r.profileId ?? null,
         profileName: r.profileName ?? null,
       })),
+      // `detail` is the task's second line (ADR-0042 B1). Business drops invoice tasks for managers.
       needsAttention: [
-        ...overdueRows.map((r) => ({ kind: 'invoice_overdue' as const, id: r.id, label: `Invoice ${r.number} is overdue` })),
-        ...reviewRows.map((r) => ({ kind: 'review_reply' as const, id: r.id, label: 'A review needs a reply' })),
-        ...staleQuotes.map((r) => ({ kind: 'quote_stale' as const, id: r.id, label: 'A quote has had no answer' })),
+        ...overdueRows.map((r) => {
+          const owing = GSTService.toAUD(num(r.owingCents))
+          return {
+            kind: 'invoice_overdue' as const, id: r.id, label: `Invoice ${r.number} is overdue`,
+            detail: r.customerName ? `${r.customerName} owes ${owing}` : `${owing} owing`,
+          }
+        }),
+        ...reviewRows.map((r) => ({
+          kind: 'review_reply' as const, id: r.id, label: 'A review needs a reply',
+          detail: r.customerName ? `From ${r.customerName}` : null,
+        })),
+        ...staleQuotes.map((r) => {
+          const age = wholeDaysSince(r.sentAt ? new Date(r.sentAt) : r.createdAt, now)
+          const ago = `${age} ${age === 1 ? 'day' : 'days'} ago`
+          return {
+            kind: 'quote_stale' as const, id: r.id, label: 'A quote has had no answer',
+            detail: r.customerName ? `${r.customerName}, sent ${ago}` : `Sent ${ago}`,
+          }
+        }),
       ],
       recentPayments: recent.flatMap((r) =>
         r.paidAt
-          ? [{ invoiceId: r.invoiceId, amountCents: r.amountCents, paidAt: r.paidAt.toISOString(), customerName: r.customerName }]
+          ? [{
+              invoiceId: r.invoiceId, amountCents: r.amountCents, paidAt: r.paidAt.toISOString(), customerName: r.customerName,
+              invoiceNumber: r.invoiceNumber, method: paymentMethodOf(r.paymentMethod),
+            }]
           : [],
       ),
     }
@@ -580,8 +734,13 @@ export class InternalFacadeService {
         status: jobs.status,
         scheduledAt: jobs.scheduledAt,
         profileId: jobs.assignedProfileId,
+        customerId: jobs.customerId,
+        customerName: customers.name,
+        customerPhone: customers.phone,
+        notes: jobs.notes,
       })
       .from(jobs)
+      .leftJoin(customers, and(eq(customers.id, jobs.customerId), eq(customers.orgId, jobs.orgId)))
       .where(and(
         ownedBy(jobs, org),
         ne(jobs.status, 'CANCELLED'),
@@ -601,6 +760,26 @@ export class InternalFacadeService {
       for (const p of people) names.set(p.id, p.name)
     }
 
+    // Every active profile with a licence state, so people with no jobs can be assigned (ADR-0042 B1).
+    const activePeople = await db
+      .select({ id: profiles.id, name: profiles.displayName, role: profiles.role, accountId: profiles.accountId })
+      .from(profiles)
+      .where(and(eq(profiles.orgId, org.orgId), eq(profiles.status, 'active')))
+      .orderBy(asc(profiles.displayName), asc(profiles.id))
+    const docsByAccount = new Map<string, Array<{ docType: string; status: string; expiresAt: Date | null }>>()
+    if (activePeople.length) {
+      const docs = await db
+        .select({ accountId: tradeDocuments.tradieId, docType: tradeDocuments.docType, status: tradeDocuments.status, expiresAt: tradeDocuments.expiresAt })
+        .from(tradeDocuments)
+        .where(inArray(tradeDocuments.tradieId, [...new Set(activePeople.map((p) => p.accountId))]))
+      for (const d of docs) docsByAccount.set(d.accountId, [...(docsByAccount.get(d.accountId) ?? []), d])
+    }
+    const now = new Date()
+    const peopleOut: NonNullable<ScheduleResponse['people']> = activePeople.map((p) => {
+      const licence = licenceStatus(docsByAccount.get(p.accountId) ?? [], now)
+      return { profileId: p.id, name: p.name, role: p.role, licenceStatus: licence.status, licenceExpiresAt: licence.expiresAt }
+    })
+
     const dayList: string[] = []
     for (let i = 0; i < spanDays; i++) dayList.push(new Date(fromMs + i * DAY_MS).toISOString().slice(0, 10))
     const byDay = new Map<string, Map<string, ScheduleResponse['days'][number]['people'][number]>>(
@@ -615,10 +794,14 @@ export class InternalFacadeService {
         suburb: r.suburb,
         status: r.status,
         scheduledAt: r.scheduledAt?.toISOString() ?? null,
+        customerId: r.customerId,
+        customerName: r.customerName,
+        customerPhone: r.customerPhone,
+        notes: r.notes,
       }
       const name = r.profileId ? names.get(r.profileId) : undefined
       if (!r.profileId || !name) {
-        unassigned.push({ jobId: r.jobId, title: r.title, suburb: r.suburb, scheduledAt: job.scheduledAt, status: r.status })
+        unassigned.push(job)
         continue
       }
       const day = r.scheduledAt ? dayInTimezone(r.scheduledAt, org.timezone) : null
@@ -634,6 +817,7 @@ export class InternalFacadeService {
       to: query.to,
       days: dayList.map((day) => ({ day, people: [...(byDay.get(day)?.values() ?? [])] })),
       unassigned,
+      people: peopleOut,
     }
   }
 
@@ -759,9 +943,17 @@ export class InternalFacadeService {
         sentAt: this.sentAtSql,
         lastOpenedAt: this.lastOpenedSql,
         createdAt: quotes.createdAt,
+        customerId: quotes.customerId,
+        // Job title, else the first quote item (ADR-0042 B1).
+        jobTitle: sql<string | null>`coalesce(${jobs.title}, (
+          select qi.description from ${quoteItems} qi
+          where qi.org_id = ${quotes.orgId} and qi.quote_id = ${quotes.id}
+          order by qi.sort_order, qi.created_at, qi.id limit 1))`,
+        suburb: sql<string | null>`coalesce(${jobs.suburb}, ${customers.suburb})`,
       })
       .from(quotes)
       .leftJoin(customers, and(eq(customers.orgId, quotes.orgId), eq(customers.id, quotes.customerId)))
+      .leftJoin(jobs, and(eq(jobs.orgId, quotes.orgId), eq(jobs.id, quotes.jobId)))
       .where(and(eq(quotes.orgId, org.orgId), stateFilter, keysetBefore(quotes.createdAt, quotes.id, anchor, query.cursor)))
       .orderBy(desc(quotes.createdAt), desc(quotes.id))
       .limit(query.limit + 1)
@@ -777,6 +969,9 @@ export class InternalFacadeService {
         openedCount: num(r.openedCount),
         sentAt: new Date(r.sentAt ?? r.createdAt).toISOString(),
         lastOpenedAt: r.lastOpenedAt ? new Date(r.lastOpenedAt).toISOString() : null,
+        customerId: r.customerId,
+        jobTitle: r.jobTitle ?? null,
+        suburb: r.suburb ?? null,
       }]
     })
     return paginate(mapped, query.limit)
@@ -867,10 +1062,29 @@ export class InternalFacadeService {
       .from(reviews)
       .where(ownedBy(reviews, org))
     const count = num(agg?.count)
+
+    const byRating = await db
+      .select({ rating: reviews.rating, count: sql<string>`count(*)::bigint` })
+      .from(reviews)
+      .where(ownedBy(reviews, org))
+      .groupBy(reviews.rating)
+
+    // Bounded by the number of profiles in the org.
+    const byProfile = await db
+      .select({ profileId: profiles.id, name: profiles.displayName, count: sql<string>`count(*)::bigint` })
+      .from(reviews)
+      .innerJoin(jobs, and(eq(jobs.id, reviews.jobId), eq(jobs.orgId, reviews.orgId)))
+      .innerJoin(profiles, and(eq(profiles.id, jobs.assignedProfileId), eq(profiles.orgId, reviews.orgId)))
+      .where(ownedBy(reviews, org))
+      .groupBy(profiles.id, profiles.displayName)
+      .orderBy(desc(sql`count(*)`), asc(profiles.displayName))
+
     return {
       averageRating: count > 0 && agg?.avg !== null && agg?.avg !== undefined ? Math.round(Number(agg.avg) * 10) / 10 : null,
       count,
       needsReplyCount: num(agg?.needsReply),
+      distribution: ratingDistribution(byRating),
+      byProfile: byProfile.map((p) => ({ profileId: p.profileId, name: p.name, count: num(p.count) })),
     }
   }
 
@@ -888,9 +1102,13 @@ export class InternalFacadeService {
         reply: reviews.replyBody,
         createdAt: reviews.createdAt,
         profileId: jobs.assignedProfileId,
+        profileName: profiles.displayName,
+        suburb: jobs.suburb,
+        jobTitle: jobs.title,
       })
       .from(reviews)
       .leftJoin(jobs, and(eq(jobs.id, reviews.jobId), eq(jobs.orgId, reviews.orgId)))
+      .leftJoin(profiles, and(eq(profiles.id, jobs.assignedProfileId), eq(profiles.orgId, reviews.orgId)))
       // Public reviews are stored without customer_id: fall back to the job's customer (ADR-0042 D9).
       .leftJoin(customers, and(
         eq(customers.id, sql`coalesce(${reviews.customerId}, ${jobs.customerId})`),

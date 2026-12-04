@@ -9,6 +9,7 @@ import type {
   StartPaymentResponse,
   CustomerSummary,
   CustomerDetail,
+  CustomerJob,
   PaymentsSummary,
   InvoiceListItem,
   ReportsSummary,
@@ -47,6 +48,7 @@ export type SwitchProfileInput = {
 
 export type CustomerSummaryDto = CustomerSummary
 export type CustomerDetailDto = CustomerDetail
+export type CustomerJobDto = CustomerJob
 export type PaymentsSummaryDto = PaymentsSummary
 export type InvoiceListItemDto = InvoiceListItem
 export type ReportsSummaryDto = ReportsSummary
@@ -77,6 +79,8 @@ export interface CoreApiClient {
   /** Facade reads (ADR-0036 phases 2–3). */
   listCustomers(orgId: string, query?: { cursor?: string; limit?: number }): Promise<CursorPage<CustomerSummaryDto>>
   getCustomer(orgId: string, customerId: string): Promise<CustomerDetailDto>
+  /** GET /internal/orgs/:orgId/customers/:id/jobs: the customer's jobs and invoices (ADR-0042 B1). */
+  listCustomerJobs(orgId: string, customerId: string, query?: { cursor?: string; limit?: number }): Promise<CursorPage<CustomerJobDto>>
   getPaymentsSummary(orgId: string): Promise<PaymentsSummaryDto>
   listInvoices(orgId: string, query?: { status?: string; cursor?: string; limit?: number }): Promise<CursorPage<InvoiceListItemDto>>
   getReports(orgId: string, query: { period: string; from?: string }): Promise<ReportsSummaryDto>
@@ -113,7 +117,7 @@ const notWired = (name: string) => async (): Promise<never> => {
 /** Stub for clients that only need entitlements (worker, tests). Every call rejects. */
 export function unsupportedCoreFacade(): Pick<
   CoreApiClient,
-  | 'listCustomers' | 'getCustomer' | 'getPaymentsSummary' | 'listInvoices' | 'getReports'
+  | 'listCustomers' | 'getCustomer' | 'listCustomerJobs' | 'getPaymentsSummary' | 'listInvoices' | 'getReports'
   | 'getOverview' | 'getSchedule' | 'getQuotesSummary' | 'listQuotes' | 'getReviewsSummary'
   | 'listReviews' | 'getPanelContext' | 'updateCustomerNotes' | 'assignJob' | 'nudgeQuotes'
   | 'replyToReview' | 'remindInvoice' | 'switchProfile'
@@ -121,6 +125,7 @@ export function unsupportedCoreFacade(): Pick<
   return {
     listCustomers: notWired('listCustomers'),
     getCustomer: notWired('getCustomer'),
+    listCustomerJobs: notWired('listCustomerJobs'),
     getPaymentsSummary: notWired('getPaymentsSummary'),
     listInvoices: notWired('listInvoices'),
     getReports: notWired('getReports'),

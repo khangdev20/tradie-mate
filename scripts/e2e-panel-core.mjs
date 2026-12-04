@@ -97,7 +97,15 @@ async function main() {
     fail(`customers list missing ${customerId}`)
   }
 
-  console.log('PASS: enquiry -> accept -> reply -> customers')
+  // Customer history (ADR-0042 B1): the accepted job shows up under its customer.
+  const historyRes = await fetch(`${businessUrl}/v1/customers/${customerId}/jobs`, { headers })
+  const historyBody = await json(historyRes)
+  if (!historyRes.ok) fail(`customer history ${historyRes.status} ${JSON.stringify(historyBody)}`)
+  if (!(historyBody?.items ?? []).some((j) => j.jobId === jobId)) {
+    fail(`customer history missing job ${jobId}`)
+  }
+
+  console.log('PASS: enquiry -> accept -> reply -> customers -> history')
   console.log(JSON.stringify({ enquiryId, jobId, customerId }, null, 2))
 }
 

@@ -57,6 +57,7 @@ function makeCore(overrides: Record<string, unknown> = {}) {
     ...unsupportedCoreFacade(),
     listCustomers: vi.fn(async () => page),
     getCustomer: vi.fn(async () => ({ id: ENTITY, name: 'Sam' })),
+    listCustomerJobs: vi.fn(async () => page),
     getPaymentsSummary: vi.fn(async () => ({ owedCents: 100 })),
     listInvoices: vi.fn(async () => page),
     getReports: vi.fn(async () => ({ period: 'month' })),
@@ -170,7 +171,7 @@ describe('facade auth + validation', () => {
   it('401 without credentials on every facade route', async () => {
     const { instance } = appFor(makeCore())
     try {
-      for (const url of ['/v1/customers', '/v1/payments/summary', '/v1/reports', '/v1/quotes', '/v1/reviews', '/v1/schedule?from=2026-12-01&to=2026-12-07', '/v1/overview']) {
+      for (const url of ['/v1/customers', `/v1/customers/${ENTITY}/jobs`, '/v1/payments/summary', '/v1/reports', '/v1/quotes', '/v1/reviews', '/v1/schedule?from=2026-12-01&to=2026-12-07', '/v1/overview']) {
         expect((await instance.inject(url)).statusCode, url).toBe(401)
       }
     } finally { await instance.close() }
@@ -339,6 +340,64 @@ describe('facade reads', () => {
         const down = await failing.instance.inject({ url: '/v1/overview', headers: headersA })
         expect(down.statusCode).toBe(502)
       } finally { await failing.instance.close() }
+    } finally { await instance.close() }
+  })
+})
+
+describe('customer history (ADR-0042 B1)', () => {
+  const history = {
+    items: [
+      { jobId: ENTITY, title: 'Leaking tap', status: 'INVOICED', scheduledAt: null, completedAt: '2026-12-01T00:00:00.000Z',
+        invoice: { number: 'INV-7', status: 'SENT', totalCents: 11000, owedCents: 10000 } },
+      { jobId: ENTITY, title: 'Hot water', status: 'UPCOMING', scheduledAt: null, completedAt: null, invoice: null },
+    ],
+    nextCursor: ENTITY,
+  }
+
+  it('owners get Core\'s page for the session org with the client\'s paging', async () => {
+    const core = makeCore({ listCustomerJobs: vi.fn(async () => history) })
+    const { instance } = appFor(core, 'owner')
+    try {
+      const res = await instance.inject({ url: `/v1/customers/${ENTITY}/jobs?limit=10&cursor=${ENTITY}&orgId=${ORG_B}`, headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      expect(res.json()).toEqual(history)
+      expect(core.listCustomerJobs).toHaveBeenCalledWith(ORG_A, ENTITY, { limit: 10, cursor: ENTITY })
+    } finally { await instance.close() }
+  })
+
+  it('managers see the invoice number and status but no amounts; tradies are refused', async () => {
+    const core = makeCore({ listCustomerJobs: vi.fn(async () => history) })
+    const manager = appFor(core, 'manager')
+    const tradie = appFor(core, 'tradie')
+    try {
+      const res = await manager.instance.inject({ url: `/v1/customers/${ENTITY}/jobs`, headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const body = res.json()
+      expect(body.items[0].invoice).toEqual({ number: 'INV-7', status: 'SENT', totalCents: null, owedCents: null })
+      expect(body.items[1].invoice).toBeNull()
+      expect(body.nextCursor).toBe(ENTITY)
+      expect(JSON.stringify(body)).not.toMatch(/11000|10000/)
+
+      expect((await tradie.instance.inject({ url: `/v1/customers/${ENTITY}/jobs`, headers: headersA })).statusCode).toBe(403)
+    } finally { await manager.instance.close(); await tradie.instance.close() }
+  })
+
+  it('validates input and maps Core failures', async () => {
+    const core = makeCore({
+      listCustomerJobs: vi.fn(async (_org: string, id: string) => {
+        if (id === ENTITY) throw new CoreHttpError(404, 'Customer not found.', 'CUSTOMER_NOT_FOUND')
+        throw new CoreHttpError(503, 'down')
+      }),
+    })
+    const { instance } = appFor(core)
+    try {
+      expect((await instance.inject({ url: '/v1/customers/nope/jobs', headers: headersA })).statusCode).toBe(422)
+      expect((await instance.inject({ url: `/v1/customers/${ENTITY}/jobs?limit=500`, headers: headersA })).statusCode).toBe(422)
+      expect((await instance.inject({ url: `/v1/customers/${ENTITY}/jobs`, headers: headersA })).statusCode).toBe(404)
+      const down = await instance.inject({ url: `/v1/customers/${ORG_B}/jobs`, headers: headersA })
+      expect(down.statusCode).toBe(502)
+      expect(down.json().code).toBe('CORE_UNAVAILABLE')
+      expect(core.listCustomerJobs).toHaveBeenCalledTimes(2)
     } finally { await instance.close() }
   })
 })
@@ -633,7 +692,7 @@ describe('OpenAPI document', () => {
       expect(doc.components.schemas.MeResponse.properties.profiles).toBeTruthy()
       expect(doc.components.schemas.MeResponse.properties.plan.properties.website.type).toBe('boolean')
       expect(doc.components.schemas.CustomersPage.properties.items.type).toBe('array')
-      for (const p of ['/v1/customers', '/v1/payments/summary', '/v1/reports', '/v1/quotes/nudge', '/v1/reviews/{id}/reply', '/v1/schedule', '/v1/jobs/{id}/assignment', '/v1/sites/{id}/rollback', '/v1/templates/{id}/checkout', '/v1/me/profile', '/v1/overview']) {
+      for (const p of ['/v1/customers', '/v1/customers/{id}/jobs', '/v1/payments/summary', '/v1/reports', '/v1/quotes/nudge', '/v1/reviews/{id}/reply', '/v1/schedule', '/v1/jobs/{id}/assignment', '/v1/sites/{id}/rollback', '/v1/templates/{id}/checkout', '/v1/me/profile', '/v1/overview']) {
         expect(doc.paths[p], p).toBeTruthy()
       }
     } finally { await instance.close() }

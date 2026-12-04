@@ -181,6 +181,7 @@ export function createCoreClient(coreApiUrl: string, serviceToken: string): Core
     // —— Facade reads ——
     listCustomers: (orgId, query) => get(`${org(orgId)}/customers`, query),
     getCustomer: (orgId, customerId) => get(`${org(orgId)}/customers/${encodeURIComponent(customerId)}`),
+    listCustomerJobs: (orgId, customerId, query) => get(`${org(orgId)}/customers/${encodeURIComponent(customerId)}/jobs`, query),
     getPaymentsSummary: (orgId) => get(`${org(orgId)}/payments/summary`),
     listInvoices: (orgId, query) => get(`${org(orgId)}/payments/invoices`, query),
     getReports: (orgId, query) => get(`${org(orgId)}/reports`, query),

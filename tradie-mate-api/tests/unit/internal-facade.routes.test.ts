@@ -11,6 +11,7 @@ const facade = vi.hoisted(() => ({
   panelContext: vi.fn(),
   listCustomers: vi.fn(),
   getCustomer: vi.fn(),
+  listCustomerJobs: vi.fn(),
   updateCustomerNotes: vi.fn(),
   assignJob: vi.fn(),
   nudgeQuotes: vi.fn(),
@@ -91,6 +92,24 @@ describe('internal facade routes', () => {
     expect(res.statusCode).toBe(200)
     expect(res.json()).toEqual({ success: true, data: { items: [], nextCursor: null } })
     expect(facade.listCustomers.mock.calls[0]![1]).toEqual({ limit: 25 })
+  })
+
+  it('lists a customer\'s job history with the default page size (ADR-0042 B1)', async () => {
+    const item = {
+      jobId: '00000000-0000-4000-8000-0000000000e1', title: 'Leaking tap', status: 'INVOICED',
+      scheduledAt: null, completedAt: '2026-12-01T00:00:00.000Z',
+      invoice: { number: 'INV-1', status: 'SENT', totalCents: 11000, owedCents: 11000 },
+    }
+    facade.listCustomerJobs.mockResolvedValue({ items: [item], nextCursor: null })
+    const app = await build()
+    const res = await app.inject({ method: 'GET', url: `/internal/orgs/${ORG}/customers/${CUSTOMER}/jobs`, headers: auth })
+    expect(res.statusCode, res.body).toBe(200)
+    expect(res.json()).toEqual({ success: true, data: { items: [item], nextCursor: null } })
+    expect(facade.listCustomerJobs.mock.calls[0]!.slice(1)).toEqual([CUSTOMER, { limit: 25 }])
+
+    expect((await app.inject({ method: 'GET', url: `/internal/orgs/${ORG}/customers/nope/jobs`, headers: auth })).statusCode).toBe(422)
+    expect((await app.inject({ method: 'GET', url: `/internal/orgs/${CUSTOMER}/customers/${CUSTOMER}/jobs`, headers: auth })).statusCode).toBe(404)
+    expect(facade.listCustomerJobs).toHaveBeenCalledTimes(1)
   })
 
   it('422s an out-of-range limit', async () => {

@@ -23,6 +23,16 @@ describe('core client facade methods', () => {
     expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`)
   })
 
+  it('reads a customer\'s history from the customers group (ADR-0042 B1)', async () => {
+    const fetchMock = vi.fn(async () => json({ success: true, data: { items: [], nextCursor: null } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const core = createCoreClient('http://core.test', TOKEN)
+    const customer = '00000000-0000-4000-8000-0000000000c1'
+    await expect(core.listCustomerJobs(ORG, customer, { limit: 5 })).resolves.toEqual({ items: [], nextCursor: null })
+    const [url] = fetchMock.mock.calls[0] as unknown as [string]
+    expect(url).toBe(`http://core.test/internal/orgs/${ORG}/customers/${customer}/jobs?limit=5`)
+  })
+
   it('retries a GET once after a network failure', async () => {
     const fetchMock = vi
       .fn()
