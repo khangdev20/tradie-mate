@@ -9,11 +9,13 @@ const sessionA: PanelSession = {
   orgId: 'org-a',
   role: 'owner',
   expiresAt: '2026-12-05T12:00:00Z',
+  orgName: 'Org A',
 }
 const sessionB: PanelSession = {
   ...sessionA,
   profileId: 'prof-b',
   orgId: 'org-b',
+  orgName: 'Org B',
 }
 
 let sessionResponse: PanelSession | (() => PanelSession) = sessionA

@@ -11,6 +11,7 @@ export * from "./DataTable";
 export * from "./BarChart";
 export * from "./DashboardPage";
 export * from "./DashboardContent";
+export * from "./CustomerPreview";
 export * from "./nav";
 export * from "./density";
 export * from "./Group";
