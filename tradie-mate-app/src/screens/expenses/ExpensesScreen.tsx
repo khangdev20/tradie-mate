@@ -41,7 +41,7 @@ export function ExpensesScreen({ navigation }: Props) {
             <Card tone="soft">
               <HeroValue label="November so far" value="$851.00" delta="$77.36 GST you can claim" />
             </Card>
-            <ListRow title="Tax report" subtitle="FY 2025-26 · GST to pay $3,359" chevron onPress={() => navigation.navigate('TaxReport')} />
+            <ListRow title="Tax report" subtitle="Not available yet" chevron onPress={() => navigation.navigate('TaxReport')} />
             <AppText variant="label" tone="muted">
               {count} {count === 1 ? 'expense' : 'expenses'} · {receiptCount} of {count} with receipts
             </AppText>

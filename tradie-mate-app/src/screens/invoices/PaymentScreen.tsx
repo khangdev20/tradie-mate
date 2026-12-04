@@ -11,7 +11,7 @@ import { collectTerminalPayment, getConnectionToken, readPaymentStatus, terminal
 
 type Props = {
   route: { params: { invoiceId: string; amountCents: number } }
-  navigation: { goBack: () => void; popToTop: () => void; navigate: (name: 'PayOptions', params: Props['route']['params']) => void }
+  navigation: { goBack: () => void; popToTop: () => void }
 }
 type CollectCard = (invoiceId: string, onStatus: (status: string) => void) => Promise<'paid' | 'pending'>
 
@@ -122,11 +122,7 @@ function PaymentView({ route, navigation, profileId, collectCard }: Props & { pr
               <Button label={pending ? 'Resume Tap to Pay' : 'Start Tap to Pay'} size="lg" loading={working}
                 disabled={cardUnavailable || !profileId || working} onPress={beginCard} />
               {!pending && (
-                <>
-                  <Button label="Record cash payment" size="lg" variant="secondary" disabled={!profileId || working} onPress={recordCash} />
-                  <Button label="Other ways to pay" size="lg" variant="secondary" disabled={working}
-                    onPress={() => navigation.navigate('PayOptions', { invoiceId, amountCents })} />
-                </>
+                <Button label="Record cash payment" size="lg" variant="secondary" disabled={!profileId || working} onPress={recordCash} />
               )}
             </>
           )}

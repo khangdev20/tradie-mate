@@ -147,12 +147,10 @@ function Catalog({
               <ListRow title="Account" chevron onPress={() => navigation.navigate('Account')} />
               <ListRow title="Settings" chevron onPress={() => navigation.navigate('Settings')} />
               <ListRow title="Your website" chevron onPress={() => navigation.navigate('Website')} />
-              <ListRow title="Other ways to pay" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'PayOptions', initial: false })} />
               <ListRow title="Knock-off" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Knockoff', initial: false })} />
-              <ListRow title="Money owed" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Backlog', initial: false })} />
+              <ListRow title="Money owed" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'InvoiceList', initial: false })} />
               <ListRow title="Deadlines" chevron onPress={() => tabs?.navigate('Jobs', { screen: 'Deadlines', initial: false })} />
               <ListRow title="Snap a docket" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'SnapDocket', initial: false })} />
-              <ListRow title="Collect payment (cash)" chevron onPress={() => tabs?.navigate('Invoices', { screen: 'CashPaid', initial: false })} />
               <ListRow title="Offline" chevron divider={false} onPress={() => navigation.navigate('Offline')} />
             </ListGroup>
           </Group>

@@ -43,10 +43,7 @@ export type JobsStackParamList = {
   Signature: { invoiceId: string }
   Payment: { invoiceId: string; amountCents: number }
   Knockoff: undefined
-  Backlog: undefined
   Deadlines: undefined
-  PayOptions: { invoiceId?: string; amountCents?: number } | undefined
-  CashPaid: undefined
 }
 
 export type InvoicesStackParamList = {
@@ -54,10 +51,8 @@ export type InvoicesStackParamList = {
   InvoiceBuilder: { jobId: string }
   Signature: { invoiceId: string; amountCents: number }
   Payment: { invoiceId: string; amountCents: number }
-  PayOptions: { invoiceId?: string; amountCents?: number } | undefined
   Quote: undefined
   SnapDocket: undefined
-  CashPaid: undefined
 }
 
 export type ProfileStackParamList = {

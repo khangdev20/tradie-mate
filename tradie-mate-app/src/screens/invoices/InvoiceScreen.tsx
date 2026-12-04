@@ -18,9 +18,7 @@ import {
 import { calculateGST, formatAUD } from '../../utils/gst'
 import api from '../../services/apiService'
 import { useNetworkState } from '../../hooks/useNetworkState'
-import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useHaptics } from '@tradiemate/ui-native'
-import { saveOfflineInvoice } from '../../offline/repositories/invoiceRepository'
 
 interface LineItem {
   id: string
@@ -41,7 +39,6 @@ export function InvoiceScreen({ route, navigation }: any) {
   const { colors } = useTheme()
   const styles = useStyles()
   const { isConnected } = useNetworkState()
-  const { addToQueue } = useOfflineQueue()
   const { triggerLight } = useHaptics()
 
   const [items, setItems] = useState<LineItem[]>([
@@ -115,30 +112,11 @@ export function InvoiceScreen({ route, navigation }: any) {
       }))
     }
 
-    // Offline Save
+    // ADR-0047 interim: block offline create (local invoice persistence is a tracked gap).
     if (!isConnected) {
-      const saved = await saveOfflineInvoice({
-        jobId,
-        items: items.map((item) => ({
-          description: item.description,
-          qty: item.qty,
-          unitPriceCents: item.priceCents,
-        })),
-      })
-      if (!addToQueue('CREATE_INVOICE', { ...invoicePayload, invoiceId: saved.localId })) {
-        Alert.alert('Invoice not saved', 'Open your organisation profile before saving an invoice offline.')
-        return
-      }
-
       Alert.alert(
-        'Offline Mode',
-        'Invoice creation has been queued offline. Proceeding to client signature.',
-        [
-          {
-            text: 'Capture Signature',
-            onPress: () => navigation.navigate('Signature', { invoiceId: saved.localId, amountCents: saved.totalCents })
-          }
-        ]
+        'No internet connection',
+        'Connect to the internet to create an invoice. Nothing was saved.',
       )
       return
     }

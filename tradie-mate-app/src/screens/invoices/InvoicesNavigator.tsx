@@ -6,8 +6,6 @@ import { SignatureScreen } from './SignatureScreen'
 import { PaymentScreen } from './PaymentScreen'
 import { QuoteScreen } from './QuoteScreen'
 import { SnapDocketScreen } from './SnapDocketScreen'
-import { CashPaidScreen } from './CashPaidScreen'
-import { PayOptionsScreen } from './PayOptionsScreen'
 import type { InvoicesStackParamList } from '../../app/navigation/types'
 import { ThemeProvider } from '@tradiemate/ui-native'
 
@@ -27,8 +25,6 @@ export function InvoicesNavigator() {
       <Stack.Group screenLayout={renderPrototype}>
         <Stack.Screen name="Quote" component={QuoteScreen} />
         <Stack.Screen name="SnapDocket" component={SnapDocketScreen} />
-        <Stack.Screen name="CashPaid" component={CashPaidScreen} />
-        <Stack.Screen name="PayOptions" component={PayOptionsScreen} />
       </Stack.Group>
     </Stack.Navigator>
   )
