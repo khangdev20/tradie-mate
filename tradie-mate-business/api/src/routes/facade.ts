@@ -17,7 +17,7 @@ import {
   type CoreCallContext,
 } from '@tradiemate/contracts'
 import type { DB } from '@tradiemate/business-db'
-import { enquiries, sites, trafficDaily } from '@tradiemate/business-db/schema'
+import { enquiries, sites, siteVersions, trafficDaily } from '@tradiemate/business-db/schema'
 import { forbiddenRole, mapCoreFailure, validation } from '../errors'
 import { canSeeMoney, redactCustomer, redactCustomerJob, redactOverview } from '../lib/role-redaction'
 
@@ -76,7 +76,9 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
     const session = await app.requireSession(request)
 
     const since = new Date(Date.now() - 6 * 24 * 60 * 60_000).toISOString().slice(0, 10)
-    const [coreOverview, newEnquiries, totalEnquiries, views, live] = await Promise.all([
+    // Traffic days are UTC days, so "this month" is the UTC month to date (ADR-0042 B3 known limit).
+    const monthStart = `${new Date().toISOString().slice(0, 8)}01`
+    const [coreOverview, newEnquiries, totalEnquiries, views, live, month, published] = await Promise.all([
       viaCore(() => core.getOverview(session.orgId)),
       db
         .select({ n: sql<number>`count(*)::int` })
@@ -91,7 +93,19 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
         .select({ n: sql<number>`count(*)::int` })
         .from(sites)
         .where(and(eq(sites.orgId, session.orgId), eq(sites.status, 'live'))),
+      db
+        .select({
+          views: sql<number>`coalesce(sum(${trafficDaily.visits}), 0)::int`,
+          requests: sql<number>`coalesce(sum(${trafficDaily.requests}), 0)::int`,
+        })
+        .from(trafficDaily)
+        .where(and(eq(trafficDaily.orgId, session.orgId), gte(trafficDaily.day, monthStart))),
+      db
+        .select({ at: sql<Date | null>`max(${siteVersions.publishedAt})` })
+        .from(siteVersions)
+        .where(eq(siteVersions.orgId, session.orgId)),
     ])
+    const lastPublished = published[0]?.at
 
     return {
       core: redactOverview(session.role, coreOverview),
@@ -100,6 +114,9 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
         enquiriesTotal: Number(totalEnquiries[0]?.n ?? 0),
         viewsLast7Days: Number(views[0]?.n ?? 0),
         sitesLive: Number(live[0]?.n ?? 0),
+        viewsThisMonth: Number(month[0]?.views ?? 0),
+        requestsThisMonth: Number(month[0]?.requests ?? 0),
+        lastPublishedAt: lastPublished ? new Date(lastPublished).toISOString() : null,
       },
     }
   })

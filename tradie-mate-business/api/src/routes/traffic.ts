@@ -80,7 +80,26 @@ export const trafficRoutes: FastifyPluginAsync<TrafficRouteOptions> = async (app
 
     const current = await loadWindow(start, end)
     const previous = query.compare ? await loadWindow(prevStart, prevEnd) : null
-    return { range: query.range, current, previous }
+
+    // One point per UTC day in the current range, zero-filled (ADR-0042 B3).
+    const dayFilters = [
+      eq(trafficDaily.orgId, session.orgId),
+      gte(trafficDaily.day, dayString(start)),
+      sql`${trafficDaily.day} <= ${dayString(end)}`,
+    ]
+    if (query.siteId) dayFilters.push(eq(trafficDaily.siteId, query.siteId))
+    const perDay = await db
+      .select({ day: trafficDaily.day, visits: sql<number>`coalesce(sum(${trafficDaily.visits}), 0)::int` })
+      .from(trafficDaily)
+      .where(and(...dayFilters))
+      .groupBy(trafficDaily.day)
+    const visitsByDay = new Map(perDay.map((r) => [String(r.day), Number(r.visits)]))
+    const series = Array.from({ length: days }, (_, i) => {
+      const date = dayString(new Date(start.getTime() + i * 86_400_000))
+      return { date, visits: visitsByDay.get(date) ?? 0 }
+    })
+
+    return { range: query.range, current, previous, series }
   })
 
   app.get('/v1/traffic/breakdown', async (request) => {

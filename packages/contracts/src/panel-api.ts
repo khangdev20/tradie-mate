@@ -88,6 +88,10 @@ export const overviewResponseSchema = z.object({
     enquiriesTotal: z.number().int().nonnegative(),
     viewsLast7Days: z.number().int().nonnegative(),
     sitesLive: z.number().int().nonnegative(),
+    /** Month to date by UTC traffic day, and the latest publish (ADR-0042 B3). Optional: older Business omits them. */
+    viewsThisMonth: z.number().int().nonnegative().optional(),
+    requestsThisMonth: z.number().int().nonnegative().optional(),
+    lastPublishedAt: isoDateTime.nullable().optional(),
   }),
 })
 
@@ -258,6 +262,8 @@ export const enquiryListItemSchema = z.object({
   photoCount: z.number().int().nonnegative(),
   createdAt: isoDateTime,
   repliedAt: isoDateTime.nullable(),
+  /** First 120 characters of the message; `null` once redacted (ADR-0042 B3). Optional: older Business omits it. */
+  messagePreview: z.string().max(120).nullable().optional(),
 })
 
 export const enquiriesListQuerySchema = z.object({
@@ -340,6 +346,33 @@ export const trafficSummaryResponseSchema = z.object({
   range: trafficRangeSchema,
   current: trafficTotalsSchema,
   previous: trafficTotalsSchema.nullable(),
+  /** Visits per UTC day across the current range, zero-filled (ADR-0042 B3). Optional: older Business omits it. */
+  series: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    visits: z.number().int().nonnegative(),
+  })).optional(),
+})
+
+// —— Templates ——
+/**
+ * GET /v1/templates (ADR-0042 B3). `current` when any of the org's sites uses the template.
+ * `priceCents` is what checkout charges; it is not marked as including GST.
+ */
+export const templateListItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  trades: z.array(z.string()),
+  tier: z.enum(['free', 'paid']),
+  previewImages: z.array(z.string()),
+  owned: z.boolean(),
+  description: z.string().nullable(),
+  priceCents: z.number().int().nonnegative(),
+  currency: z.string().length(3),
+  current: z.boolean(),
+})
+
+export const templatesListResponseSchema = z.object({
+  templates: z.array(templateListItemSchema),
 })
 
 export const trafficBreakdownQuerySchema = z.object({
@@ -388,5 +421,7 @@ export type OverviewResponse = z.infer<typeof overviewResponseSchema>
 export type SiteDetail = z.infer<typeof siteDetailSchema>
 export type EnquiryDetail = z.infer<typeof enquiryDetailSchema>
 export type TrafficSummaryResponse = z.infer<typeof trafficSummaryResponseSchema>
+export type TemplateListItem = z.infer<typeof templateListItemSchema>
+export type TemplatesListResponse = z.infer<typeof templatesListResponseSchema>
 export type PublicEnquiryBody = z.infer<typeof publicEnquiryBodySchema>
 export type PublicTrackBody = z.infer<typeof publicTrackBodySchema>

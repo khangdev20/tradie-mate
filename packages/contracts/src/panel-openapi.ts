@@ -36,6 +36,7 @@ import {
   switchTemplateResponseSchema,
   trafficBreakdownResponseSchema,
   trafficSummaryResponseSchema,
+  templatesListResponseSchema,
   overviewResponseSchema,
   rollbackSiteBodySchema,
   switchProfileBodySchema,
@@ -104,6 +105,7 @@ const schemas: Record<string, JsonSchema> = {
   EnquiryAcceptResponse: toSchema(enquiryAcceptResponseSchema),
   EnquiryQuoteResponse: toSchema(enquiryQuoteResponseSchema),
   TrafficSummaryResponse: toSchema(trafficSummaryResponseSchema),
+  TemplatesListResponse: toSchema(templatesListResponseSchema),
   TrafficBreakdownResponse: toSchema(trafficBreakdownResponseSchema),
   PublicEnquiryBody: toSchema(publicEnquiryBodySchema),
   PublicEnquiryResponse: toSchema(publicEnquiryResponseSchema),
@@ -401,6 +403,9 @@ export const panelOpenApiDocument = {
         status: '202',
         params: { id: idParam },
       }),
+    },
+    '/v1/templates': {
+      get: op('List live templates with price, ownership and which one is in use', { tag: 'Templates', response: 'TemplatesListResponse' }),
     },
     '/v1/templates/{id}/checkout': {
       post: op('Start template purchase (owner)', {

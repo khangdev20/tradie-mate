@@ -41,13 +41,15 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
 
     // Keyset paging on (created_at, id), newest first (ADR-0042 D15).
     if (query.data.cursor) {
+      // Read the anchor as text so it keeps Postgres's microseconds; a JS Date would drop them
+      // and skip rows created later in the same millisecond (ADR-0042 B3).
       const [anchor] = await db
-        .select({ createdAt: enquiries.createdAt })
+        .select({ createdAt: sql<string>`${enquiries.createdAt}::text` })
         .from(enquiries)
         .where(and(eq(enquiries.orgId, session.orgId), eq(enquiries.id, query.data.cursor)))
         .limit(1)
       if (!anchor) throw validation('Invalid cursor')
-      filters.push(sql`(${enquiries.createdAt}, ${enquiries.id}) < (${anchor.createdAt.toISOString()}::timestamptz, ${query.data.cursor}::uuid)`)
+      filters.push(sql`(${enquiries.createdAt}, ${enquiries.id}) < (${anchor.createdAt}::timestamptz, ${query.data.cursor}::uuid)`)
     }
 
     const rows = await db
@@ -64,6 +66,8 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
         createdAt: enquiries.createdAt,
         repliedAt: enquiries.repliedAt,
         redactedAt: enquiries.redactedAt,
+        // Only the first 120 characters leave the database; none once redacted (ADR-0042 B3).
+        messagePreview: sql<string | null>`case when ${enquiries.redactedAt} is null then left(${enquiries.message}, 120) end`,
         photoCount: sql<number>`(select count(*)::int from enquiry_photos ep where ep.org_id = ${enquiries.orgId} and ep.enquiry_id = ${enquiries.id})`,
       })
       .from(enquiries)
@@ -86,6 +90,7 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
         photoCount: redacted.photoCount,
         createdAt: redacted.createdAt.toISOString(),
         repliedAt: redacted.repliedAt?.toISOString() ?? null,
+        messagePreview: redacted.redactedAt ? null : redacted.messagePreview,
       }
     })
 

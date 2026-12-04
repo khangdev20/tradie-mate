@@ -7,19 +7,27 @@ import { templates } from '../schema'
  * Initially each preset uses only the hero section. Add other sections as they are built.
  */
 
+/**
+ * The stored preset JSON may carry a short store description (ADR-0042 B3). It is metadata for
+ * the template store only: GET /v1/templates reads it with `preset->>'description'`, and the
+ * site builder ignores it. No column is added.
+ */
+type SeedPreset = TemplatePreset & { description?: string }
+
 type SeedTemplate = {
   id: string
   name: string
   trades: string[]
-  preset: TemplatePreset
+  preset: SeedPreset
   previewImages: string[]
 }
 
-function heroPreset(templateId: string, variant: string, brandColor: string): TemplatePreset {
+function heroPreset(templateId: string, variant: string, brandColor: string, description: string): SeedPreset {
   return {
     templateId,
     sections: [{ id: 'hero', type: 'hero', variant, hidden: false }],
     theme: { brandColor, buttonShape: 'rounded', stickyCallBar: true },
+    description,
   }
 }
 
@@ -28,21 +36,21 @@ const FREE_TEMPLATES: SeedTemplate[] = [
     id: 'clean',
     name: 'Clean',
     trades: [],
-    preset: heroPreset('clean', 'clean', '#1f6feb'),
+    preset: heroPreset('clean', 'clean', '#1f6feb', 'Plain and quick to read, with your phone number up front.'),
     previewImages: [],
   },
   {
     id: 'photo-first',
     name: 'Photo first',
     trades: [],
-    preset: heroPreset('photo-first', 'photo', '#0f766e'),
+    preset: heroPreset('photo-first', 'photo', '#0f766e', 'A large photo of your work at the top.'),
     previewImages: [],
   },
   {
     id: 'local-services',
     name: 'Local services',
     trades: [],
-    preset: heroPreset('local-services', 'local', '#b45309'),
+    preset: heroPreset('local-services', 'local', '#b45309', 'Puts the suburbs you work in first.'),
     previewImages: [],
   },
 ]

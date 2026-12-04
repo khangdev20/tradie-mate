@@ -6,7 +6,14 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { eq } from 'drizzle-orm'
 import postgres from 'postgres'
 import type { BusinessSession, SessionVerifier } from '@tradiemate/auth'
-import { unsupportedCoreFacade, type CoreApiClient } from '@tradiemate/contracts'
+import {
+  enquiriesListResponseSchema,
+  overviewResponseSchema,
+  templatesListResponseSchema,
+  trafficSummaryResponseSchema,
+  unsupportedCoreFacade,
+  type CoreApiClient,
+} from '@tradiemate/contracts'
 import * as schema from '@tradiemate/business-db/schema'
 import type { SiteDocument } from '@tradiemate/site-schema'
 import { buildApp } from '../src/app'
@@ -341,6 +348,136 @@ describe('facade reads', () => {
         expect(down.statusCode).toBe(502)
       } finally { await failing.instance.close() }
     } finally { await instance.close() }
+  })
+})
+
+describe('website fields (ADR-0042 B3)', () => {
+  const utcDay = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+
+  it('enquiries carry a 120-character preview, null once redacted, never another org\'s', async () => {
+    const long = `Leaking hot water unit in the laundry. ${'Water everywhere. '.repeat(10)}`
+    await db.insert(schema.enquiries).values([
+      { orgId: ORG_A, siteId: siteA, name: 'Pat', phone: '+61400000001', message: long, kind: 'quote' },
+      { orgId: ORG_A, siteId: siteA, name: 'Gone', phone: '+61400000002', message: 'Private details', kind: 'quote', redactedAt: new Date() },
+      { orgId: ORG_B, siteId: siteB, name: 'Other', phone: '+61400000003', message: 'Other org message', kind: 'quote' },
+    ])
+    const { instance } = appFor(makeCore())
+    try {
+      const res = await instance.inject({ url: '/v1/enquiries', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const body = enquiriesListResponseSchema.parse(res.json())
+      const byPhone = new Map(res.json().items.map((e: { phone: string | null; messagePreview: string | null }) => [e.phone, e]))
+      expect(body.items).toHaveLength(2)
+      expect((byPhone.get('+61400000001') as { messagePreview: string }).messagePreview).toBe(long.slice(0, 120))
+      expect((byPhone.get(null) as { messagePreview: string | null }).messagePreview).toBeNull()
+      expect(res.body).not.toContain('Other org message')
+      expect(res.body).not.toContain('Private details')
+    } finally { await instance.close() }
+  })
+
+  it('enquiry paging keeps microsecond order: rows inside one millisecond are not skipped', async () => {
+    // Same defect as Core in B2: the anchor went through a JS Date and lost microseconds.
+    for (const [i, name] of ['One', 'Two', 'Three'].entries()) {
+      await sql`insert into enquiries (org_id, site_id, name, phone, message, kind, created_at)
+        values (${ORG_A}, ${siteA}, ${name}, '+61400000009', 'Same millisecond', 'quote', (${`2026-01-01T00:00:00.000${i + 1}00Z`}::text)::timestamptz)`
+    }
+    const { instance } = appFor(makeCore())
+    try {
+      const seen: string[] = []
+      let cursor: string | null = null
+      do {
+        const url: string = `/v1/enquiries?limit=1${cursor ? `&cursor=${cursor}` : ''}`
+        const res = await instance.inject({ url, headers: headersA })
+        expect(res.statusCode, res.body).toBe(200)
+        const body: { items: Array<{ name: string }>; nextCursor: string | null } = res.json()
+        seen.push(...body.items.map((e) => e.name))
+        cursor = body.nextCursor
+      } while (cursor)
+      expect(seen).toEqual(['Three', 'Two', 'One'])
+    } finally { await instance.close() }
+  })
+
+  it('traffic adds one zero-filled point per UTC day in range', async () => {
+    await db.insert(schema.trafficDaily).values([
+      { orgId: ORG_A, siteId: siteA, day: utcDay(0), source: 'direct', visits: 5 },
+      { orgId: ORG_A, siteId: siteA, day: utcDay(0), source: 'search', visits: 3 },
+      { orgId: ORG_A, siteId: siteA, day: utcDay(-3), source: 'direct', visits: 2 },
+      { orgId: ORG_A, siteId: siteA, day: utcDay(-9), source: 'direct', visits: 40 }, // outside 7 days
+      { orgId: ORG_B, siteId: siteB, day: utcDay(0), source: 'direct', visits: 99 },
+    ])
+    const { instance } = appFor(makeCore())
+    try {
+      const res = await instance.inject({ url: '/v1/traffic?range=7d', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const body = trafficSummaryResponseSchema.parse(res.json())
+      expect(body.series).toEqual([-6, -5, -4, -3, -2, -1, 0].map((d) => ({ date: utcDay(d), visits: d === 0 ? 8 : d === -3 ? 2 : 0 })))
+      expect(body.current.visits).toBe(10)
+
+      const year = trafficSummaryResponseSchema.parse((await instance.inject({ url: '/v1/traffic?range=12m', headers: headersA })).json())
+      expect(year.series).toHaveLength(365)
+      expect(year.series?.at(-1)).toEqual({ date: utcDay(0), visits: 8 })
+    } finally { await instance.close() }
+  })
+
+  it('templates list adds price, currency, description and current; no Stripe price id', async () => {
+    await sql`update templates set stripe_price_id = 'price_secret',
+      preset = preset || '{"description": "Bold photos for harbour-side trades"}'::jsonb where id = 'harbour'`
+    // Org B uses Harbour; that must not mark it current for org A.
+    const [other] = await db.insert(schema.sites).values({ orgId: ORG_B, slug: 'facade-b-harbour', templateId: 'harbour', draft: draft('facade-b-harbour') })
+      .returning({ id: schema.sites.id })
+    const { instance } = appFor(makeCore())
+    try {
+      const res = await instance.inject({ url: '/v1/templates', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const body = templatesListResponseSchema.parse(res.json())
+      expect(res.body).not.toContain('price_secret')
+      expect(res.body).not.toContain('stripePriceId')
+      const byId = new Map(body.templates.map((t) => [t.id, t]))
+      expect(byId.get('clean')).toMatchObject({ tier: 'free', owned: true, priceCents: 0, currency: 'AUD', description: null, current: true })
+      expect(byId.get('harbour')).toMatchObject({
+        tier: 'paid', owned: false, priceCents: 4900, currency: 'AUD', description: 'Bold photos for harbour-side trades', current: false,
+      })
+    } finally {
+      await instance.close()
+      await db.delete(schema.sites).where(eq(schema.sites.id, other!.id))
+      await sql`update templates set stripe_price_id = null, preset = preset - 'description' where id = 'harbour'`
+    }
+  })
+
+  it('overview native adds month-to-date views and requests and the last publish time', async () => {
+    const monthStart = `${utcDay(0).slice(0, 8)}01`
+    const lastMonth = new Date(Date.parse(`${monthStart}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+    await db.insert(schema.trafficDaily).values([
+      { orgId: ORG_A, siteId: siteA, day: utcDay(0), source: 'direct', visits: 12, requests: 3 },
+      { orgId: ORG_A, siteId: siteA, day: monthStart, source: 'search', visits: 4, requests: 1 },
+      { orgId: ORG_A, siteId: siteA, day: lastMonth, source: 'direct', visits: 100, requests: 50 },
+      { orgId: ORG_B, siteId: siteB, day: utcDay(0), source: 'direct', visits: 99, requests: 9 },
+    ])
+    await db.insert(schema.siteVersions).values([
+      { orgId: ORG_A, siteId: siteA, number: 1, document: draft('facade-a'), publishedAt: new Date('2026-11-20T01:00:00Z') },
+      { orgId: ORG_A, siteId: siteA, number: 2, document: draft('facade-a'), publishedAt: new Date('2026-11-28T05:30:00Z') },
+      { orgId: ORG_A, siteId: siteA, number: 3, document: draft('facade-a') }, // never published
+    ])
+    const { instance } = appFor(makeCore())
+    try {
+      const res = await instance.inject({ url: '/v1/overview', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const { native } = res.json()
+      expect(native).toMatchObject({
+        viewsThisMonth: 16, // today and the 1st, whether or not they are the same day
+        requestsThisMonth: 4,
+        lastPublishedAt: '2026-11-28T05:30:00.000Z',
+      })
+      expect(native.viewsLast7Days).toBeGreaterThanOrEqual(12)
+      expect(overviewResponseSchema.shape.native.parse(native)).toBeTruthy()
+    } finally { await instance.close() }
+
+    const other = appFor(makeCore())
+    try {
+      // Org A's sessions only: an org with nothing published gets null.
+      await db.delete(schema.siteVersions).where(eq(schema.siteVersions.orgId, ORG_A))
+      expect((await other.instance.inject({ url: '/v1/overview', headers: headersA })).json().native.lastPublishedAt).toBeNull()
+    } finally { await other.instance.close() }
   })
 })
 
@@ -733,7 +870,7 @@ describe('OpenAPI document', () => {
       expect(doc.components.schemas.MeResponse.properties.profiles).toBeTruthy()
       expect(doc.components.schemas.MeResponse.properties.plan.properties.website.type).toBe('boolean')
       expect(doc.components.schemas.CustomersPage.properties.items.type).toBe('array')
-      for (const p of ['/v1/customers', '/v1/customers/{id}/jobs', '/v1/payments/summary', '/v1/reports', '/v1/quotes/nudge', '/v1/reviews/{id}/reply', '/v1/schedule', '/v1/jobs/{id}/assignment', '/v1/sites/{id}/rollback', '/v1/templates/{id}/checkout', '/v1/me/profile', '/v1/overview']) {
+      for (const p of ['/v1/templates', '/v1/customers', '/v1/customers/{id}/jobs', '/v1/payments/summary', '/v1/reports', '/v1/quotes/nudge', '/v1/reviews/{id}/reply', '/v1/schedule', '/v1/jobs/{id}/assignment', '/v1/sites/{id}/rollback', '/v1/templates/{id}/checkout', '/v1/me/profile', '/v1/overview']) {
         expect(doc.paths[p], p).toBeTruthy()
       }
     } finally { await instance.close() }

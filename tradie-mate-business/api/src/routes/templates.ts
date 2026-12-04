@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { FastifyPluginAsync } from 'fastify'
 import type { DB } from '@tradiemate/business-db'
 import { templates } from '@tradiemate/business-db/schema'
@@ -19,21 +19,31 @@ export const templatesRoutes: FastifyPluginAsync<TemplatesRouteOptions> = async 
     await app.requirePlan(session.orgId, 'website')
     const flags = await app.getFreshFlags(session.orgId)
 
+    // ADR-0042 B3: price, currency, an optional description from the preset JSON (no column),
+    // and `current` when one of this org's sites uses the template. The Stripe price id stays server-side.
     const rows = await db
       .select({
         id: templates.id,
         name: templates.name,
         trades: templates.trades,
         tier: templates.tier,
-        stripePriceId: templates.stripePriceId,
         previewImages: templates.previewImages,
+        priceCents: templates.priceCents,
+        currency: templates.currency,
+        description: sql<string | null>`${templates.preset}->>'description'`,
+        // The outer table is named in full: a lone column would bind to the inner `sites` row.
+        current: sql<boolean>`exists (select 1 from sites s where s.org_id = ${session.orgId}
+          and s.template_id = "templates"."id" and s.status <> 'archived')`,
       })
       .from(templates)
       .where(eq(templates.status, 'live'))
+      .orderBy(templates.sortOrder, templates.name)
 
     return {
       templates: rows.map((t) => ({
         ...t,
+        description: t.description ?? null,
+        current: t.current === true,
         owned: t.tier === 'free' || app.planFlagOn(flags, `template:${t.id}`),
       })),
     }
