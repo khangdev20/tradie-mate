@@ -1,4 +1,4 @@
-import type { CoreEvent } from './events'
+import type { CoreEvent, StorefrontSnapshot } from './events'
 import type { OrgEntitlements } from './core-client'
 
 /**
@@ -15,6 +15,7 @@ export const BUSINESS_QUEUES = {
 /** apply-event: from /events/core or when the API fetches fresh flags. */
 export type ApplyEventJob =
   | { kind: 'core-event'; raw: CoreEvent }
+  | { kind: 'snapshot-pull'; snapshot: StorefrontSnapshot }
   | { kind: 'entitlements-pull'; orgId: string; version: number; flags: OrgEntitlements['flags'] }
 
 /** build-site: triggered by a publish or an event that requires rebuilding a live site. */

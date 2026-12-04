@@ -23,6 +23,7 @@ export const createJobFromEnquiryBodySchema = z.object({
   customerEmail: z.string().email().optional(),
   suburb: z.string().max(100).optional(),
   message: z.string().min(1).max(5000),
+  sourceChannel: z.string().max(50).optional(),
   photoKeys: z.array(z.string().min(1).max(512)).max(20).optional(),
 })
 

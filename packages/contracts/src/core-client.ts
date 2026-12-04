@@ -1,3 +1,4 @@
+import type { StorefrontSnapshot } from './events'
 import type { EntitlementKey } from '@tradiemate/domain'
 import type {
   CreateJobFromEnquiryBody,
@@ -60,6 +61,9 @@ export type CursorPage<T> = { items: T[]; nextCursor: string | null }
 export interface CoreApiClient {
   /** GET /internal/orgs/:id/entitlements — source of truth for plan entitlements. */
   getOrgEntitlements(orgId: string): Promise<OrgEntitlements>
+  getStorefrontStatus?(orgId: string): Promise<{ active: boolean; publicationEpoch: number }>
+  getStorefrontSnapshot?(orgId: string): Promise<StorefrontSnapshot>
+  listActiveOrgs?(cursor?: string): Promise<CursorPage<{ id: string; version: number }>>
 
   /** POST /internal/orgs/:orgId/jobs/from-enquiry */
   createJobFromEnquiry(input: CreateJobFromEnquiryInput): Promise<CreateJobFromEnquiryResponse>

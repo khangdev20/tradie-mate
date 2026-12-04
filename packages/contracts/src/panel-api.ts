@@ -352,7 +352,7 @@ export const trafficBreakdownResponseSchema = z.object({
 
 // —— Public ingest ——
 export const publicEnquiryBodySchema = z.object({
-  hostname: z.string().min(1).max(253),
+  hostname: z.string().min(1).max(253).optional(),
   name: z.string().min(1).max(120),
   phone: z.string().min(5).max(40),
   message: z.string().min(1).max(4000),
@@ -370,7 +370,7 @@ export const publicEnquiryResponseSchema = z.object({
 })
 
 export const publicTrackBodySchema = z.object({
-  hostname: z.string().min(1).max(253),
+  hostname: z.string().min(1).max(253).optional(),
   kind: z.enum(['view', 'call_tap', 'quote_request', 'booking', 'payment']),
   path: z.string().max(500).optional(),
   source: z.enum(['search', 'direct', 'social', 'tradiemate', 'referral', 'other']).optional(),

@@ -12,11 +12,16 @@
     "./panel": {
       "types": "./dist/panel.d.ts",
       "default": "./dist/panel.js"
+    },
+    "./tenant-db": {
+      "types": "./dist/tenant-db.d.ts",
+      "default": "./dist/tenant-db.js"
     }
   },
   "scripts": {
     "build": "tsc",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "openapi:core": "npm run build && node scripts/export-core-openapi.mjs"
   },
   "dependencies": {
     "@tradiemate/domain": "*",

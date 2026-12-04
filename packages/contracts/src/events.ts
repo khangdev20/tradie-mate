@@ -19,6 +19,8 @@ export const EVENT_TYPES = [
   'member.removed',
   'review.added',
   'account.deleted',
+  'organization.updated',
+  'organization.suspended',
 ] as const
 
 export type EventType = (typeof EVENT_TYPES)[number]
@@ -72,6 +74,39 @@ export const accountDeletedEvent = baseEvent.extend({
   userId: z.string().uuid(),
 })
 
+export const publicOrgProfile = z.object({
+  name: z.string().min(1),
+  phone: z.string().nullable(),
+  address: z.string().nullable(),
+  abn: z.string().nullable(),
+})
+
+const orgUpdatedEvent = baseEvent.extend({
+  type: z.literal('organization.updated'),
+  active: z.literal(true),
+  publicationEpoch: z.number().int().nonnegative().default(0),
+  profile: publicOrgProfile,
+})
+
+const orgSuspendedEvent = baseEvent.extend({
+  type: z.literal('organization.suspended'),
+  active: z.literal(false),
+  publicationEpoch: z.number().int().nonnegative().default(0),
+  profile: publicOrgProfile,
+})
+
+export const storefrontSnapshot = z.object({
+  orgId: z.string().uuid(),
+  version: z.number().int().nonnegative(),
+  active: z.boolean(),
+  publicationEpoch: z.number().int().nonnegative().default(0),
+  profile: publicOrgProfile,
+  flags: z.record(z.union([z.boolean(), z.number()])),
+})
+
+export type StorefrontSnapshot = z.infer<typeof storefrontSnapshot>
+export type PublicOrgProfile = z.infer<typeof publicOrgProfile>
+
 export const coreEvent = z.discriminatedUnion('type', [
   entitlementsChangedEvent,
   documentCheckedEvent,
@@ -80,6 +115,8 @@ export const coreEvent = z.discriminatedUnion('type', [
   memberRemovedEvent,
   reviewAddedEvent,
   accountDeletedEvent,
+  orgUpdatedEvent,
+  orgSuspendedEvent,
 ])
 
 export type CoreEvent = z.infer<typeof coreEvent>
