@@ -104,6 +104,8 @@ N/A — Backend/Infra only (CI workflows, shell/node scripts, package scripts). 
 
 **Neon baseline `[NEON-APPLIED]`:** keep `0013` at `cb2261e1…` (commit `3d8a823`) and `0014` at `a01e995d…` (commit `af2a1ed`). Current `0014` already matched Neon (no content change). In-place invoice-sequence edits from `4a6a8d9` move to forward migration `0015`. The `af2a1ed` schema `CREATE` grant is already in Neon’s `0014`; `0015` only ensures `resolve_api_key` ownership idempotently.
 
+**One-time immutability transition** (recorded in `scripts/migration-immutability-transitions.json`): Core `0014` may change from `eb07d71c…` (`origin/dev`) to `a01e995d…` (Neon-applied). Reason: `applied hash on Neon; see ADR-0046`. No other migration gets an exception.
+
 ---
 
 ## 5. Human Sign-off
