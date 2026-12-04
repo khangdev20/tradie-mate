@@ -12,6 +12,7 @@ export function LoadMore({
   loaded,
   noun,
   singular = noun.replace(/s$/, ''),
+  total,
   hasMore,
   loading,
   onLoadMore,
@@ -21,6 +22,8 @@ export function LoadMore({
   noun: string
   /** Singular noun; defaults to `noun` without its final "s". */
   singular?: string
+  /** Total available behind the pages, when a count is known; renders "25 of 41". */
+  total?: number
   hasMore: boolean
   loading: boolean
   onLoadMore: () => void
@@ -35,10 +38,14 @@ export function LoadMore({
     }
   }, [loading, hasMore])
 
+  const countText = total == null
+    ? `Showing ${loaded} loaded ${loaded === 1 ? singular : noun}`
+    : `Showing ${loaded} of ${total} ${total === 1 ? singular : noun}`
+
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-tm-os-muted">
       <p ref={statusRef} role="status" tabIndex={-1}>
-        Showing {loaded} loaded {loaded === 1 ? singular : noun}{hasMore ? '. More to load.' : '.'}
+        {countText}{hasMore ? '. More to load.' : '.'}
       </p>
       {hasMore ? (
         <Button
