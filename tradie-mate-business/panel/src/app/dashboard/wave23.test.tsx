@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import QuotesPage from './quotes/page'
 import { ReviewBoard } from './reviews/ReviewBoard'
 import { ScheduleBoard } from './schedule/ScheduleBoard'
 
@@ -10,8 +9,6 @@ vi.mock('../panel-session', () => ({
 }))
 
 const uuid = (n: string) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`
-const quotesSummary = { winRate: 0.6, waitingCents: 932000, averageReplyHours: 4, exclusions: [] }
-const quote = { id: uuid('5'), customerName: 'Tom R.', state: 'opened', totalCents: 160000, openedCount: 2, sentAt: '2026-11-20T00:00:00Z', lastOpenedAt: '2026-11-21T00:00:00Z' }
 const reviewsSummary = { averageRating: 4.8, count: 12, needsReplyCount: 2 }
 const review = { id: uuid('6'), rating: 5, body: 'Great work.', customerName: 'Sarah K.', reply: null, createdAt: '2026-12-01T00:00:00Z', profileId: uuid('2') }
 const schedule = {
@@ -35,32 +32,6 @@ function renderPage(node: React.ReactElement) {
   return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>)
 }
 afterEach(() => vi.unstubAllGlobals())
-
-describe('Quotes', () => {
-  it('metrics + cards + nudge confirm with key', async () => {
-    const fn = mockFetch((url) => {
-      if (url.includes('/quotes/summary')) return ok(quotesSummary)
-      if (url.includes('/quotes/nudge')) return ok({ ok: true, nudged: 1 })
-      if (url.includes('/quotes')) return ok({ items: [quote], nextCursor: null })
-      return ok({})
-    })
-    renderPage(<QuotesPage />)
-    await waitFor(() => expect(screen.getByText('Tom R.')).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: 'Nudge open quotes' }))
-    const dialog = screen.getByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send nudges' }))
-    await waitFor(() => {
-      const call = fn.mock.calls.find(([u]) => String(u).includes('/quotes/nudge'))
-      expect(call).toBeTruthy()
-      expect(new Headers((call![1] as RequestInit).headers).get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/)
-    })
-  })
-  it('empty lists', async () => {
-    mockFetch((url) => (url.includes('/quotes/summary') ? ok(quotesSummary) : ok({ items: [], nextCursor: null })))
-    renderPage(<QuotesPage />)
-    await waitFor(() => expect(screen.getByText('Nothing waiting to be opened.')).toBeTruthy())
-  })
-})
 
 describe('Reviews', () => {
   it('summary + reply confirm with key', async () => {

@@ -8,11 +8,12 @@ import {
   SampleAction,
   ButtonLink,
   Button,
+  TextLink,
   cn,
 } from "@tradiemate/ui";
 import { editorHref } from "../_links";
 import { useQuotes, useQuotesSummary, useNudgeQuotes } from "../../../lib/queries/facade";
-import { quoteMetrics, toQuoteCard, type QuoteCard } from "../../../lib/adapters/wave23";
+import { quoteMetrics, quoteWon, toQuoteCard, type QuoteCard } from "../../../lib/adapters/wave23";
 import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
@@ -24,11 +25,12 @@ export default function QuotesPage() {
   const [confirming, setConfirming] = useState(false);
   const intentKey = useRef("");
   const cards = quotes.items.map(toQuoteCard);
+  const won = summary.data ? quoteWon(summary.data) : null;
   // Core counts exactly who a nudge would text (ADR-0042 D6). Older Core omits it.
   const eligible = summary.data?.nudgeEligibleCount;
   const unopened = cards.filter((c) => c.state === "notOpened");
   const opened = cards.filter((c) => c.state === "opened");
-  const won = cards.filter((c) => c.state === "accepted");
+  const wonCards = cards.filter((c) => c.state === "accepted");
   const lost = cards.filter((c) => c.state === "declined" || c.state === "expired");
   const canNudge = eligible === undefined ? opened.length + unopened.length > 0 : eligible > 0;
 
@@ -39,9 +41,25 @@ export default function QuotesPage() {
       {summary.error && <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />}
       {summary.data && (
         <div className="mt-[22px]">
-          <MetricCards items={quoteMetrics(summary.data).map((m) => ({ ...m, note: null }))} />
+          <MetricCards items={quoteMetrics(summary.data).map((m) => ({ label: m.label, value: m.value, note: m.note ?? null }))} />
         </div>
       )}
+      {won && won.count > 0 ? (
+        <section className="mt-[22px]" aria-labelledby="won-this-month">
+          <CardHeading><span id="won-this-month">Won this month</span> <span className="font-normal text-tm-muted">{won.count} · {won.total}</span></CardHeading>
+          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {won.items.map((w) => (
+              <div key={w.id} className="rounded-[14px] border border-tm-hairline bg-tm-surface px-4 py-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate text-[13px] font-medium">{w.name}</span>
+                  <span className="shrink-0 text-[13px] font-semibold tabular-nums">{w.amount}</span>
+                </div>
+                {w.jobTitle ? <p className="mt-0.5 truncate text-[12px] text-tm-muted">{w.jobTitle}</p> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {quotes.error && <ErrorState message={quotes.error.message} onRetry={() => quotes.refetch()} />}
       {nudge.error && <ErrorState message={nudge.error.message} />}
       <div className="mt-[22px] grid items-start gap-[18px] lg:grid-cols-2">
@@ -68,8 +86,8 @@ export default function QuotesPage() {
       </div>
       <div className="mt-[18px] grid items-start gap-[18px] lg:grid-cols-2">
         <section className="min-w-0">
-          <CardHeading>Won <span className="font-normal text-tm-muted">{won.length}</span></CardHeading>
-          <div className="mt-2.5 space-y-2.5">{won.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
+          <CardHeading>Won <span className="font-normal text-tm-muted">{wonCards.length}</span></CardHeading>
+          <div className="mt-2.5 space-y-2.5">{wonCards.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
         </section>
         <section className="min-w-0">
           <CardHeading>Lost / expired <span className="font-normal text-tm-muted">{lost.length}</span></CardHeading>
@@ -108,17 +126,26 @@ function QuoteTag({ tone, children }: { tone: "warning" | "neutral" | "positive"
 }
 
 function QuoteCardView({ quote }: { quote: QuoteCard }) {
+  const jobLine = [quote.jobTitle, quote.suburb].filter(Boolean).join(" · ");
   return (
     <div className="rounded-[14px] border border-tm-hairline bg-tm-surface px-4 py-3.5">
       <div className="flex justify-between gap-2.5">
         <div className="min-w-0">
           <h3 className="truncate text-[13px]! font-medium">{quote.name}</h3>
+          {jobLine ? <p className="mt-0.5 truncate text-[12px] text-tm-muted">{jobLine}</p> : null}
         </div>
         <span className="shrink-0 text-[13px] font-semibold tabular-nums">{quote.amount}</span>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <QuoteTag tone={quote.ageTone}>{quote.age}</QuoteTag>
         <QuoteTag tone={quote.statusTone}>{quote.status}</QuoteTag>
+        {quote.customerId ? (
+          <span className="ml-auto">
+            <TextLink href={`/dashboard/customers?customer=${quote.customerId}`}>
+              View customer<span className="sr-only"> {quote.name}</span>
+            </TextLink>
+          </span>
+        ) : null}
       </div>
     </div>
   );

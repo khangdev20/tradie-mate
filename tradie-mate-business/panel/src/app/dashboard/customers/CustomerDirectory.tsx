@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Avatar,
   ButtonLink,
@@ -51,7 +52,9 @@ export function CustomerDirectory() {
     ? [...baseColumns.slice(0, 3), owingColumn, spentColumn, baseColumns[3]!]
     : baseColumns;
   const [query, setQuery] = useState("");
-  const [selection, setSelection] = useState<string | null>(null);
+  // Deep link from "View customer" on Quotes: preselect this id when present (ADR-0042 B1).
+  const linkedCustomer = useSearchParams().get("customer");
+  const [selection, setSelection] = useState<string | null>(linkedCustomer);
   const search = query.trim().toLowerCase();
   const rows = customers.items.map((c) => toCustomerRow(c));
   const visible = rows.filter((c) => filters[filter](c) &&

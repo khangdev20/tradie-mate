@@ -7,6 +7,7 @@ let role: 'owner' | 'manager' = 'owner'
 vi.mock('../../panel-session', () => ({
   usePanelSession: () => ({ accountId: 'a', profileId: 'p', orgId: 'o', role, expiresAt: '2026-12-04T00:00:00Z' }),
 }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
 const customer = {
   id: '11111111-1111-4111-8111-111111111111',

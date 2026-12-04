@@ -146,16 +146,49 @@ export function reportByProfile(r: ReportsSummary): ReportPersonRow[] {
 }
 
 // —— Quotes ——
-export type QuoteMetric = { label: string; value: string }
+export type QuoteMetric = { label: string; value: string; note?: string | null; noteTone?: ChangeTone }
 export function quoteMetrics(s: QuotesSummary): QuoteMetric[] {
-  return [
-    { label: 'Win rate', value: s.winRate == null ? '–' : `${Math.round(s.winRate * 100)}%` },
+  const prev = s.previous ?? null
+  const winPct = s.winRate == null ? null : Math.round(s.winRate * 100)
+  const prevWinPct = prev?.winRate == null ? null : Math.round(prev.winRate * 100)
+  const metrics: QuoteMetric[] = [
+    {
+      label: 'Win rate', value: winPct == null ? '–' : `${winPct}%`,
+      note: winPct == null ? null : changeNote(winPct, prevWinPct, 'last month'),
+      noteTone: changeTone(winPct ?? 0, prevWinPct),
+    },
     { label: 'Waiting on a yes', value: formatAUD(s.waitingCents) },
     // Time customers take to accept or decline, not the tradie's reply time (ADR-0042 D6b).
     { label: 'Customers answer in', value: s.averageReplyHours == null ? '–' : `${s.averageReplyHours}h` },
   ]
+  // Average won quote (ADR-0042 B4). Only when the period had a won quote.
+  if (s.averageWonCents != null) {
+    metrics.push({
+      label: 'Average won quote', value: formatAUD(s.averageWonCents),
+      note: changeNote(s.averageWonCents, prev?.averageWonCents, 'last month'),
+      noteTone: changeTone(s.averageWonCents, prev?.averageWonCents),
+    })
+  }
+  return metrics
 }
-export type QuoteCard = { id: string; name: string; amount: string; age: string; ageTone: 'warning' | 'neutral' | 'positive'; status: string; statusTone: 'warning' | 'neutral' | 'positive'; state: QuoteListItem['state'] }
+
+/** Quotes won this month to date (ADR-0042 B5). `null` on older Core; empty until a quote writer exists. */
+export type QuoteWon = { count: number; total: string; items: { id: string; name: string; jobTitle: string | null; amount: string }[] }
+export function quoteWon(s: QuotesSummary): QuoteWon | null {
+  if (!s.won) return null
+  return {
+    count: s.won.count,
+    total: formatAUD(s.won.totalCents),
+    items: s.won.items.map((w) => ({
+      id: w.quoteId,
+      name: w.customerName ?? 'Customer',
+      jobTitle: w.jobTitle,
+      amount: formatAUD(w.totalCents),
+    })),
+  }
+}
+
+export type QuoteCard = { id: string; name: string; customerId: string | null; jobTitle: string | null; suburb: string | null; amount: string; age: string; ageTone: 'warning' | 'neutral' | 'positive'; status: string; statusTone: 'warning' | 'neutral' | 'positive'; state: QuoteListItem['state'] }
 const QUOTE_STATE: Record<QuoteListItem['state'], { status: string; tone: 'warning' | 'neutral' | 'positive' }> = {
   notOpened: { status: 'Not opened', tone: 'warning' },
   opened: { status: 'Opened', tone: 'neutral' },
@@ -169,6 +202,9 @@ export function toQuoteCard(q: QuoteListItem): QuoteCard {
   return {
     id: q.id,
     name: q.customerName ?? 'Customer',
+    customerId: q.customerId ?? null,
+    jobTitle: q.jobTitle ?? null,
+    suburb: q.suburb ?? null,
     amount: formatAUD(q.totalCents),
     age: q.sentAt ? `${days}d` : '—',
     ageTone: days > 5 ? 'warning' : 'neutral',
