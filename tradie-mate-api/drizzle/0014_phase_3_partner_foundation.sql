@@ -77,7 +77,7 @@ BEGIN
   END LOOP;
 END $$;
 --> statement-breakpoint
-GRANT CREATE ON SCHEMA app_private TO CURRENT_USER;
+GRANT CREATE ON SCHEMA app_private TO tm_core_lookup;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION app_private.resolve_api_key(hash text)
 RETURNS TABLE (
@@ -106,7 +106,7 @@ DROP POLICY IF EXISTS lookup_api_keys ON api_keys;
 --> statement-breakpoint
 CREATE POLICY lookup_api_keys ON api_keys FOR SELECT TO tm_core_lookup USING (true);
 --> statement-breakpoint
-REVOKE CREATE ON SCHEMA app_private FROM CURRENT_USER;
+REVOKE CREATE ON SCHEMA app_private FROM tm_core_lookup;
 --> statement-breakpoint
 GRANT SELECT, UPDATE (status, lease_id, lease_until, attempt_count, next_attempt_at, last_error, response_status, delivered_at)
   ON webhook_deliveries TO tm_core_dispatch;
