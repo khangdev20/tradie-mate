@@ -21,7 +21,7 @@ const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreDat
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{business?.name ?? site.slug}</title>
-    <style define:vars={{ accent: site.themeOverrides?.brandColor ?? '#285A3B' }}>
+    <style is:global define:vars={{ accent: site.themeOverrides?.brandColor ?? '#285A3B' }}>
       :root { --brand: #285A3B; }
       body { margin: 0; font-family: 'Inter', system-ui, sans-serif; color: #1a1a1a; }
       .tm-hero { border-top: 4px solid var(--accent); padding: 64px 20px; text-align: center; }
@@ -82,8 +82,9 @@ const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreDat
               status.textContent = 'Enquiry sent.'
             } else if (response.status === 429) {
               const seconds = Number(response.headers.get('Retry-After'))
+              const minutes = Math.ceil(seconds / 60)
               status.textContent = seconds > 0
-                ? `Too many enquiries. Try again in ${Math.ceil(seconds / 60)} minutes.`
+                ? `Too many enquiries. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
                 : 'Too many enquiries. Try again later.'
             } else if (response.status === 404) {
               status.textContent = 'This site is currently unavailable.'

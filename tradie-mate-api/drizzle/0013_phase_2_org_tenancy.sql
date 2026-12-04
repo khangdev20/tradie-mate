@@ -53,38 +53,41 @@ BEGIN
   IF offending IS NOT NULL THEN RAISE EXCEPTION 'Conflicting invoice number near %', offending; END IF;
 END $$;
 --> statement-breakpoint
--- Staging table (not TEMP): drizzle-kit commits between statement-breakpoints,
--- so ON COMMIT DROP would erase the counters before the INSERT below.
-CREATE TABLE phase2_invoice_counters AS
-WITH mapped AS (
-  SELECT coalesce(
-    (SELECT CASE WHEN count(DISTINCT i.org_id) = 1 THEN (array_agg(DISTINCT i.org_id))[1] END
-      FROM invoices i WHERE i.tradie_id = s.org_id),
-    (SELECT o.id FROM organisations o WHERE o.owner_id = s.org_id AND o.kind = 'personal')
-  ) AS org_id, s.counter
-  FROM invoice_sequence s
-)
-SELECT org_id, max(counter)::int AS counter
-FROM (SELECT org_id, counter FROM mapped UNION ALL SELECT org_id, sequence_number FROM invoices) counters
-GROUP BY org_id;
---> statement-breakpoint
-DO $$ BEGIN
+-- Group counter staging and the rewrite in one statement so the temporary
+-- rows stay on the same connection throughout the conversion.
+DO $$
+BEGIN
+  CREATE TEMP TABLE phase2_invoice_counters ON COMMIT DROP AS
+  WITH mapped AS (
+    SELECT coalesce(
+      (SELECT CASE WHEN count(DISTINCT i.org_id) = 1 THEN (array_agg(DISTINCT i.org_id))[1] END
+        FROM invoices i WHERE i.tradie_id = s.org_id),
+      (SELECT o.id FROM organisations o WHERE o.owner_id = s.org_id AND o.kind = 'personal')
+    ) AS org_id, s.counter
+    FROM invoice_sequence s
+  )
+  SELECT org_id, max(counter)::int AS counter
+  FROM (SELECT org_id, counter FROM mapped UNION ALL SELECT org_id, sequence_number FROM invoices) counters
+  GROUP BY org_id;
+
   IF EXISTS (SELECT 1 FROM phase2_invoice_counters WHERE org_id IS NULL) THEN
     RAISE EXCEPTION 'Unresolved invoice sequence organisation';
   END IF;
+
+  DELETE FROM invoice_sequence;
+  INSERT INTO invoice_sequence (org_id, counter) SELECT org_id, counter FROM phase2_invoice_counters;
 END $$;
 --> statement-breakpoint
-DELETE FROM invoice_sequence;
+ALTER TABLE "customers" ALTER COLUMN "org_id" SET NOT NULL; -- allow: ADR-0041
 --> statement-breakpoint
-INSERT INTO invoice_sequence (org_id, counter) SELECT org_id, counter FROM phase2_invoice_counters;
+ALTER TABLE "jobs" ALTER COLUMN "org_id" SET NOT NULL; -- allow: ADR-0041
 --> statement-breakpoint
-DROP TABLE phase2_invoice_counters;
+ALTER TABLE "invoices" ALTER COLUMN "org_id" SET NOT NULL; -- allow: ADR-0041
 --> statement-breakpoint
-ALTER TABLE "customers" ALTER COLUMN "org_id" SET NOT NULL;--> statement-breakpoint
-ALTER TABLE "jobs" ALTER COLUMN "org_id" SET NOT NULL;--> statement-breakpoint
-ALTER TABLE "invoices" ALTER COLUMN "org_id" SET NOT NULL;--> statement-breakpoint
-ALTER TABLE "payment_events" ALTER COLUMN "org_id" SET NOT NULL;--> statement-breakpoint
-ALTER TABLE "payouts" ALTER COLUMN "org_id" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "payment_events" ALTER COLUMN "org_id" SET NOT NULL; -- allow: ADR-0041
+--> statement-breakpoint
+ALTER TABLE "payouts" ALTER COLUMN "org_id" SET NOT NULL; -- allow: ADR-0041
+--> statement-breakpoint
 ALTER TABLE "jobs" ADD COLUMN "enquiry_id" uuid;--> statement-breakpoint
 ALTER TABLE "organisations" ADD COLUMN "public_phone" text;--> statement-breakpoint
 ALTER TABLE "organisations" ADD COLUMN "public_address" text;--> statement-breakpoint

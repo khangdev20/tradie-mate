@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import {
   Button,
   DashboardPage,
@@ -51,6 +51,11 @@ export function ScheduleBoard() {
   const intentKey = useRef("");
 
   const data = schedule.data;
+
+  useEffect(() => {
+    if (!data || !window.location.hash.startsWith("#job-")) return;
+    document.getElementById(window.location.hash.slice(1))?.focus();
+  }, [data]);
   const people = data ? schedulePeople(data) : [];
   const days = data?.days.map((d) => d.day) ?? [];
   const unassigned = data ? scheduleUnassigned(data) : [];
@@ -158,6 +163,8 @@ export function ScheduleBoard() {
                           {cellJobs.map((job) => (
                             <div
                               key={job.id}
+                              id={`job-${job.id}`}
+                              tabIndex={-1}
                               draggable
                               onDragStart={(e) => { e.dataTransfer.setData("text/plain", job.id); onDragStart(job.id); }}
                               onDragEnd={onDragEnd}
@@ -200,6 +207,7 @@ export function ScheduleBoard() {
             {unassigned.length ? unassigned.map((job) => (
               <button
                 key={job.id}
+                id={`job-${job.id}`}
                 type="button"
                 aria-pressed={picked === job.id}
                 draggable

@@ -1,7 +1,7 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { fetchEnquiries, fetchEnquiry, fetchTemplates, fetchTraffic } from '../api/website'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { acceptEnquiry, fetchEnquiries, fetchEnquiry, fetchTemplates, fetchTraffic } from '../api/website'
 import type { EnquiryListItem } from '../api/website'
 import { usePanelSession } from '../../app/panel-session'
 import { scopedKey } from './keys'
@@ -25,6 +25,19 @@ export function useEnquiry(id: string | undefined) {
     queryKey: scopedKey(orgId, profileId, 'enquiry', id ?? 'none'),
     queryFn: () => fetchEnquiry(id as string),
     enabled: !!id,
+  })
+}
+
+export function useAcceptEnquiry() {
+  const { orgId, profileId } = usePanelSession()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { id: string; key: string }) => acceptEnquiry(input.id, profileId, input.key),
+    onSuccess: (_result, { id }) => {
+      void client.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'enquiry', id) })
+      void client.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'enquiries') })
+      void client.invalidateQueries({ queryKey: scopedKey(orgId, profileId, 'schedule') })
+    },
   })
 }
 

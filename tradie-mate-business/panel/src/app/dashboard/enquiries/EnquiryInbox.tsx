@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Avatar,
+  Button,
   ButtonLink,
   DashCard,
   Eyebrow,
@@ -13,9 +14,10 @@ import {
   focusRing,
   type StatusTone,
 } from "@tradiemate/ui";
-import { useEnquiries, useEnquiry } from "../../../lib/queries/website";
+import { useAcceptEnquiry, useEnquiries, useEnquiry } from "../../../lib/queries/website";
 import { toEnquiryRow, type EnquiryRow } from "../../../lib/adapters/website";
 import { EmptyState, ErrorState, LoadingState } from "../../../components/states";
+import { ConfirmDialog } from "../../../components/confirm";
 import { LoadMore } from "../../../components/load-more";
 import { formatDateTime } from "../../../lib/format";
 
@@ -58,6 +60,16 @@ export function EnquiryInbox() {
   const [selection, setSelection] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === selection) ?? rows[0];
   const detail = useEnquiry(selected?.id);
+  const accept = useAcceptEnquiry();
+  const [intent, setIntent] = useState<{ id: string; name: string; key: string } | null>(null);
+  const [booked, setBooked] = useState<{ enquiryId: string; jobId: string } | null>(null);
+  const confirmationLink = useRef<HTMLAnchorElement>(null);
+  const closeConfirmation = useCallback(() => setIntent(null), []);
+  const acceptedJobId = booked?.enquiryId === selected?.id ? booked?.jobId : detail.data?.jobId;
+
+  useEffect(() => {
+    if (booked) confirmationLink.current?.focus();
+  }, [booked]);
 
   return (
     <>
@@ -65,6 +77,15 @@ export function EnquiryInbox() {
         {FILTERS.map(({ label }) => (
           <FilterChip key={label} selected={filter === label} onSelect={() => setFilter(label)}>{label}</FilterChip>
         ))}
+      </div>
+      <div role="status" aria-live="polite">
+        {booked && (
+          <p className="mt-4 text-tm-cta">
+            Enquiry booked.{" "}
+            <a ref={confirmationLink} className={cn("inline-flex min-h-11 items-center underline", focusRing)}
+              href={`/dashboard/schedule#job-${booked.jobId}`}>View booked job</a>
+          </p>
+        )}
       </div>
       {enquiries.isLoading && <LoadingState label="Loading enquiries" />}
       {enquiries.error && <ErrorState message={enquiries.error.message} onRetry={() => enquiries.refetch()} />}
@@ -135,14 +156,17 @@ export function EnquiryInbox() {
                   </div>
                 ) : null}
               </div>
-              {selected.status === "booked" ? (
+              {selected.status === "booked" || acceptedJobId ? (
                 <p className="mt-5 flex items-center gap-2 text-[13px] font-medium text-tm-cta">
                   <Icon name="check" size={16} />
                   In your Jobs. {selected.name.split(" ")[0]} is in your Customers.
                 </p>
               ) : (
                 <div className="mt-[22px] flex flex-wrap gap-2.5">
-                  <ButtonLink href="/dashboard/schedule" size="sm">Add to my jobs</ButtonLink>
+                  <Button size="sm" className="min-h-12!" onClick={() => {
+                    accept.reset();
+                    setIntent({ id: selected.id, name: selected.name, key: crypto.randomUUID() });
+                  }}>Add to my jobs</Button>
                   <ButtonLink href="/dashboard/quotes" size="sm" variant="secondary">Send a quote</ButtonLink>
                   <SampleAction size="sm" variant="secondary">{selected.status === "replied" ? "Replied" : "Reply by text"}</SampleAction>
                 </div>
@@ -154,6 +178,25 @@ export function EnquiryInbox() {
           </div>
         ) : null}
       </div>
+      <ConfirmDialog
+        open={!!intent}
+        title="Add this enquiry to your jobs?"
+        confirmLabel="Add job"
+        pending={accept.isPending}
+        onCancel={closeConfirmation}
+        onConfirm={() => {
+          if (!intent) return;
+          accept.mutate(intent, {
+            onSuccess: ({ jobId }) => {
+              setBooked({ enquiryId: intent.id, jobId });
+              closeConfirmation();
+            },
+          });
+        }}
+      >
+        Create a job for {intent?.name} and mark the enquiry as booked.
+        {accept.error && <p role="alert" className="mt-3 text-tm-danger">{accept.error.message}</p>}
+      </ConfirmDialog>
     </>
   );
 }

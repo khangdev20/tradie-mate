@@ -72,6 +72,7 @@ export default function SitesPage() {
       <div className="panel-bar">
         <div aria-live="polite">
           {publish.isPending && <span>Publishing…</span>}
+          {publish.isSuccess && <span>Site build queued.</span>}
           {create.isPending && <span>Creating…</span>}
         </div>
         <button

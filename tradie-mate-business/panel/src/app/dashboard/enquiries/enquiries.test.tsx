@@ -16,7 +16,7 @@ const enquiry = {
 const detail = { ...enquiry, message: 'Hot water unit is leaking in the laundry. Water pooling under it.', email: null, customerId: null, jobId: null, closedReason: null, photos: [] }
 
 function mockFetch(handler: (url: string) => { body?: unknown; status?: number }) {
-  const fn = vi.fn(async (url: string) => {
+  const fn = vi.fn(async (url: string, _init?: RequestInit) => {
     const r = handler(url)
     const status = r.status ?? 200
     return { ok: status < 400, status, json: async () => r.body ?? {} }
@@ -61,6 +61,42 @@ describe('Enquiries', () => {
       const call = fn.mock.calls.find(([u]) => /\/v1\/enquiries\?.*status=booked/.test(String(u)))
       expect(call).toBeTruthy()
     })
+  })
+
+  it('confirms an accept, preserves its key after a lost response and links to the booked job', async () => {
+    const jobId = uuid('3')
+    let attempts = 0
+    const fn = mockFetch((url) => {
+      if (url.endsWith('/accept')) {
+        attempts++
+        return attempts === 1
+          ? { status: 503, body: { error: 'Try again', code: 'CORE_UNREACHABLE' } }
+          : ok({ status: 'booked', customerId: uuid('4'), jobId })
+      }
+      if (/\/v1\/enquiries\/[0-9a-f-]+$/.test(url)) return ok(detail)
+      return ok({ items: [enquiry], nextCursor: null })
+    })
+    renderPage()
+    const add = await screen.findByRole('button', { name: 'Add to my jobs' })
+    add.focus()
+    fireEvent.click(add)
+    const dialog = screen.getByRole('dialog', { name: 'Add this enquiry to your jobs?' })
+    expect(dialog.textContent).toContain('Sarah K.')
+    expect(document.activeElement?.textContent).toBe('Add job')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add job' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Try again')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add job' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add job' }))
+    const link = await screen.findByRole('link', { name: 'View booked job' })
+    expect(link.getAttribute('href')).toBe(`/dashboard/schedule#job-${jobId}`)
+    expect(document.activeElement).toBe(link)
+    expect(link.closest('[role=status]')?.textContent).toContain('Enquiry booked')
+    const requests = fn.mock.calls.filter(([url]) => url.endsWith('/accept'))
+    const keys = requests.map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'))
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
   })
 
   it('empty', async () => {

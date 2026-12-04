@@ -1,3 +1,4 @@
+import type Stripe from 'stripe'
 import { randomUUID } from 'node:crypto'
 import postgres from 'postgres'
 import type { FastifyInstance } from 'fastify'
@@ -12,6 +13,7 @@ describe.skipIf(!fixture || !runtimeFixture)('ADR-0041 Core tenancy using a rest
   let app: FastifyInstance
   let serviceHeaders: { authorization: string }
   let tenant: typeof import('@tradiemate/contracts/tenant-db')
+  let billingAccount: string | undefined
   let runtimeDb: typeof import('../../src/config/db').db
 
   beforeAll(async () => {
@@ -31,12 +33,15 @@ describe.skipIf(!fixture || !runtimeFixture)('ADR-0041 Core tenancy using a rest
     await database.assertCoreRole('tm_core_runtime')
     const { EntitlementService } = await import('../../src/services/entitlement.service')
     vi.spyOn(EntitlementService, 'requireEntitlement').mockResolvedValue(undefined)
-    vi.spyOn(EntitlementService, 'getEffectiveEntitlements')
-      .mockResolvedValue({
+    const resolveEntitlements = EntitlementService.getEffectiveEntitlements.bind(EntitlementService)
+    vi.spyOn(EntitlementService, 'getEffectiveEntitlements').mockImplementation(async (accountId, executor) => {
+      if (accountId === billingAccount) return resolveEntitlements(accountId, executor)
+      return {
         entitlements: { teamMembersLimit: 10, maxInvoicesPerMonth: 100 },
         currentPeriodStart: new Date('2026-12-01T00:00:00.000Z'),
         currentPeriodEnd: new Date('2026-12-31T23:59:59.999Z'),
-      } as Awaited<ReturnType<typeof EntitlementService.getEffectiveEntitlements>>)
+      } as Awaited<ReturnType<typeof EntitlementService.getEffectiveEntitlements>>
+    })
     serviceHeaders = { authorization: `Bearer ${env.INTERNAL_SERVICE_TOKEN}` }
     app = await buildApp()
   })
@@ -122,6 +127,29 @@ describe.skipIf(!fixture || !runtimeFixture)('ADR-0041 Core tenancy using a rest
     expect(jobsResult.body).not.toContain(other.json().data.jobId)
   })
 
+  it('rolls back a new customer and key when the enquiry job write fails', async () => {
+    const a = await account()
+    const enquiryId = randomUUID()
+    const key = randomUUID()
+    const payload = { enquiryId, customerName: 'Rollback fixture', customerPhone: '0400333000', message: 'Service request' }
+    const accept = () => app.inject({
+      method: 'POST', url: `/internal/orgs/${a.orgId}/jobs/from-enquiry`,
+      headers: { ...serviceHeaders, 'idempotency-key': key }, payload,
+    })
+    await owner.unsafe(
+      `alter table jobs add constraint phase2_enquiry_rollback_fixture check (enquiry_id <> '${enquiryId}'::uuid) not valid`,
+    )
+    try {
+      expect((await accept()).statusCode).toBe(500)
+      expect(await owner`select id from customers where org_id = ${a.orgId}`).toEqual([])
+      expect(await owner`select id from idempotency_keys where key = ${key}`).toEqual([])
+    } finally {
+      await owner`alter table jobs drop constraint phase2_enquiry_rollback_fixture`
+    }
+    expect((await accept()).statusCode).toBeLessThan(300)
+    expect(await owner`select id from customers where org_id = ${a.orgId}`).toHaveLength(1)
+  })
+
   it('preserves invoice numbers and the current profile when Solo promotes in place', async () => {
     const a = await account()
     const invoice = async () => app.inject({ method: 'POST', url: '/invoices',
@@ -170,4 +198,45 @@ describe.skipIf(!fixture || !runtimeFixture)('ADR-0041 Core tenancy using a rest
       expect(row.org).toBe(a.orgId)
     }))
   })
+  it('sees uncommitted subscription flags in the outbox and rolls back the subscription, version and event together', async () => {
+    const a = await account()
+    const plan = `fixture-${randomUUID()}`
+    billingAccount = a.id
+    await owner`insert into subscription_plans (code, display_name, price_cents, stripe_price_id)
+      values (${plan}, 'Fixture', 0, ${plan})`
+    await owner`insert into plan_entitlements (plan_code, entitlements) values (${plan}, '{"website": true}'::jsonb)`
+    const subscription = {
+      id: `sub_${randomUUID()}`, customer: `cus_${randomUUID()}`, items: { data: [] },
+      status: 'active', metadata: { tradieId: a.id, planCode: plan }, trial_end: null, cancel_at_period_end: false,
+    } as unknown as Stripe.Subscription
+    const { sql } = await import('drizzle-orm')
+    const { upsertTradieSubscriptionAndEmit } = await import('../../src/services/billing-webhook.service')
+    const abort = new Error('Fixture rollback')
+    const route = () => app.inject({
+      url: `/internal/orgs/${a.orgId}/storefront-snapshot`, headers: serviceHeaders,
+    })
+    try {
+      await expect(runtimeDb.transaction(async (tx) => {
+        await upsertTradieSubscriptionAndEmit(tx, subscription)
+        await tx.execute(sql`select set_config('app.current_org_id', ${a.orgId}, true)`)
+        const [event] = await tx.execute<{ website: boolean; version: number }>(
+          sql`select (payload->'flags'->>'website')::boolean as website, version from outbox where org_id = ${a.orgId}`,
+        )
+        expect(event).toEqual({ website: true, version: 1 })
+        expect((await route()).json().data).toMatchObject({ version: 0 })
+        expect(await owner`select * from tradie_subscriptions where tradie_id = ${a.id}`).toEqual([])
+        throw abort
+      })).rejects.toBe(abort)
+      expect(await owner`select * from outbox where org_id = ${a.orgId}`).toEqual([])
+      expect(await owner`select * from org_versions where org_id = ${a.orgId}`).toEqual([])
+      expect(await owner`select * from tradie_subscriptions where tradie_id = ${a.id}`).toEqual([])
+      await runtimeDb.transaction((tx) => upsertTradieSubscriptionAndEmit(tx, subscription))
+      expect((await route()).json().data).toMatchObject({ version: 1, flags: { website: true } })
+    } finally {
+      billingAccount = undefined
+      await owner`delete from tradie_subscriptions where tradie_id = ${a.id}`
+      await owner`delete from subscription_plans where code = ${plan}`
+    }
+  })
+
 })

@@ -83,7 +83,35 @@ App predicates, asynchronous tombstones and CDN purge preserve storefront availa
 - [x] Fire simultaneous accepts under the same and different `Idempotency-Key` values, then drop the Core response after commit. Assert a single job and stable job/customer IDs from every valid replay, a converged Business `booked` row, no orphan customer writes on rollback, and `409` when a request key is reused for another enquiry. Cover the same enquiry ID in separate orgs and the same owner across orgs.
 - [x] Run Core type-check and full tests with real PostgreSQL/Redis fixtures, Business API/worker/Panel type-check and full suites, and mobile type-check, lint and tests. Run web type-check, lint and build if web changes. Check labels, heading order, keyboard focus, announcements, and touch targets on the live, unavailable, rate-limited and accepted states. Capture the accessibility tree with `browser_snapshot` when Playwright MCP is available for an affected web interface.
 
-Final automated run on 2026-12-05 (disposable loopback PostgreSQL 15 + Redis): Core applied migrations `0000`–`0013` on `tm_core_phase2`; Business applied `0000`–`0003` on `tm_biz_phase2`. RLS proof as `tm_core_api_fixture` / `tm_biz_runtime_fixture`: absent context returns zero tenant rows; Org A context sees/mutates only A; cross-org `INSERT`/`UPDATE` fail with `42501` / RLS policy violation; pooled connections clear context after commit/rollback. Test counts: Core **171 passed** (0 failed/skipped); Business API **58 passed**; Business worker **10 passed**; Business Panel **47 passed**; mobile **92 passed**; mobile lint **0 errors / 41 warnings**. All listed type-checks passed. Playwright `browser_snapshot` was not available for a live storefront page in this environment.
+### Local verification on 2026-12-05
+
+The current checkout passed clean, replayed and pre-Phase-2 upgrades on disposable PostgreSQL 16.16 and Redis. Core applied 15 migrations through `0014`, which follows this ADR. Business applied four migrations through `0003`. The legacy invoice kept `INV-0042`, its UUID and its linked rows. The reserved counter remained at 49. A conflicting payment-event org was rejected with the offending row's UUID, and the migration rolled back to the 13 pre-Phase-2 records. Business preserved the published version and the lead's `search` source through its upgrade.
+
+| Suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Core API and DB | 244 | 0 | 0 |
+| Business API and DB | 76 | 0 | 0 |
+| Business Worker including Astro build | 13 | 0 | 0 |
+| Business Panel | 95 | 0 | 0 |
+| Mobile | 95 | 0 | 0 |
+
+Workspace type checks and migration safety passed. Mobile lint reported 0 errors and 41 warnings. Chromium accessibility snapshots covered live storefront, rate-limited and successful submission, unavailable storefront, and Panel booking with a retry. Keyboard tests checked labels, heading order, visible focus, touch targets, announcements and the link to the booked job.
+
+A single local run joined the real Core API, Business API and Business Worker through HTTP and BullMQ. With the queue paused, a committed Core suspension caused both fixture hosts to deny pages and enquiries while their Business site row still read `live`. Reactivation left the old build unavailable. Resuming delivery committed the tombstone and cleared the public pointer. A Core commit followed by an intentionally dropped response produced one job and one customer after simultaneous Business retries.
+
+### Database policy inventory
+
+| Database role | Scope |
+| --- | --- |
+| `tm_core_runtime` and `tm_core_worker` | `tenant_access` on the org-keyed records, including invoice numbers, payment tables, outbox and org versions. `invoice_items_parent_org` and `tracking_parent_org` derive child tenancy through indexed parents. Authentication bootstrap and shared catalogs use explicit grants. |
+| `tm_core_dispatch` | Core worker inheritance permits outbox reads and delivery-state updates. The worker login cannot change an outbox payload. |
+| `tm_core_lookup` and `tm_core_lifecycle` | Non-login owners for fixed tracking, public review, payment-account, invoice-actor and directory lookups, and transactional lifecycle triggers. Callable permissions are declared per function. |
+| `tm_business_runtime` and `tm_business_worker` | `org_isolation` covers site content, domains, assets, leads, traffic, projections, audit and idempotency. Table grants permit the API and worker to perform their respective writes. Catalog templates use an explicit read grant. |
+| `tm_business_lookup` | Non-login owner of fixed host, known-org and pending-build lookups. API gets host resolution. Worker gets reconciliation and build recovery. |
+
+Catalog inspection showed 32 tables with `FORCE ROW LEVEL SECURITY` on the current Core checkout and 17 in Business. The four disposable API and worker logins had `rolsuper = false`, `rolbypassrls = false` and zero tenant-table ownership. Under restricted roles, unscoped queries returned zero tenant rows, Org A could read and mutate only its rows, cross-org writes failed with `42501`, and pooled connections cleared the org context after commit and rollback. The six key constraints reviewed were valid. [Core migration](../../tradie-mate-api/drizzle/0013_phase_2_org_tenancy.sql) · [Business migration](../../tradie-mate-business/db/drizzle/0003_phase_2_org_tenancy.sql)
+
+Staging verification remains open for deployed DB login membership, public DNS and TLS, private R2 access, and Cloudflare cache bypass and purge. Local verification used test hostnames and a private-object fixture. Provision the runtime logins as members of their matching database role groups and connect migrations with the dedicated owner. Configure Cloudflare hostnames to reach the gated Business origin, keep the R2 bucket private, and purge existing public cache entries during cutover.
 
 ## 5. Human Sign-off
 

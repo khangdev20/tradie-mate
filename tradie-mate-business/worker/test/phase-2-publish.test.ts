@@ -9,7 +9,7 @@ import { tenantSql, withTenant } from '@tradiemate/contracts/tenant-db'
 import { unsupportedCoreFacade, type BuildSiteJob, type StorefrontSnapshot } from '@tradiemate/contracts'
 import type { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { applyEvent } from '../src/jobs/apply-event'
-import { reconcile, requeueBuilds } from '../src/jobs/reconcile'
+import { reconcile, requeueBuilds, type ReconcileProgress } from '../src/jobs/reconcile'
 
 const ownerUrl = process.env.BUSINESS_OWNER_TEST_DATABASE_URL ?? process.env.TEST_DATABASE_URL
 const workerUrl = process.env.BUSINESS_WORKER_TEST_DATABASE_URL
@@ -85,24 +85,34 @@ describe.skipIf(!ownerUrl || !workerUrl)('ADR-0041 storefront worker and static 
     }
   })
 
-  it('reconciles uncached active organisations following a cursor and repairs a same-version mismatch', async () => {
+  it('resumes an interrupted directory page and corrects stale flags at the same version', async () => {
     const missing = randomUUID()
     const directory = vi.fn<NonNullable<Parameters<typeof reconcile>[1]['listActiveOrgs']>>()
       .mockResolvedValueOnce({ items: [{ id: orgId, version: 1 }], nextCursor: orgId })
+      .mockRejectedValueOnce(new Error('Directory unavailable'))
       .mockResolvedValueOnce({ items: [{ id: missing, version: 1 }], nextCursor: null })
     const snapshots = vi.fn(async (id: string) => {
       if (id !== missing && id !== orgId) throw new Error('Other fixture')
       return { ...initial, orgId: id }
     })
     try {
-      const result = await reconcile(worker, { ...unsupportedCoreFacade(), listActiveOrgs: directory,
-        getStorefrontSnapshot: snapshots,
+      await owner.insert(schema.entitlementsCache).values({
+        orgId, version: 1, flags: { website: false }, fetchedAt: new Date(0),
+      })
+      const client = { ...unsupportedCoreFacade(), listActiveOrgs: directory, getStorefrontSnapshot: snapshots,
         async getOrgEntitlements() { throw new Error('Unused') },
         async createJobFromEnquiry() { throw new Error('Unused') },
         async startPayment() { throw new Error('Unused') },
         async sendSms() { throw new Error('Unused') },
-      })
-      expect(result.pulled).toBeGreaterThanOrEqual(2)
+      }
+      let progress: ReconcileProgress | undefined
+      const save = async (value: ReconcileProgress) => { progress = value }
+      await expect(reconcile(worker, client, undefined, { save })).rejects.toThrow('Directory unavailable')
+      expect(progress).toEqual({ stage: 'directory', cursor: orgId })
+      const [cache] = await owner.select().from(schema.entitlementsCache).where(eq(schema.entitlementsCache.orgId, orgId))
+      expect(cache.flags).toEqual({ website: true })
+      const result = await reconcile(worker, client, undefined, { progress, save })
+      expect(result.pulled).toBeGreaterThanOrEqual(1)
       expect(directory).toHaveBeenLastCalledWith(orgId)
       expect(await owner.select().from(schema.organisationSnapshots).where(eq(schema.organisationSnapshots.orgId, missing))).toHaveLength(1)
     } finally {

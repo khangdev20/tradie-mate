@@ -1,5 +1,6 @@
 import {
   enquiriesListResponseSchema,
+  enquiryAcceptResponseSchema,
   enquiryDetailSchema,
   templatesListResponseSchema,
   trafficSummaryResponseSchema,
@@ -26,6 +27,12 @@ export function fetchEnquiries(cursor?: string, status?: string) {
 /** Full enquiry with the complete message and photos. */
 export function fetchEnquiry(id: string) {
   return request(`/v1/enquiries/${id}`, undefined, { schema: enquiryDetailSchema })
+}
+
+export function acceptEnquiry(id: string, profileId: string, idempotencyKey: string) {
+  return request(`/v1/enquiries/${id}/accept`, {
+    method: 'POST', headers: { 'X-Expected-Profile-Id': profileId },
+  }, { schema: enquiryAcceptResponseSchema, idempotencyKey })
 }
 
 /** Site traffic with a per-day visit series for the chart (ADR-0042 B3). */
