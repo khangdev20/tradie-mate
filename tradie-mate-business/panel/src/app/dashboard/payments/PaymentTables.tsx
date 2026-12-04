@@ -13,7 +13,7 @@ import { payouts } from "../_data/payouts";
 import { useInvoices, usePaymentsSummary, useRemindInvoice } from "../../../lib/queries/facade";
 import { toInvoiceRow } from "../../../lib/adapters/payments";
 import { ConfirmDialog } from "../../../components/confirm";
-import { ErrorState, LoadingState, SampleDataTag } from "../../../components/states";
+import { EmptyState, ErrorState, LoadingState, SampleDataTag } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
 
 const invoiceColumns: Column[] = [
@@ -66,22 +66,26 @@ export function PaymentTables() {
           {invoices.isLoading && <LoadingState label="Loading invoices" />}
           {invoices.error && <ErrorState message={invoices.error.message} onRetry={() => invoices.refetch()} />}
           {remind.error && <ErrorState message={remind.error.message} />}
-          <DashboardTable label="Invoices" columns={invoiceColumns}
-            rows={rows.map((r) => [
-              <span key={r.id} className="whitespace-nowrap font-medium">{r.number}</span>,
-              r.customer,
-              <span key="tradie" className="text-tm-os-muted">{r.tradie}</span>,
-              r.amount,
-              <PlainStatus key="status" tone={tones[r.status] ?? "neutral"}>{r.status}</PlainStatus>,
-              <span className="text-tm-os-muted" key="when">{r.when}</span>,
-              r.overdue ? (
-                <Button key="action" size="sm" variant="secondary" disabled={remind.isPending}
-                  onClick={() => { intentKey.current = crypto.randomUUID(); setConfirmId(r.id); }}>
-                  Send reminder
-                </Button>
-              ) : null,
-            ])} />
-          {invoices.data ? (
+          {!invoices.isLoading && !invoices.error && !rows.length ? (
+            <EmptyState title="No invoices yet" message="Invoices you send will show up here." />
+          ) : (
+            <DashboardTable label="Invoices" columns={invoiceColumns}
+              rows={rows.map((r) => [
+                <span key={r.id} className="whitespace-nowrap font-medium">{r.number}</span>,
+                r.customer,
+                <span key="tradie" className="text-tm-os-muted">{r.tradie}</span>,
+                r.amount,
+                <PlainStatus key="status" tone={tones[r.status] ?? "neutral"}>{r.status}</PlainStatus>,
+                <span className="text-tm-os-muted" key="when">{r.when}</span>,
+                r.overdue ? (
+                  <Button key="action" size="sm" variant="secondary" disabled={remind.isPending}
+                    onClick={() => { intentKey.current = crypto.randomUUID(); setConfirmId(r.id); }}>
+                    Send reminder
+                  </Button>
+                ) : null,
+              ])} />
+          )}
+          {invoices.data && rows.length ? (
             <LoadMore loaded={rows.length} noun="invoices" total={totalCount} hasMore={!!invoices.hasNextPage}
               loading={invoices.isFetchingNextPage} onLoadMore={() => { void invoices.fetchNextPage(); }} />
           ) : null}

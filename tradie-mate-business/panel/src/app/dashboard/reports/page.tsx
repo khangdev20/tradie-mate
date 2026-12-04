@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BarChart, DashCard, DashboardPage, Eyebrow, LeaderRow, SampleAction, Segmented } from "@tradiemate/ui";
 import { useReports } from "../../../lib/queries/facade";
-import { reportMetrics, reportByProfile } from "../../../lib/adapters/wave23";
+import { reportMetrics } from "../../../lib/adapters/wave23";
 import { formatAUD, formatDay } from "../../../lib/format";
 import { ErrorState, LoadingState } from "../../../components/states";
 import { usePanelSession } from "../../panel-session";
@@ -14,7 +14,8 @@ const periods = [
   { value: "year", label: "This year" },
 ];
 
-const NOTE_TONE = { positive: "text-tm-cta", warning: "text-tm-warn-text" } as const;
+/** Revenue-style deltas: decrease is bad → danger. Words stay in the note. */
+const NOTE_TONE = { positive: "text-tm-cta", warning: "text-tm-danger-text" } as const;
 
 export default function ReportsPage() {
   const [period, setPeriod] = useState("quarter");
@@ -24,7 +25,8 @@ export default function ReportsPage() {
   const weekly = data?.weeklyRevenueCents ?? [];
   const weekLabels = weekly.map((_, i) => (i % 3 === 0 ? `W${i + 1}` : ""));
   const metrics = data ? reportMetrics(data) : [];
-  const byProfile = data ? reportByProfile(data) : [];
+  const byProfile = data?.byProfile ?? [];
+  const maxPerson = byProfile.reduce((m, p) => Math.max(m, p.revenueCents), 0);
   const bas = data?.bas ?? null;
   return (
     <DashboardPage currentHref="/dashboard/reports" title="Reports" lead="How the business is doing, and what your accountant will ask for."
@@ -38,7 +40,9 @@ export default function ReportsPage() {
               <DashCard key={label}>
                 <dt className="text-[13px] text-tm-muted">{label}</dt>
                 <dd className="mt-1 text-[20px] font-semibold tracking-[-0.2px] tabular-nums">{value}</dd>
-                {note ? <p className={`mt-0.5 text-[12px] ${NOTE_TONE[noteTone ?? "positive"]}`}>{note}</p> : null}
+                {note ? (
+                  <p className={`mt-0.5 text-[13px] ${noteTone ? NOTE_TONE[noteTone] : "text-tm-muted"}`}>{note}</p>
+                ) : null}
               </DashCard>
             ))}
           </dl>
@@ -55,6 +59,32 @@ export default function ReportsPage() {
               </div>
             </DashCard>
             <div className="flex flex-col gap-5">
+              {showMoney ? (
+                <section aria-labelledby="by-person">
+                  <h2 id="by-person" className="font-semibold">By person</h2>
+                  {byProfile.length ? (
+                    <div className="mt-2">
+                      {byProfile.map((p, i) => {
+                        const name = p.name ?? "No one assigned";
+                        const width = maxPerson ? Math.round((p.revenueCents / maxPerson) * 100) : 0;
+                        return (
+                          <div className="border-b border-tm-hairline py-2" key={p.profileId ?? `none-${i}`}>
+                            <div className="flex justify-between gap-2 text-[13px]">
+                              <span>{name}</span>
+                              <span className="font-medium tabular-nums">{formatAUD(p.revenueCents)}</span>
+                            </div>
+                            <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-[3px] bg-tm-os-photo">
+                              <span className="block h-full rounded-[3px] bg-tm-cta" style={{ width: `${width}%` }} />
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[13px] text-tm-muted">No revenue to split yet.</p>
+                  )}
+                </section>
+              ) : null}
               <div className="rounded-tm-os-card border border-tm-os-line bg-tm-surface px-[22px] pt-[18px] pb-4">
                 <Eyebrow className="border-b border-dashed border-tm-hairline-strong pb-2.5">FOR YOUR BAS</Eyebrow>
                 {bas ? (
@@ -84,18 +114,6 @@ export default function ReportsPage() {
                 ) : null}
                 <p className="mt-2 text-[12px] text-tm-muted">A guide only, not tax advice. Quarterly BAS; monthly lodgers are not covered.</p>
               </div>
-              {showMoney ? (
-                <section className="rounded-tm-os-card border border-tm-os-line bg-tm-surface px-[22px] pt-[18px] pb-4" aria-labelledby="by-person">
-                  <h2 id="by-person" className="text-[13px]! font-semibold">By person</h2>
-                  {byProfile.length ? (
-                    <div className="mt-1.5">
-                      {byProfile.map((p) => <LeaderRow key={p.id} className="py-[5px]!" label={p.name} value={p.amount} />)}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-[13px] text-tm-muted">No revenue to split yet.</p>
-                  )}
-                </section>
-              ) : null}
             </div>
           </div>
         </>

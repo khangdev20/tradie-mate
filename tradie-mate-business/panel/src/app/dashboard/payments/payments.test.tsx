@@ -45,7 +45,8 @@ describe('Payments', () => {
   it('empty invoices', async () => {
     mockFetch((url) => (url.endsWith('/payments/summary') ? { ...summary, invoiceCount: 0 } : { items: [], nextCursor: null }))
     renderPage()
-    await waitFor(() => expect(screen.getByText(/Showing 0 of 0 invoices/)).toBeTruthy())
+    // ADR-0045: empty list uses the shared EmptyState card, not a "Showing 0 of 0" footer.
+    await waitFor(() => expect(screen.getByText('No invoices yet')).toBeTruthy())
   })
 
   it('error with retry', async () => {

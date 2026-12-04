@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Avatar,
+  Button,
   ButtonLink,
   DataRow,
   DataTable,
@@ -14,14 +15,16 @@ import {
   SearchInput,
   Segmented,
   TableScroll,
-  Button,
+  cn,
+  focusRing,
   type Column,
 } from "@tradiemate/ui";
 import { useCustomers, useCustomer, useCustomerJobs, useSaveCustomerNotes } from "../../../lib/queries/facade";
 import { toCustomerRow, toCustomerHistoryRow, type CustomerRow } from "../../../lib/adapters/customers";
 import { ConfirmDialog } from "../../../components/confirm";
-import { ErrorState, LoadingState } from "../../../components/states";
+import { EmptyState, ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
+import { formatAUD } from "../../../lib/format";
 import { usePanelSession } from "../../panel-session";
 
 // Client-side filters over the loaded rows. "Owing" is server-side (ADR-0042 B2), handled separately.
@@ -84,20 +87,24 @@ export function CustomerDirectory() {
           options={(Object.keys(filters) as Filter[]).map((label) => ({
             value: label,
             label,
-            count: rows.filter(filters[label]).length,
           }))}
           value={filter}
           onChange={setFilter}
         />
         {showMoney ? (
-          <Button
-            size="sm"
-            variant={owingOnly ? "primary" : "secondary"}
+          <button
+            type="button"
             aria-pressed={owingOnly}
+            data-on={owingOnly}
             onClick={() => setOwingOnly((v) => !v)}
+            className={cn(
+              "tm-chip inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+              owingOnly ? "bg-tm-ink text-white" : "bg-tm-fill-button text-tm-ink hover:bg-tm-hairline",
+              focusRing,
+            )}
           >
-            {owingOnly ? "Owing only" : "Owing"}
-          </Button>
+            Owing
+          </button>
         ) : null}
         <span className="text-[12px] text-tm-os-muted">Everyone you have worked for. Search and the other filters apply to the loaded customers only.</span>
       </div>
@@ -122,9 +129,9 @@ export function CustomerDirectory() {
                       customer.jobs,
                       ...(showMoney ? [
                         <span key="owing" className={customer.overdueCents ? "font-medium text-tm-danger-text" : "text-tm-os-muted"}>
-                          {customer.owedCents ? `$${(customer.owedCents / 100).toLocaleString("en-AU")}` : "–"}
+                          {customer.owedCents ? formatAUD(customer.owedCents) : "–"}
                         </span>,
-                        customer.spent ? `$${customer.spent.toLocaleString("en-AU")}` : "–",
+                        customer.spent != null ? formatAUD(Math.round(customer.spent * 100)) : "–",
                       ] : []),
                       <span className="text-tm-os-muted" key="last">{customer.last}</span>,
                     ]} />
@@ -132,7 +139,9 @@ export function CustomerDirectory() {
               </DataTable>
             </Group>
           </TableScroll>
-          {!customers.isLoading && !visible.length ? <p role="status" className="p-4 text-[13px] text-tm-os-muted">No customers match your search.</p> : null}
+          {!customers.isLoading && !visible.length ? (
+            <EmptyState title="No customers match" message="Try another search or clear the filters." />
+          ) : null}
           {customers.data ? (
             <LoadMore loaded={rows.length} noun="customers" hasMore={!!customers.hasNextPage}
               loading={customers.isFetchingNextPage} onLoadMore={() => { void customers.fetchNextPage(); }} />
@@ -178,8 +187,8 @@ function CustomerDetails({ customer, showMoney }: { customer: CustomerRow; showM
           <div className="flex min-h-[34px] items-center gap-3 border-t border-tm-os-row-line px-3.5 py-[7px] text-[13px]">
             <span className="w-16 shrink-0 text-tm-os-muted">Owes</span>
             <span className={customer.overdueCents ? "font-medium text-tm-danger-text" : ""}>
-              {customer.owedCents == null ? '—' : customer.owedCents ? `$${(customer.owedCents / 100).toLocaleString("en-AU")}` : 'Nothing owing'}
-              {customer.overdueCents ? ` · $${(customer.overdueCents / 100).toLocaleString("en-AU")} overdue` : ''}
+              {customer.owedCents == null ? '—' : customer.owedCents ? formatAUD(customer.owedCents) : 'Nothing owing'}
+              {customer.overdueCents ? ` · ${formatAUD(customer.overdueCents)} overdue` : ''}
             </span>
           </div>
         ) : null}
