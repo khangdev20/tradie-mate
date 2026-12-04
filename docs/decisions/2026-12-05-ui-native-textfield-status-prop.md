@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date created:** 2026-12-05
-- **Status:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
 - **Amends:** [ADR-0034 ui-native extraction (APPROVED)](2026-12-02-ui-native-package-extraction.md) — the package's component set. The 2026-11-28 mobile UI component library ADR's a11y audit and contrast measurements stay in force. This is the **first** change to a `packages/ui-native` component since extraction; ADR-0038 and ADR-0038-A1 both froze the package and migrated app screens around it. ADR-0038-A1 dropped the ABN field's amber/green border tint because `TextField` had no border-colour prop and noted the information was still carried by the text below; this amendment restores the visual state the right way, inside the package.
 - **Scope of impact:** `packages/ui-native` — one new optional prop on `TextField` (`src/components/ds/TextField.tsx`) plus tests; and the single caller `tradie-mate-app/src/screens/auth/ABNScreen.tsx` (+ its test). **No change** to any other component, to the palette/tokens, to other screens, navigation, API, stores, i18n or copy. No new dependencies. Default `TextField` behaviour is unchanged.
 - **Related spec:** [`docs/specs/2026-12-02-ui-native-package.md`](../specs/2026-12-02-ui-native-package.md) (the package owns field states; this fills a gap rather than inventing a screen-specific style).
@@ -71,7 +71,10 @@ The prop is applied by adding `status` to `TextFieldProps`, computing a border s
 ---
 
 ## 5. Human Sign-off
-- **Decision:** `PENDING_HUMAN_APPROVAL`
-- **Approver:** _(awaiting)_
-- **Date approved:** _(awaiting)_
-- **Notes / Attached conditions:** _(awaiting)_
+- **Decision:** `APPROVED`
+- **Approver:** Khang Vo
+- **Date approved:** 2026-12-05
+- **Notes / Attached conditions:**
+  1. A `status` other than `'default'` without a `hint` or `error` renders a dev-mode warning (`console.warn` guarded by `__DEV__`), covered by a test. The component never invents copy — the warning tells the caller to supply the paired text.
+  2. `check:contrast` must include `positiveDot` and `warnDot` against the `TextField` fill in **both** light and dark schemes (add those pairs to the script; no palette or token change). It must pass.
+  3. In `ABNScreen`, announce the ABN result to screen readers when it changes (polite live region or `AccessibilityInfo.announceForAccessibility`), without changing the copy. Add a test for it.
