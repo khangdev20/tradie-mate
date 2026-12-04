@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date created:** 2026-12-05
-- **Status:** `STATUS: PENDING_HUMAN_APPROVAL` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
+- **Status:** `STATUS: APPROVED` <!-- Valid values: PENDING_HUMAN_APPROVAL | APPROVED | REJECTED -->
 - **Amends:** [ADR-0038 Phase 4a–4c screen migration (APPROVED)](2026-12-02-ui-native-phase-4-screen-migration.md). That ADR migrated the **7 board-matched** screens and, per the then-instruction, left these **6 board-less** screens as *"keep as is, decide later"* (§2.1 rows SyncHealth, ABN, Integrations, Profile, VoiceAgent, QuickJob). This amendment makes the "decide later" decision: migrate them now by the **same component-swap pattern** (4b/4c), **without inventing board layouts** (no board exists for any of the 6).
 - **Scope of impact:** `tradie-mate-app` only — imports, the 6 screens' presentation, deletion of the 4 now-unused deprecated `ui/*` components, new/updated render tests. **No change** to `packages/ui-native` components, nor to any screen's logic, navigation, API, stores, i18n, copy or business rules. No new dependencies.
 - **Related spec:** [`docs/specs/2026-12-02-ui-native-package.md`](../specs/2026-12-02-ui-native-package.md) §9–§10, Phase 4 (this completes the phase-4 cleanup: ADR-0038's deletion rule kept `AppButton`/`FormField`/`StatusBadge`/`EmptyState` only because these 6 screens still imported them).
@@ -98,7 +98,7 @@ The 2026-11-28 audit stays in force; this change **improves** conformance on the
 ---
 
 ## 5. Human Sign-off
-- **Decision:** `PENDING_HUMAN_APPROVAL`
-- **Approver:** _(awaiting)_
-- **Date approved:** _(awaiting)_
-- **Notes / Attached conditions:** _(awaiting)_
+- **Decision:** `APPROVED`
+- **Approver:** User (chat request, 2026-12-05: "APPROVED")
+- **Date approved:** 2026-12-05
+- **Notes / Attached conditions:** Migrate the 6 board-less screens by the ADR-0038 4b/4c component-swap pattern (no invented layouts); do not edit `packages/ui-native`; delete the 4 deprecated `ui/*` files once they have zero importers; add light+dark render tests per screen.
