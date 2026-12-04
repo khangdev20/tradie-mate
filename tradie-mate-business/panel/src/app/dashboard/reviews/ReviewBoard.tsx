@@ -19,12 +19,15 @@ type Filter = (typeof filters)[number];
 
 export function ReviewBoard() {
   const summary = useReviewsSummary();
-  const reviews = useReviews();
+  const [tradieFilter, setTradieFilter] = useState<string | null>(null);
+  const reviews = useReviews(tradieFilter ?? undefined);
   const [filter, setFilter] = useState<Filter>("All");
   const cards = reviews.items.map(toReviewCard);
   const forFilter = (label: Filter) => cards.filter((r) => label === "All" || !r.reply);
-  const distribution = reviewDistribution(cards);
-  const total = cards.length;
+  // Distribution over all reviews when Core sends it (ADR-0042 B1); else the loaded fallback.
+  const distribution = summary.data?.distribution ? [...summary.data.distribution] : reviewDistribution(cards);
+  const distributionTotal = summary.data?.distribution ? distribution.reduce((a, b) => a + b, 0) : cards.length;
+  const byProfile = summary.data?.byProfile ?? [];
 
   return (
     <div className="mt-[22px] grid items-start gap-7 xl:grid-cols-[300px_minmax(0,1fr)]">
@@ -40,18 +43,31 @@ export function ReviewBoard() {
                 </strong>
                 <span className="text-[13px] text-tm-muted">out of 5 · {summary.data.count} reviews</span>
               </div>
-              <ol aria-label="Review ratings (loaded reviews)" className="mt-4">
+              <ol aria-label="Review ratings (all reviews)" className="mt-4">
                 {distribution.map((count, index) => (
                   <li key={index} className="grid min-h-6 grid-cols-[22px_1fr_20px] items-center gap-2.5 text-[13px] text-tm-muted">
                     <span>{5 - index}<span className="sr-only"> stars</span></span>
                     <span aria-hidden className="h-2 overflow-hidden rounded bg-tm-os-photo">
-                      <span className="block h-full bg-tm-cta" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+                      <span className="block h-full bg-tm-cta" style={{ width: `${distributionTotal ? (count / distributionTotal) * 100 : 0}%` }} />
                     </span>
                     <span className="text-right">{count}</span>
                   </li>
                 ))}
               </ol>
-              <p className="mt-2 text-[12px] text-tm-muted">Distribution from the loaded reviews only.</p>
+              {summary.data?.distribution ? null : (
+                <p className="mt-2 text-[12px] text-tm-muted">Distribution from the loaded reviews only.</p>
+              )}
+              {byProfile.length ? (
+                <div className="mt-4 border-t border-dashed border-tm-hairline-strong pt-3">
+                  <h3 className="text-[12px]! font-semibold uppercase tracking-wide text-tm-muted">By tradie</h3>
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Filter reviews by tradie">
+                    <FilterChipCount count={summary.data?.count ?? cards.length} selected={tradieFilter === null} onSelect={() => setTradieFilter(null)}>Everyone</FilterChipCount>
+                    {byProfile.map((p) => (
+                      <FilterChipCount key={p.profileId} count={p.count} selected={tradieFilter === p.profileId} onSelect={() => setTradieFilter(p.profileId)}>{p.name}</FilterChipCount>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </>
           ) : null}
         </DashCard>
@@ -93,6 +109,12 @@ function ReviewItem({ review }: { review: ReviewCard }) {
         <h2 className="text-[13px]! font-semibold">{review.name}</h2>
         <span className="text-tm-muted">{review.date}</span>
       </div>
+      {(review.jobTitle || review.suburb || review.tradie) ? (
+        <p className="mt-0.5 text-[12px] text-tm-muted">
+          {[review.jobTitle, review.suburb].filter(Boolean).join(" · ")}
+          {review.tradie ? `${review.jobTitle || review.suburb ? " · " : ""}Tradie: ${review.tradie}` : ""}
+        </p>
+      ) : null}
       <div className="mt-1"><Stars value={review.rating} /></div>
       <blockquote className="mt-1.5 text-[13px] leading-[19px]">{review.quote}</blockquote>
       {review.reply ? (

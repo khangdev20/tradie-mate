@@ -103,8 +103,11 @@ export function fetchQuotes(cursor?: string) {
 export function fetchReviewsSummary() {
   return request('/v1/reviews/summary', undefined, { schema: reviewsSummarySchema })
 }
-export function fetchReviews(cursor?: string) {
-  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+export function fetchReviews(cursor?: string, profileId?: string) {
+  const params = new URLSearchParams()
+  if (cursor) params.set('cursor', cursor)
+  if (profileId) params.set('profileId', profileId)
+  const qs = params.toString() ? `?${params.toString()}` : ''
   return request(`/v1/reviews${qs}`, undefined, { schema: reviewsPageSchema })
 }
 export function fetchSchedule(from: string, to: string) {

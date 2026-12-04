@@ -215,7 +215,7 @@ export function toQuoteCard(q: QuoteListItem): QuoteCard {
 }
 
 // —— Reviews ——
-export type ReviewCard = { id: string; name: string; date: string; rating: number; quote: string; reply: string }
+export type ReviewCard = { id: string; name: string; date: string; rating: number; quote: string; reply: string; tradie: string | null; suburb: string | null; jobTitle: string | null; profileId: string | null }
 export function toReviewCard(r: ReviewListItem): ReviewCard {
   return {
     id: r.id,
@@ -224,8 +224,13 @@ export function toReviewCard(r: ReviewListItem): ReviewCard {
     rating: r.rating,
     quote: r.body ?? '',
     reply: r.reply ?? '',
+    tradie: r.profileName ?? null,
+    suburb: r.suburb ?? null,
+    jobTitle: r.jobTitle ?? null,
+    profileId: r.profileId,
   }
 }
+/** Rating distribution [n5,n4,n3,n2,n1] over the loaded cards; only a fallback when the summary omits it. */
 export function reviewDistribution(items: ReviewCard[]): number[] {
   const counts = [0, 0, 0, 0, 0]
   for (const r of items) counts[5 - r.rating] = (counts[5 - r.rating] ?? 0) + 1

@@ -106,9 +106,10 @@ export function useReviewsSummary() {
   const { orgId, profileId } = usePanelSession()
   return useQuery({ queryKey: scopedKey(orgId, profileId, 'reviews-summary'), queryFn: fetchReviewsSummary })
 }
-export function useReviews() {
-  const { orgId, profileId } = usePanelSession()
-  return useCursorList(scopedKey(orgId, profileId, 'reviews'), fetchReviews)
+/** `profileId` filters reviews to one tradie server-side (ADR-0042 B1); it is part of the query key. */
+export function useReviews(profileId?: string) {
+  const { orgId, profileId: pid } = usePanelSession()
+  return useCursorList(scopedKey(orgId, pid, 'reviews', profileId ?? 'all'), (cursor) => fetchReviews(cursor, profileId))
 }
 export function useSchedule(from: string, to: string) {
   const { orgId, profileId } = usePanelSession()
