@@ -18,6 +18,9 @@ import { ConfirmDialog } from "../../../components/confirm";
 import { ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
 
+/** Revenue-style deltas: decrease is bad → danger. Words stay in the note. */
+const NOTE_TONE = { positive: "text-tm-cta", warning: "text-tm-danger-text" } as const;
+
 export default function QuotesPage() {
   const summary = useQuotesSummary();
   const quotes = useQuotes();
@@ -41,28 +44,17 @@ export default function QuotesPage() {
       {summary.error && <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />}
       {summary.data && (
         <div className="mt-[22px]">
-          <MetricCards items={quoteMetrics(summary.data).map((m) => ({ label: m.label, value: m.value, note: m.note ?? null }))} />
+          <MetricCards items={quoteMetrics(summary.data).map(({ label, value, note, noteTone }) => ({
+            label,
+            value,
+            note: noteTone && note ? <span className={NOTE_TONE[noteTone]}>{note}</span> : note ?? null,
+          }))} />
         </div>
       )}
-      {won && won.count > 0 ? (
-        <section className="mt-[22px]" aria-labelledby="won-this-month">
-          <CardHeading><span id="won-this-month">Won this month</span> <span className="font-normal text-tm-muted">{won.count} · {won.total}</span></CardHeading>
-          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {won.items.map((w) => (
-              <div key={w.id} className="rounded-[14px] border border-tm-hairline bg-tm-surface px-4 py-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="min-w-0 truncate text-[13px] font-medium">{w.name}</span>
-                  <span className="shrink-0 text-[13px] font-semibold tabular-nums">{w.amount}</span>
-                </div>
-                {w.jobTitle ? <p className="mt-0.5 truncate text-[12px] text-tm-muted">{w.jobTitle}</p> : null}
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
       {quotes.error && <ErrorState message={quotes.error.message} onRetry={() => quotes.refetch()} />}
       {nudge.error && <ErrorState message={nudge.error.message} />}
-      <div className="mt-[22px] grid items-start gap-[18px] lg:grid-cols-2">
+      {/* 2-col body: Fast replies / Why you lost stay removed (no API). Won this month uses the single metric card from 3a9ca77. */}
+      <div className="mt-[22px] grid items-start gap-[18px] lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px]">
         <section className="min-w-0">
           <CardHeading>Not opened <span className="font-normal text-tm-muted">{unopened.length}</span></CardHeading>
           <div className="mt-2.5 space-y-2.5">
@@ -83,16 +75,33 @@ export default function QuotesPage() {
             {!opened.length && <p className="text-[13px] text-tm-muted">No opened quotes waiting on a yes.</p>}
           </div>
         </section>
-      </div>
-      <div className="mt-[18px] grid items-start gap-[18px] lg:grid-cols-2">
-        <section className="min-w-0">
-          <CardHeading>Won <span className="font-normal text-tm-muted">{wonCards.length}</span></CardHeading>
-          <div className="mt-2.5 space-y-2.5">{wonCards.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
-        </section>
-        <section className="min-w-0">
-          <CardHeading>Lost / expired <span className="font-normal text-tm-muted">{lost.length}</span></CardHeading>
-          <div className="mt-2.5 space-y-2.5">{lost.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
-        </section>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {won && won.count > 0 ? (
+            <div className="tm-metric rounded-tm-card border border-tm-hairline bg-tm-surface px-5 py-[18px]" aria-labelledby="won-this-month">
+              <h2 id="won-this-month" className="text-[13px]! font-semibold">Won this month</h2>
+              <p className="mt-0.5 text-[13px] text-tm-muted">{won.count} quotes · {won.total}</p>
+              <div className="mt-2">
+                {won.items.map((w) => (
+                  <div key={w.id} className="border-b border-dashed border-tm-hairline py-1.5 text-[13px]">
+                    <div className="flex min-h-9 items-center justify-between gap-2">
+                      <span className="min-w-0 truncate">{w.name}</span>
+                      <span className="shrink-0 tabular-nums">{w.amount}</span>
+                    </div>
+                    {w.jobTitle ? <p className="truncate text-[12px] text-tm-muted">{w.jobTitle}</p> : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <section className="min-w-0">
+            <CardHeading>Won <span className="font-normal text-tm-muted">{wonCards.length}</span></CardHeading>
+            <div className="mt-2.5 space-y-2.5">{wonCards.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
+          </section>
+          <section className="min-w-0">
+            <CardHeading>Lost / expired <span className="font-normal text-tm-muted">{lost.length}</span></CardHeading>
+            <div className="mt-2.5 space-y-2.5">{lost.map((q) => <QuoteCardView key={q.id} quote={q} />)}</div>
+          </section>
+        </div>
       </div>
       {quotes.data ? (
         <LoadMore loaded={cards.length} noun="quotes" hasMore={!!quotes.hasNextPage}
@@ -128,7 +137,7 @@ function QuoteTag({ tone, children }: { tone: "warning" | "neutral" | "positive"
 function QuoteCardView({ quote }: { quote: QuoteCard }) {
   const jobLine = [quote.jobTitle, quote.suburb].filter(Boolean).join(" · ");
   return (
-    <div className="rounded-[14px] border border-tm-hairline bg-tm-surface px-4 py-3.5">
+    <div className="rounded-tm-card border border-tm-hairline bg-tm-surface px-4 py-3.5">
       <div className="flex justify-between gap-2.5">
         <div className="min-w-0">
           <h3 className="truncate text-[13px]! font-medium">{quote.name}</h3>

@@ -11,11 +11,30 @@ import {
 import { useReviews, useReviewsSummary, useReplyToReview } from "../../../lib/queries/facade";
 import { toReviewCard, reviewDistribution, type ReviewCard } from "../../../lib/adapters/wave23";
 import { ConfirmDialog } from "../../../components/confirm";
-import { ErrorState, LoadingState } from "../../../components/states";
+import { EmptyState, ErrorState, LoadingState } from "../../../components/states";
 import { LoadMore } from "../../../components/load-more";
 
 const filters = ["All", "Needs a reply"] as const;
 type Filter = (typeof filters)[number];
+
+/** Chip without a count — used when the API does not return filter totals (ADR-0045). */
+function FilterChip({ children, selected, onSelect }: { children: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      data-on={selected}
+      className={cn(
+        "tm-chip inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+        selected ? "bg-tm-ink text-white" : "bg-tm-fill-button text-tm-ink hover:bg-tm-hairline",
+        focusRing,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function ReviewBoard() {
   const summary = useReviewsSummary();
@@ -29,9 +48,10 @@ export function ReviewBoard() {
   const distributionTotal = summary.data?.distribution ? distribution.reduce((a, b) => a + b, 0) : cards.length;
   const byProfile = summary.data?.byProfile ?? [];
 
+  // Single summary card: auto-ask switch stays removed (no API). No empty second card slot.
   return (
     <div className="mt-[22px] grid items-start gap-7 xl:grid-cols-[300px_minmax(0,1fr)]">
-      <div className="space-y-4">
+      <div className="min-w-0">
         <DashCard>
           {summary.isLoading ? <LoadingState label="Loading reviews" rows={2} /> : summary.error ? (
             <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />
@@ -61,7 +81,8 @@ export function ReviewBoard() {
                 <div className="mt-4 border-t border-dashed border-tm-hairline-strong pt-3">
                   <h3 className="text-[12px]! font-semibold uppercase tracking-wide text-tm-muted">By tradie</h3>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Filter reviews by tradie">
-                    <FilterChipCount count={summary.data?.count ?? cards.length} selected={tradieFilter === null} onSelect={() => setTradieFilter(null)}>Everyone</FilterChipCount>
+                    {/* byProfile counts come from the API summary — safe to show. */}
+                    <FilterChipCount count={summary.data.count} selected={tradieFilter === null} onSelect={() => setTradieFilter(null)}>Everyone</FilterChipCount>
                     {byProfile.map((p) => (
                       <FilterChipCount key={p.profileId} count={p.count} selected={tradieFilter === p.profileId} onSelect={() => setTradieFilter(p.profileId)}>{p.name}</FilterChipCount>
                     ))}
@@ -75,11 +96,15 @@ export function ReviewBoard() {
       <div className="min-w-0">
         {reviews.error && <ErrorState message={reviews.error.message} onRetry={() => reviews.refetch()} />}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Review filters">
-          {filters.map((label) => <FilterChipCount key={label} count={forFilter(label).length} selected={label === filter} onSelect={() => setFilter(label)}>{label}</FilterChipCount>)}
+          {filters.map((label) => (
+            <FilterChip key={label} selected={label === filter} onSelect={() => setFilter(label)}>{label}</FilterChip>
+          ))}
         </div>
         <div className="mt-2">
           {forFilter(filter).map((review) => <ReviewItem key={review.id} review={review} />)}
-          {!reviews.isLoading && !forFilter(filter).length && <p className="p-4 text-[13px] text-tm-muted">No reviews here yet.</p>}
+          {!reviews.isLoading && !forFilter(filter).length ? (
+            <EmptyState title="No reviews here yet." message="Reviews from your customers show up in this list." />
+          ) : null}
         </div>
         {reviews.data ? (
           <LoadMore loaded={cards.length} noun="reviews" hasMore={!!reviews.hasNextPage}
