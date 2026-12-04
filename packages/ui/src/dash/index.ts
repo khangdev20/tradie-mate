@@ -5,16 +5,12 @@
 
 export * from "./Sidebar";
 export * from "./DashboardShellHeader";
-export * from "./WorkspaceSwitcher";
 export * from "./Page";
 export * from "./Controls";
 export * from "./DataTable";
 export * from "./BarChart";
 export * from "./DashboardPage";
 export * from "./DashboardContent";
-export * from "./ScheduleViews";
-export * from "./TemplateThumbnail";
-export * from "./CustomerPreview";
 export * from "./nav";
 export * from "./density";
 export * from "./Group";
