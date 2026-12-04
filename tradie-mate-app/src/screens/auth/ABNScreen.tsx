@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   Modal,
   useWindowDimensions,
+  AccessibilityInfo,
 } from 'react-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { AppText, Button, Icon, TextField, makeStyles, useTheme } from '@tradiemate/ui-native'
@@ -169,6 +170,30 @@ export function ABNScreen({ route, navigation }: any) {
   const isAbnValid = cleanAbnLength === 11 && validateABN(cleanAbn) && !abnError
   const consentsAccepted = termsAccepted && privacyAccepted && disclaimerAccepted
 
+  // Field border state (ADR-0034-A1): error on bad checksum, success once valid,
+  // warning while the field is incomplete. Colour is always paired with the text below.
+  const abnStatus: 'default' | 'success' | 'warning' | 'error' = abnError
+    ? 'error'
+    : isAbnValid
+      ? 'success'
+      : cleanAbnLength > 0
+        ? 'warning'
+        : 'default'
+  // Success needs paired words so the green border is never colour-alone. This is the
+  // only state with no existing text below; the others reuse abnError / abnWarning.
+  const abnSuccessHint = isAbnValid && !abnWarning ? 'ABN looks valid.' : undefined
+  // Text the field renders below itself, so every non-default status colour is paired
+  // with words inside the component (never colour-alone). Warning reuses abnWarning.
+  const abnFieldHint = abnWarning ?? abnSuccessHint
+
+  // Announce the ABN result politely when it settles, without changing any visible copy.
+  const abnResult = abnError ?? abnWarning ?? (isAbnValid ? abnSuccessHint : undefined)
+  useEffect(() => {
+    if (abnResult && !isValidatingAbn) {
+      AccessibilityInfo.announceForAccessibility(abnResult)
+    }
+  }, [abnResult, isValidatingAbn])
+
   const missingRequirements = [
     !firstName.trim() && 'First name',
     !lastName.trim() && 'Last name',
@@ -257,11 +282,10 @@ export function ABNScreen({ route, navigation }: any) {
               onChangeText={handleABNChange}
               keyboardType="numeric"
               maxLength={14}
+              status={abnStatus}
               error={abnError}
+              hint={abnFieldHint}
             />
-            {!!abnWarning && !abnError && (
-              <AppText variant="micro" tone="warning" style={styles.abnWarning} accessibilityRole="text">{abnWarning}</AppText>
-            )}
             {isValidatingAbn && (
               <AppText variant="micro" tone="muted" style={styles.abnHint} accessibilityRole="text">Checking ABN with the business register…</AppText>
             )}
@@ -582,11 +606,6 @@ const useStyles = makeStyles((t) => ({
   infoText: {
     lineHeight: 18,
     color: t.colors.ctaTintText,
-  },
-  abnWarning: {
-    marginTop: -t.space.xs,
-    marginBottom: t.space.sm,
-    lineHeight: 18,
   },
   abnHint: {
     marginTop: -t.space.xs,

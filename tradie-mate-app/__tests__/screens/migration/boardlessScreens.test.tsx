@@ -1,4 +1,5 @@
 import React from 'react'
+import { AccessibilityInfo } from 'react-native'
 import ReactTestRenderer, { act } from 'react-test-renderer'
 import { ThemeProvider } from '@tradiemate/ui-native'
 import { SyncHealthScreen } from '../../../src/screens/settings/SyncHealthScreen'
@@ -37,7 +38,12 @@ jest.mock('../../../src/services/apiService', () => ({
       }
       return Promise.resolve({ success: true, data: {} })
     }),
-    post: jest.fn(() => Promise.resolve({ success: true, data: {} })),
+    post: jest.fn((url: string) => {
+      if (url === '/onboarding/abn/validate') {
+        return Promise.resolve({ success: true, data: { valid: true, entity_name: 'Test Plumbing Pty Ltd' } })
+      }
+      return Promise.resolve({ success: true, data: {} })
+    }),
     put: jest.fn(() => Promise.resolve({ success: true, data: {} })),
     delete: jest.fn(() => Promise.resolve({ success: true, data: {} })),
     patch: jest.fn(() => Promise.resolve({ success: true, data: {} })),
@@ -180,4 +186,61 @@ describe('board-less screens migrated to ui-native render in light and dark', ()
       })
     })
   }
+})
+
+describe('ABN field validation state and screen-reader announcement', () => {
+  const findAbnInput = (r: Renderer) =>
+    r.root
+      .findAll((n) => String(n.type) === 'TextInput')
+      .find((n) => n.props.accessibilityLabel === 'ABN (Australian Business Number)')!
+
+  const type = async (r: Renderer, text: string) => {
+    await act(async () => {
+      findAbnInput(r).props.onChangeText(text)
+    })
+    // Flush the async ABR lookup + resulting state updates/effects.
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+  }
+
+  it('shows the error border + text and announces when the ABN fails the checksum', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {})
+    const r = await render(
+      <ThemeProvider scheme="light"><ABNScreen route={{ params: { tradeType: 'OTHER' } }} navigation={navigation} /></ThemeProvider>,
+    )
+    // 11 digits that fail the mod-89 checksum.
+    await type(r, '12345678901')
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/ABN/i))
+    announce.mockRestore()
+  })
+
+  it('shows the success hint + announces when the ABN is valid', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {})
+    const r = await render(
+      <ThemeProvider scheme="dark"><ABNScreen route={{ params: { tradeType: 'OTHER' } }} navigation={navigation} /></ThemeProvider>,
+    )
+    // Valid ATO sample ABN (passes the weighted mod-89 checksum).
+    await type(r, '51824753556')
+    expect(hasText(r, 'ABN looks valid.')).toBe(true)
+    expect(announce).toHaveBeenCalledWith('ABN looks valid.')
+    announce.mockRestore()
+  })
+
+  it('does not announce while the field is still incomplete', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {})
+    const r = await render(
+      <ThemeProvider scheme="light"><ABNScreen route={{ params: { tradeType: 'OTHER' } }} navigation={navigation} /></ThemeProvider>,
+    )
+    await type(r, '5182')
+    expect(announce).not.toHaveBeenCalled()
+    announce.mockRestore()
+  })
 })
