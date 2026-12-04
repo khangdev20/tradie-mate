@@ -160,6 +160,11 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Build shared packages
+        run: |
+          npm run build -w @tradiemate/domain
+          npm run build -w @tradiemate/contracts
+
       - name: Build API
         run: npm run build -w tradie-mate-api
 
@@ -186,6 +191,12 @@ jobs:
       - name: Install mobile dependencies
         working-directory: tradie-mate-app
         run: npm ci --no-audit --no-fund
+
+      # file:../packages/ui-native resolves outside the app tree; install its peer/dev
+      # deps so tsc can find react / react-native from that package root.
+      - name: Install ui-native type-check dependencies
+        working-directory: packages/ui-native
+        run: npm install --no-audit --no-fund --ignore-scripts
 
       - name: Type-check mobile
         working-directory: tradie-mate-app

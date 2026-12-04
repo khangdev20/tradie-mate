@@ -40,17 +40,19 @@ function psql(databaseUrl, sql) {
   })
 }
 
-function ensureLogin(role) {
+function ensureLogin(role, { createRole = false } = {}) {
   const passwordSql = password === ''
     ? 'PASSWORD NULL'
     : `PASSWORD ${quoteLiteral(password)}`
+  // Migrate owners must CREATEROLE: Core/Business migrations create NOLOGIN group roles.
+  const createRoleSql = createRole ? 'CREATEROLE' : 'NOCREATEROLE'
   psql(adminUrl, `
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${quoteLiteral(role)}) THEN
-    CREATE ROLE ${quoteIdent(role)} LOGIN ${passwordSql} NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS;
+    CREATE ROLE ${quoteIdent(role)} LOGIN ${passwordSql} NOSUPERUSER NOCREATEDB ${createRoleSql} INHERIT NOBYPASSRLS;
   ELSE
-    ALTER ROLE ${quoteIdent(role)} WITH LOGIN ${passwordSql} NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS;
+    ALTER ROLE ${quoteIdent(role)} WITH LOGIN ${passwordSql} NOSUPERUSER NOCREATEDB ${createRoleSql} INHERIT NOBYPASSRLS;
   END IF;
 END
 $$;
@@ -99,11 +101,11 @@ GRANT ${quoteIdent('tm_business_worker')} TO ${quoteIdent('tm_biz_worker_fixture
   process.exit(0)
 }
 
+ensureLogin('c1_test', { createRole: true })
+ensureLogin('tm_biz_owner', { createRole: true })
 for (const role of [
-  'c1_test',
   'tm_core_api_fixture',
   'tm_core_worker_fixture',
-  'tm_biz_owner',
   'tm_biz_runtime_fixture',
   'tm_biz_worker_fixture',
 ]) {
