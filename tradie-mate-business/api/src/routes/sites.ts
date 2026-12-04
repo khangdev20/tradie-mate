@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { recordSiteBuild, type DB } from '@tradiemate/business-db'
@@ -359,6 +359,18 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
       .safeParse(request.query)
     if (!query.success) throw validation('Invalid query', query.error.issues)
 
+    // Keyset paging on version number, newest first (ADR-0042 D15).
+    let before: number | undefined
+    if (query.data.cursor) {
+      const [anchor] = await db
+        .select({ number: siteVersions.number })
+        .from(siteVersions)
+        .where(and(eq(siteVersions.orgId, session.orgId), eq(siteVersions.siteId, id), eq(siteVersions.id, query.data.cursor)))
+        .limit(1)
+      if (!anchor) throw validation('Invalid cursor')
+      before = anchor.number
+    }
+
     const rows = await db
       .select({
         id: siteVersions.id,
@@ -369,11 +381,15 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
         buildError: siteVersions.buildError,
       })
       .from(siteVersions)
-      .where(and(eq(siteVersions.orgId, session.orgId), eq(siteVersions.siteId, id)))
+      .where(and(
+        eq(siteVersions.orgId, session.orgId),
+        eq(siteVersions.siteId, id),
+        before === undefined ? undefined : lt(siteVersions.number, before),
+      ))
       .orderBy(desc(siteVersions.number))
       .limit(query.data.limit + 1)
 
-    let items = rows.map((r) => ({
+    const items = rows.map((r) => ({
       id: r.id,
       number: r.number,
       status: r.status,
@@ -381,11 +397,6 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
       builtAt: r.builtAt?.toISOString() ?? null,
       buildError: r.buildError,
     }))
-
-    if (query.data.cursor) {
-      const idx = items.findIndex((i) => i.id === query.data.cursor)
-      items = idx >= 0 ? items.slice(idx + 1) : items
-    }
 
     const page = items.slice(0, query.data.limit)
     const nextCursor = items.length > query.data.limit ? page[page.length - 1]?.id ?? null : null

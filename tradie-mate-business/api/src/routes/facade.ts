@@ -18,6 +18,7 @@ import {
 import type { DB } from '@tradiemate/business-db'
 import { enquiries, sites, trafficDaily } from '@tradiemate/business-db/schema'
 import { mapCoreFailure, validation } from '../errors'
+import { redactCustomer, redactOverview } from '../lib/role-redaction'
 
 export type FacadeRouteOptions = { db: DB; core: CoreApiClient }
 
@@ -92,7 +93,7 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
     ])
 
     return {
-      core: coreOverview,
+      core: redactOverview(session.role, coreOverview),
       native: {
         enquiriesNew: Number(newEnquiries[0]?.n ?? 0),
         enquiriesTotal: Number(totalEnquiries[0]?.n ?? 0),
@@ -106,13 +107,14 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
   app.get('/v1/customers', async (request) => {
     const session = await app.requireSession(request)
     const query = parse(cursorQuerySchema, request.query, 'query')
-    return viaCore(() => core.listCustomers(session.orgId, query))
+    const page = await viaCore(() => core.listCustomers(session.orgId, query))
+    return { ...page, items: page.items.map((customer) => redactCustomer(session.role, customer)) }
   })
 
   app.get('/v1/customers/:id', async (request) => {
     const session = await app.requireSession(request)
     const id = paramId(request)
-    return viaCore(() => core.getCustomer(session.orgId, id))
+    return redactCustomer(session.role, await viaCore(() => core.getCustomer(session.orgId, id)))
   })
 
   app.put('/v1/customers/:id/notes', async (request) => {
@@ -123,20 +125,20 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
     return viaCore(() => core.updateCustomerNotes(session.orgId, id, body.notes, key, ctxOf(request, session.profileId)))
   })
 
-  // —— Payments (owner for money summary) ——
+  // —— Payments: owner only, reads and the reminder (ADR-0037 route table, ADR-0042 D11) ——
   app.get('/v1/payments/summary', async (request) => {
     const session = await app.requireRole(request, ['owner'])
     return viaCore(() => core.getPaymentsSummary(session.orgId))
   })
 
   app.get('/v1/payments/invoices', async (request) => {
-    const session = await app.requireSession(request)
+    const session = await app.requireRole(request, ['owner'])
     const query = parse(listInvoicesQuerySchema, request.query, 'query')
     return viaCore(() => core.listInvoices(session.orgId, query))
   })
 
   app.post('/v1/payments/invoices/:id/remind', async (request) => {
-    const session = await app.requireRole(request, [...WRITE_ROLES])
+    const session = await app.requireRole(request, ['owner'])
     const id = paramId(request)
     const key = idempotencyKeyFor(request, `invoice.remind:${session.orgId}:${id}:${hourBucket()}`)
     return viaCore(() => core.remindInvoice(session.orgId, id, key, ctxOf(request, session.profileId)))

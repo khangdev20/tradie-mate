@@ -87,7 +87,8 @@ export const customerSummarySchema = z.object({
   suburb: z.string().nullable(),
   source: z.string(),
   jobsCount: z.number().int().nonnegative(),
-  spentCents: z.number().int().nonnegative(),
+  /** `null` when the caller's role may not see money (managers, ADR-0042 D11). Core always sends a number. */
+  spentCents: z.number().int().nonnegative().nullable(),
   lastJobAt: isoDateTime.nullable(),
 })
 

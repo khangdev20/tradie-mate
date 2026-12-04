@@ -182,14 +182,62 @@ describe('facade auth + validation', () => {
     const manager = appFor(core, 'manager')
     try {
       expect((await tradie.instance.inject({ url: '/v1/customers', headers: headersA })).statusCode).toBe(403)
-      for (const url of ['/v1/payments/summary', '/v1/reports']) {
+      // ADR-0042 D11: every Payments read and the invoice reminder are owner only.
+      for (const url of ['/v1/payments/summary', '/v1/reports', '/v1/payments/invoices']) {
         const res = await manager.instance.inject({ url, headers: headersA })
         expect(res.statusCode, url).toBe(403)
         expect(res.json().code).toBe('FORBIDDEN_ROLE')
       }
-      expect((await manager.instance.inject({ url: '/v1/payments/invoices', headers: headersA })).statusCode).toBe(200)
+      const remind = await manager.instance.inject({
+        method: 'POST', url: `/v1/payments/invoices/${ENTITY}/remind`, headers: { ...headersA, 'idempotency-key': 'm-1' },
+      })
+      expect(remind.statusCode).toBe(403)
+      expect(remind.json().code).toBe('FORBIDDEN_ROLE')
       expect(core.getPaymentsSummary).not.toHaveBeenCalled()
+      expect(core.listInvoices).not.toHaveBeenCalled()
+      expect(core.remindInvoice).not.toHaveBeenCalled()
     } finally { await tradie.instance.close(); await manager.instance.close() }
+  })
+
+  it('redacts money for managers on Overview and Customers (ADR-0042 D11)', async () => {
+    const money = { owedCents: 5000, overdueCents: 2000, paidThisMonthCents: 9000, gstCents: 818, nextPayoutCents: null, nextPayoutAt: null, keepForBasCents: 818 }
+    const overview = {
+      money,
+      today: [],
+      needsAttention: [
+        { kind: 'invoice_overdue', id: ENTITY, label: 'Invoice INV-1 is overdue' },
+        { kind: 'review_reply', id: ENTITY, label: 'A review needs a reply' },
+      ],
+      recentPayments: [{ invoiceId: ENTITY, amountCents: 9000, paidAt: '2026-12-01T00:00:00.000Z', customerName: 'Sam' }],
+    }
+    const customer = { id: ENTITY, name: 'Sam', phone: '0400000000', suburb: null, source: 'MANUAL', jobsCount: 2, spentCents: 9000, lastJobAt: null }
+    const core = makeCore({
+      getOverview: vi.fn(async () => overview),
+      listCustomers: vi.fn(async () => ({ items: [customer], nextCursor: null })),
+      getCustomer: vi.fn(async () => ({ ...customer, notes: null })),
+    })
+    const owner = appFor(core, 'owner')
+    const manager = appFor(core, 'manager')
+    try {
+      const own = (await owner.instance.inject({ url: '/v1/overview', headers: headersA })).json()
+      expect(own.core.money).toEqual(money)
+      expect(own.core.recentPayments).toHaveLength(1)
+      expect(own.core.needsAttention).toHaveLength(2)
+      expect((await owner.instance.inject({ url: '/v1/customers', headers: headersA })).json().items[0].spentCents).toBe(9000)
+
+      const res = await manager.instance.inject({ url: '/v1/overview', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const managed = res.json()
+      expect(managed.core.money).toBeNull()
+      expect(managed.core.recentPayments).toEqual([])
+      expect(managed.core.needsAttention).toEqual([{ kind: 'review_reply', id: ENTITY, label: 'A review needs a reply' }])
+      expect(JSON.stringify(managed)).not.toContain('9000')
+
+      const list = (await manager.instance.inject({ url: '/v1/customers', headers: headersA })).json()
+      expect(list.items[0]).toMatchObject({ name: 'Sam', jobsCount: 2, spentCents: null })
+      const detail = (await manager.instance.inject({ url: `/v1/customers/${ENTITY}`, headers: headersA })).json()
+      expect(detail).toMatchObject({ name: 'Sam', spentCents: null })
+    } finally { await owner.instance.close(); await manager.instance.close() }
   })
 
   it('422 on bad query/params/body', async () => {
@@ -291,6 +339,53 @@ describe('facade reads', () => {
         const down = await failing.instance.inject({ url: '/v1/overview', headers: headersA })
         expect(down.statusCode).toBe(502)
       } finally { await failing.instance.close() }
+    } finally { await instance.close() }
+  })
+})
+
+describe('keyset paging past the first page (ADR-0042 D15)', () => {
+  async function pages(instance: Awaited<ReturnType<typeof appFor>>['instance'], base: string) {
+    const seen: unknown[][] = []
+    let cursor: string | null = null
+    do {
+      const url = `${base}${base.includes('?') ? '&' : '?'}limit=2${cursor ? `&cursor=${cursor}` : ''}`
+      const res = await instance.inject({ url, headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      const body = res.json() as { items: Array<Record<string, unknown>>; nextCursor: string | null }
+      seen.push(body.items.map((i) => i.name ?? i.number))
+      cursor = body.nextCursor
+    } while (cursor && seen.length < 10)
+    return seen
+  }
+
+  it('GET /v1/enquiries walks every row, newest first, ties broken by id', async () => {
+    const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 0, minutes))
+    const ids = ['00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e2']
+    await db.insert(schema.enquiries).values([
+      { orgId: ORG_A, siteId: siteA, name: 'E1', phone: '+61400000001', message: 'a', createdAt: at(1) },
+      { orgId: ORG_A, siteId: siteA, name: 'E2', phone: '+61400000002', message: 'b', createdAt: at(2) },
+      { id: ids[0], orgId: ORG_A, siteId: siteA, name: 'E3a', phone: '+61400000003', message: 'c', createdAt: at(3) },
+      { id: ids[1], orgId: ORG_A, siteId: siteA, name: 'E3b', phone: '+61400000004', message: 'd', createdAt: at(3) },
+      { orgId: ORG_A, siteId: siteA, name: 'E5', phone: '+61400000005', message: 'e', createdAt: at(5) },
+      { orgId: ORG_B, siteId: siteB, name: 'Other org', phone: '+61400000006', message: 'f', createdAt: at(4) },
+    ])
+    const { instance } = appFor(makeCore())
+    try {
+      expect(await pages(instance, '/v1/enquiries')).toEqual([['E5', 'E3b'], ['E3a', 'E2'], ['E1']])
+      const bad = await instance.inject({ url: `/v1/enquiries?cursor=${ENTITY}`, headers: headersA })
+      expect(bad.statusCode).toBe(422)
+    } finally { await instance.close() }
+  })
+
+  it('GET /v1/sites/:id/versions walks every version by number', async () => {
+    await db.insert(schema.siteVersions).values([1, 2, 3, 4, 5].map((number) => ({
+      orgId: ORG_A, siteId: siteA, number, document: draft('facade-a'),
+    })))
+    const { instance } = appFor(makeCore())
+    try {
+      expect(await pages(instance, `/v1/sites/${siteA}/versions`)).toEqual([[5, 4], [3, 2], [1]])
+      const bad = await instance.inject({ url: `/v1/sites/${siteA}/versions?cursor=${versionB}`, headers: headersA })
+      expect(bad.statusCode).toBe(422)
     } finally { await instance.close() }
   })
 })

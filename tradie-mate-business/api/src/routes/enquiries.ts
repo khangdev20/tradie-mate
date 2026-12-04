@@ -39,6 +39,17 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
       filters.push(or(ilike(enquiries.name, like), ilike(enquiries.message, like))!)
     }
 
+    // Keyset paging on (created_at, id), newest first (ADR-0042 D15).
+    if (query.data.cursor) {
+      const [anchor] = await db
+        .select({ createdAt: enquiries.createdAt })
+        .from(enquiries)
+        .where(and(eq(enquiries.orgId, session.orgId), eq(enquiries.id, query.data.cursor)))
+        .limit(1)
+      if (!anchor) throw validation('Invalid cursor')
+      filters.push(sql`(${enquiries.createdAt}, ${enquiries.id}) < (${anchor.createdAt.toISOString()}::timestamptz, ${query.data.cursor}::uuid)`)
+    }
+
     const rows = await db
       .select({
         id: enquiries.id,
@@ -57,10 +68,10 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
       })
       .from(enquiries)
       .where(and(...filters))
-      .orderBy(desc(enquiries.createdAt))
+      .orderBy(desc(enquiries.createdAt), desc(enquiries.id))
       .limit(query.data.limit + 1)
 
-    let items = rows.map((r) => {
+    const items = rows.map((r) => {
       const redacted = redactContact(r)
       return {
         id: redacted.id,
@@ -78,10 +89,6 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
       }
     })
 
-    if (query.data.cursor) {
-      const idx = items.findIndex((i) => i.id === query.data.cursor)
-      items = idx >= 0 ? items.slice(idx + 1) : items
-    }
     const page = items.slice(0, query.data.limit)
     const nextCursor = items.length > query.data.limit ? page[page.length - 1]?.id ?? null : null
     return { items: page, nextCursor }

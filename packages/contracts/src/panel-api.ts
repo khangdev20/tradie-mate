@@ -77,8 +77,11 @@ export const switchProfileResponseSchema = z.object({
 export const templateCheckoutResponseSchema = z.object({ url: z.string().url() })
 
 export const overviewResponseSchema = z.object({
-  /** Core overview (money, today's jobs, needs attention, recent payments). */
-  core: overviewSchema,
+  /**
+   * Core overview (money, today's jobs, needs attention, recent payments).
+   * For managers Business sends `money: null`, no recent payments and no overdue-invoice tasks (ADR-0042 D11).
+   */
+  core: overviewSchema.extend({ money: overviewSchema.shape.money.nullable() }),
   /** Native counts from the Business database. */
   native: z.object({
     enquiriesNew: z.number().int().nonnegative(),
