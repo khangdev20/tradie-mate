@@ -24,6 +24,15 @@ const VIEWS = [
   { value: "week", label: "Week" },
 ] as const;
 
+const PERSON_ROLE = { owner: "Owner", manager: "Manager", tradie: "Tradie" } as const;
+/** Licence state as text + a stripe tone, never colour alone (ADR-0042 §3.1/§3.3). */
+const LICENCE_TONE = {
+  ok: { text: "text-tm-os-muted", dot: "bg-tm-cta" },
+  expiring: { text: "text-tm-os-tag-amber-text", dot: "bg-tm-os-tag-amber-dot" },
+  blocked: { text: "text-tm-danger-text", dot: "bg-tm-danger-text" },
+  none: { text: "text-tm-os-muted", dot: "bg-tm-os-control-line" },
+} as const;
+
 export function ScheduleBoard() {
   const [view, setView] = useState<"day" | "week">("week");
   const [dayIndex, setDayIndex] = useState(0);
@@ -117,21 +126,34 @@ export function ScheduleBoard() {
                   <div key={person.id} role="row" className="flex min-h-[116px] border-b border-tm-os-row-line last:border-b-0">
                     <div role="rowheader" className="w-[104px] shrink-0 px-3.5 py-2.5">
                       <p className="text-[13px] font-medium">{person.name}</p>
+                      {person.role ? <p className="text-[11px] text-tm-os-muted">{PERSON_ROLE[person.role]}</p> : null}
+                      {person.licenceText ? (
+                        <p className={cn("mt-1 inline-flex items-center gap-1 text-[11px]", LICENCE_TONE[person.licenceTone].text)}>
+                          <span aria-hidden className={cn("inline-block h-2 w-2 rounded-full", LICENCE_TONE[person.licenceTone].dot)} />
+                          {person.licenceText}
+                        </p>
+                      ) : null}
                     </div>
                     {days.map((day, di) => {
                       const cell = `${person.id}:${day}`;
                       const cellJobs = scheduleJobsFor(data, person.id, day);
-                      const canPlace = picked != null;
+                      // A blocked person's cells are not selectable, and say why (ADR-0042 §3.2).
+                      const blocked = person.licenceStatus === "blocked";
+                      const canPlace = picked != null && !blocked;
                       return (
                         <div
                           key={day}
                           role="gridcell"
-                          aria-label={`${person.name}, ${dayLabels[di]}`}
-                          onDragOver={(e) => allowDrop(e, cell)}
+                          aria-label={blocked ? `${person.name}, ${dayLabels[di]}. Blocked: ${person.licenceText}` : `${person.name}, ${dayLabels[di]}`}
+                          aria-disabled={picked != null && blocked ? true : undefined}
+                          onDragOver={(e) => { if (!blocked) allowDrop(e, cell); }}
                           onDragLeave={() => setDropCell((c) => (c === cell ? null : c))}
-                          onDrop={(e) => onDrop(e, person.id, day)}
+                          onDrop={(e) => { if (!blocked) onDrop(e, person.id, day); }}
                           onClick={() => { if (canPlace && picked) requestPlace(picked, person.id, day); }}
-                          className={cn("min-w-0 flex-1 border-l border-tm-grid-line p-1.5 transition-colors", canPlace && "cursor-pointer bg-tm-os-cell-pick", dropCell === cell && "bg-tm-cta-tint")}
+                          className={cn("min-w-0 flex-1 border-l border-tm-grid-line p-1.5 transition-colors",
+                            canPlace && "cursor-pointer bg-tm-os-cell-pick",
+                            picked != null && blocked && "cursor-not-allowed opacity-60",
+                            dropCell === cell && "bg-tm-cta-tint")}
                         >
                           {cellJobs.map((job) => (
                             <div
@@ -144,6 +166,8 @@ export function ScheduleBoard() {
                                 picked === job.id && "ring-2 ring-tm-cta")}
                             >
                               <b className="font-semibold">{job.time}</b><br />{job.work}, {job.suburb}
+                              {job.customerName ? <span className="mt-0.5 block truncate text-tm-os-muted">{job.customerName}{job.customerPhone ? ` · ${job.customerPhone}` : ""}</span> : null}
+                              {job.notes ? <span className="mt-0.5 block truncate italic text-tm-os-muted">{job.notes}</span> : null}
                             </div>
                           ))}
                           {canPlace && !cellJobs.length ? <p className="px-0.5 py-1.5 text-[12px] text-tm-cta">Put here</p> : null}
@@ -159,6 +183,8 @@ export function ScheduleBoard() {
               {people.flatMap((p) => scheduleJobsFor(data, p.id, days[dayIndex] ?? "")).map((job) => (
                 <div key={job.id} className="rounded-[5px] border-l-[3px] border-tm-cta bg-tm-os-ev-ok px-3 py-2 text-[13px]">
                   <b>{job.time}</b> {job.work}, {job.suburb}
+                  {job.customerName ? <span className="block text-[12px] text-tm-os-muted">{job.customerName}{job.customerPhone ? ` · ${job.customerPhone}` : ""}</span> : null}
+                  {job.notes ? <span className="block text-[12px] italic text-tm-os-muted">{job.notes}</span> : null}
                 </div>
               ))}
               {!people.some((p) => scheduleJobsFor(data, p.id, days[dayIndex] ?? "").length) && (
@@ -205,12 +231,16 @@ export function ScheduleBoard() {
                 </select>
               </label>
               <div className="flex flex-wrap gap-2">
-                {people.map((p) => (
-                  <Button key={p.id} size="sm" variant="secondary"
-                    onClick={() => picked && requestPlace(picked, p.id, days.includes(keyboardDay) ? keyboardDay : days[0]!)}>
-                    {p.name}
-                  </Button>
-                ))}
+                {people.map((p) => {
+                  const blocked = p.licenceStatus === "blocked";
+                  return (
+                    <Button key={p.id} size="sm" variant="secondary" disabled={blocked}
+                      aria-label={blocked ? `${p.name} is blocked: ${p.licenceText}` : p.name}
+                      onClick={() => { if (!blocked && picked) requestPlace(picked, p.id, days.includes(keyboardDay) ? keyboardDay : days[0]!); }}>
+                      {p.name}{blocked ? " (blocked)" : ""}
+                    </Button>
+                  );
+                })}
               </div>
             </div>
           ) : null}

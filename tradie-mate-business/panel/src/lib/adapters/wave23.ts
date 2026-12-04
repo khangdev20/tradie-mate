@@ -1,3 +1,4 @@
+import type { LicenceStatus } from '@tradiemate/contracts/panel'
 import type {
   Overview, QuoteListItem, QuotesSummary, ReportsSummary, ReviewListItem, ScheduleResponse,
 } from '../api/facade'
@@ -238,30 +239,66 @@ export function reviewDistribution(items: ReviewCard[]): number[] {
 }
 
 // —— Schedule ——
-export type ScheduleCellJob = { id: string; time: string; work: string; suburb: string; status: 'ok' | 'waiting' }
-export type SchedulePerson = { id: string; name: string }
+export type ScheduleCellJob = { id: string; time: string; work: string; suburb: string; status: 'ok' | 'waiting'; customerName: string | null; customerPhone: string | null; notes: string | null }
+export type SchedulePerson = {
+  id: string
+  name: string
+  /** Role and licence state, from the new `people` array (ADR-0042 B1). Null for a person only seen on a job. */
+  role: 'owner' | 'manager' | 'tradie' | null
+  licenceStatus: LicenceStatus | null
+  /** Short status text, never only a colour (ADR-0042 §3.1). */
+  licenceText: string | null
+  /** Stripe tone for the cell border, paired with the text. */
+  licenceTone: 'ok' | 'expiring' | 'blocked' | 'none'
+}
+
+
+
+function licenceText(status: LicenceStatus, expiresAt: string | null): string {
+  if (status === 'ok') return expiresAt ? `Licence to ${formatDay(expiresAt)}` : 'Licence OK'
+  if (status === 'expiring') return expiresAt ? `Expires ${formatDay(expiresAt)}` : 'Expiring soon'
+  if (status === 'blocked') return 'Licence expired'
+  return 'No licence on file'
+}
+
+/**
+ * People for the board, from the `people` array when Core sends it (includes people with no jobs),
+ * falling back to the people seen on day assignments (ADR-0042 B1).
+ */
 export function schedulePeople(s: ScheduleResponse): SchedulePerson[] {
+  if (s.people && s.people.length) {
+    return s.people.map((p) => ({
+      id: p.profileId,
+      name: p.name,
+      role: p.role,
+      licenceStatus: p.licenceStatus,
+      licenceText: licenceText(p.licenceStatus, p.licenceExpiresAt),
+      licenceTone: p.licenceStatus === 'none_on_file' ? 'none' : p.licenceStatus,
+    }))
+  }
   const map = new Map<string, string>()
   for (const day of s.days) for (const p of day.people) map.set(p.profileId, p.name)
-  return [...map.entries()].map(([id, name]) => ({ id, name }))
+  return [...map.entries()].map(([id, name]) => ({ id, name, role: null, licenceStatus: null, licenceText: null, licenceTone: 'ok' as const }))
 }
+
+function toCellJob(j: ScheduleResponse['unassigned'][number], assigned: boolean): ScheduleCellJob {
+  return {
+    id: j.jobId,
+    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: false }) : '',
+    work: j.title,
+    suburb: j.suburb ?? '',
+    status: assigned && /CONFIRMED|COMPLETED|IN_PROGRESS/i.test(j.status) ? 'ok' : 'waiting',
+    customerName: j.customerName ?? null,
+    customerPhone: j.customerPhone ?? null,
+    notes: j.notes ?? null,
+  }
+}
+
 export function scheduleJobsFor(s: ScheduleResponse, personId: string, day: string): ScheduleCellJob[] {
   const d = s.days.find((x) => x.day === day)
   const p = d?.people.find((x) => x.profileId === personId)
-  return (p?.jobs ?? []).map((j) => ({
-    id: j.jobId,
-    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: false }) : '',
-    work: j.title,
-    suburb: j.suburb ?? '',
-    status: /CONFIRMED|COMPLETED|IN_PROGRESS/i.test(j.status) ? 'ok' : 'waiting',
-  }))
+  return (p?.jobs ?? []).map((j) => toCellJob(j, true))
 }
 export function scheduleUnassigned(s: ScheduleResponse): ScheduleCellJob[] {
-  return s.unassigned.map((j) => ({
-    id: j.jobId,
-    time: j.scheduledAt ? new Date(j.scheduledAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: false }) : '',
-    work: j.title,
-    suburb: j.suburb ?? '',
-    status: 'waiting',
-  }))
+  return s.unassigned.map((j) => toCellJob(j, false))
 }
