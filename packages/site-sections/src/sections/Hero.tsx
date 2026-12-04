@@ -6,9 +6,12 @@ import type { SectionComponent } from '../index'
  * Read tradie-owned copy from site.content.hero and the template-defined variant from layout.
  * Render statically at build time without client-side JavaScript.
  */
-export const Hero: SectionComponent = ({ layout, content }): ReactElement | null => {
+export const Hero: SectionComponent = ({ layout, content, ctx }): ReactElement | null => {
   const hero = content.hero
   if (!hero) return null
+
+  const phone = ctx.coreData?.phone?.replace(/[^+\d]/g, '')
+  const callHref = phone && /^\+?\d{5,20}$/.test(phone) ? `tel:${phone}` : null
 
   return (
     <section className={`tm-hero tm-hero--${layout.variant}`} aria-labelledby="hero-title">
@@ -16,8 +19,8 @@ export const Hero: SectionComponent = ({ layout, content }): ReactElement | null
         {hero.headline}
       </h1>
       {hero.subline ? <p className="tm-hero__subline">{hero.subline}</p> : null}
-      {hero.showCallButton ? (
-        <a className="tm-hero__call" href="tel:">
+      {hero.showCallButton && callHref ? (
+        <a className="tm-hero__call" href={callHref}>
           Call now
         </a>
       ) : null}

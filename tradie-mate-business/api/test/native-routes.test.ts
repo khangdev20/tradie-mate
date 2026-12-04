@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
@@ -57,6 +58,11 @@ function verifierFor(orgId: string, profileId: string, role: BusinessSession['ro
 
 function coreWith(flags: OrgEntitlements['flags'], orgId = ORG_A): CoreApiClient {
   return {
+    async getStorefrontStatus() { return { active: true, publicationEpoch: 0 } },
+    async getStorefrontSnapshot() {
+      return { orgId, version: 1, flags, active: true, publicationEpoch: 0,
+        profile: { name: 'Shop', phone: null, address: null, abn: null } }
+    },
     async getOrgEntitlements() {
       return { orgId, version: 1, flags }
     },
@@ -93,6 +99,7 @@ function appFor(orgId: string, profileId: string, role: BusinessSession['role'] 
     verifier: verifierFor(orgId, profileId, role),
     panelOrigin: PANEL_ORIGIN,
     logger: false,
+    publicLimit: async () => 0,
     queueApplyEvent: async () => {},
     queueBuildSite: async () => {},
   })
@@ -116,7 +123,9 @@ beforeAll(async () => {
   await db.delete(schema.siteAssets)
   await db.delete(schema.trafficEvents)
   await db.delete(schema.trafficDaily)
+  await db.update(schema.sites).set({ desiredVersionId: null, publishedVersionId: null })
   await db.delete(schema.siteVersions)
+  await db.delete(schema.organisationSnapshots)
   await db.delete(schema.sites)
   await db.delete(schema.templates)
   await db.delete(schema.entitlementsCache)
@@ -421,11 +430,17 @@ describe('enquiries + public ingest + traffic', () => {
   it('public enquiry/track then panel list/reply/traffic', async () => {
     const instance = appFor(ORG_A, PROFILE_A)
     try {
+      const [site] = await db.select().from(schema.sites).where(eq(schema.sites.id, siteA))
+      const [version] = await db.insert(schema.siteVersions).values({
+        orgId: ORG_A, siteId: siteA, number: 99, document: site.draft, buildStatus: 'succeeded', r2Prefix: 'fixture/',
+      }).returning()
+      await db.update(schema.sites).set({ status: 'live', publishedVersionId: version.id }).where(eq(schema.sites.id, siteA))
       const pub = await instance.inject({
         method: 'POST',
         url: '/public/enquiries',
+        headers: { host: 'org-a-site.tradiemate.site' },
         payload: {
-          hostname: 'org-a-site',
+          hostname: 'org-a-site.tradiemate.site',
           name: 'Alex',
           phone: '+61422222222',
           message: 'Need a plumber',
@@ -440,8 +455,9 @@ describe('enquiries + public ingest + traffic', () => {
       const track = await instance.inject({
         method: 'POST',
         url: '/public/track',
+        headers: { host: 'org-a-site.tradiemate.site' },
         payload: {
-          hostname: 'org-a-site',
+          hostname: 'org-a-site.tradiemate.site',
           kind: 'view',
           path: '/',
           source: 'direct',

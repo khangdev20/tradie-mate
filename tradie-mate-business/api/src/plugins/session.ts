@@ -1,3 +1,4 @@
+import { bindTenant } from '@tradiemate/contracts/tenant-db'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import type { BusinessSession, SessionRole, SessionVerifier } from '@tradiemate/auth'
@@ -43,6 +44,7 @@ const plugin: FastifyPluginAsync<SessionPluginOptions> = async (app, opts) => {
     if (!roleAllowed(session, ['owner', 'manager'])) {
       throw forbiddenRole('Ask your business owner for manager access.')
     }
+    bindTenant(session.orgId)
     request.session = session
     return session
   })

@@ -14,7 +14,7 @@ import type { LayoutSection, SectionType, SiteDocument } from '@tradiemate/site-
 export type SectionRenderContext = {
   // Dynamic data from core events at build time (licence badges, job photos, reviews, etc.).
   // Site JSON stores only configuration. The data comes from here.
-  coreData?: Record<string, unknown>
+  coreData?: { name?: string; phone?: string | null; address?: string | null; abn?: string | null }
 }
 
 export type SectionComponent = (props: {

@@ -1,39 +1,66 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { DB } from '@tradiemate/business-db'
-import { entitlementsCache } from '@tradiemate/business-db/schema'
-import type { CoreApiClient } from '@tradiemate/contracts'
+import { entitlementsCache, organisationSnapshots } from '@tradiemate/business-db/schema'
+import type { BuildSiteJob, CoreApiClient } from '@tradiemate/contracts'
+import { withTenant } from '@tradiemate/contracts/tenant-db'
 import { applyEvent } from './apply-event'
 
-/**
- * reconcile (3 am Brisbane time, spec): check the core version for each cached org and
- * fetch flags if the versions differ. Write via apply-event (entitlements-pull) to keep the version check.
- */
-export async function reconcile(db: DB, core: CoreApiClient): Promise<{ checked: number; pulled: number }> {
-  const orgs = await db.select({ orgId: entitlementsCache.orgId, version: entitlementsCache.version }).from(entitlementsCache)
-  let pulled = 0
-  for (const { orgId, version } of orgs) {
-    try {
-      const ent = await core.getOrgEntitlements(orgId)
-      if (ent.version !== version) {
-        await applyEvent(db, { kind: 'entitlements-pull', orgId, version: ent.version, flags: ent.flags })
-        pulled += 1
-      }
-    } catch {
-      // Skip this org on error and retry the next night.
-    }
-  }
-  return { checked: orgs.length, pulled }
+async function knownOrgs(db: DB, cursor: string | null) {
+  return db.execute<{ org_id: string }>(sql`select * from app_private.known_orgs(${cursor}::uuid)`)
 }
 
-/**
- * cache-sweep (hourly, spec): mark cache entries older than 1 hour as stale by backdating
- * fetchedAt far enough to force the next publish request to fetch from core.
- */
-export async function cacheSweep(db: DB): Promise<{ swept: number }> {
-  const res = await db
-    .update(entitlementsCache)
-    .set({ fetchedAt: new Date(0) })
-    .where(sql`${entitlementsCache.fetchedAt} < now() - interval '1 hour'`)
-    .returning({ orgId: entitlementsCache.orgId })
-  return { swept: res.length }
+export async function reconcile(db: DB, core: CoreApiClient, enqueue?: (job: BuildSiteJob) => Promise<void>) {
+  if (!core.listActiveOrgs || !core.getStorefrontSnapshot) throw new Error('Core storefront directory is unavailable')
+  const readSnapshot = core.getStorefrontSnapshot
+  const seen = new Set<string>()
+  let pulled = 0
+  let failures = 0
+
+  async function pull(orgId: string, version?: number) {
+    if (seen.has(orgId)) return
+    seen.add(orgId)
+    try {
+      const fresh = await withTenant(orgId, async () => {
+        const [ent] = await db.select().from(entitlementsCache).where(eq(entitlementsCache.orgId, orgId))
+        const [lifecycle] = await db.select().from(organisationSnapshots).where(eq(organisationSnapshots.orgId, orgId))
+        const recent = (date: Date) => Date.now() - date.getTime() < 60 * 60_000
+        return version !== undefined && ent && lifecycle && ent.version === version && lifecycle.version === version
+          && recent(ent.fetchedAt) && recent(lifecycle.fetchedAt)
+      })
+      if (fresh) return
+      await applyEvent(db, { kind: 'snapshot-pull', snapshot: await readSnapshot(orgId) }, enqueue)
+      pulled += 1
+    } catch (error) {
+      failures += 1
+      console.warn('Storefront reconciliation failed', { orgId, status: error instanceof Error ? error.name : 'UnknownError' })
+    }
+  }
+
+  let cursor: string | null = null
+  do {
+    const page = await core.listActiveOrgs(cursor ?? undefined)
+    for (let i = 0; i < page.items.length; i += 4) {
+      await Promise.all(page.items.slice(i, i + 4).map((org) => pull(org.id, org.version)))
+    }
+    cursor = page.nextCursor
+  } while (cursor)
+
+  do {
+    const page = await knownOrgs(db, cursor)
+    for (let i = 0; i < page.length; i += 4) {
+      await Promise.all(page.slice(i, i + 4).map(({ org_id }) => pull(org_id)))
+    }
+    cursor = page.length === 100 ? page[page.length - 1].org_id : null
+  } while (cursor)
+  return { checked: seen.size, pulled, failures }
+}
+
+export async function requeueBuilds(db: DB, enqueue: (job: BuildSiteJob) => Promise<void>) {
+  const rows = await db.execute<{ org_id: string; site_id: string; version_id: string; version_number: number }>(
+    sql`select * from app_private.pending_builds()`,
+  )
+  await Promise.all(rows.map((row) => enqueue({
+    orgId: row.org_id, siteId: row.site_id, versionId: row.version_id, versionNumber: row.version_number,
+  })))
+  return { queued: rows.length }
 }

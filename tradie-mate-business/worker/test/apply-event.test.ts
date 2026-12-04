@@ -8,7 +8,7 @@ import postgres from 'postgres'
 import * as schema from '@tradiemate/business-db/schema'
 import { unsupportedCoreFacade, type CoreEvent } from '@tradiemate/contracts'
 import { applyEvent } from '../src/jobs/apply-event'
-import { cacheSweep, reconcile } from '../src/jobs/reconcile'
+import { reconcile } from '../src/jobs/reconcile'
 
 const DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -39,6 +39,9 @@ afterAll(async () => { await sql?.end() })
 beforeEach(async () => {
   await db.delete(schema.eventInbox)
   await db.delete(schema.entitlementsCache)
+  await db.delete(schema.organisationSnapshots)
+  // known_orgs() also enumerates sites; keep reconcile fixtures deterministic.
+  await db.delete(schema.sites)
 })
 
 describe('apply-event', () => {
@@ -84,20 +87,25 @@ describe('apply-event', () => {
   })
 })
 
-describe('cache-sweep', () => {
-  it('đánh dấu cache cũ > 1h là stale', async () => {
-    await db.insert(schema.entitlementsCache).values({ orgId: ORG, version: 1, flags: {}, fetchedAt: new Date(Date.now() - 2 * 3600_000) })
-    const r = await cacheSweep(db)
-    expect(r.swept).toBe(1)
-    const [cache] = await db.select().from(schema.entitlementsCache)
-    expect(cache.fetchedAt.getTime()).toBe(0)
-  })
+it('allows an authoritative same-version snapshot to repair incorrect flags', async () => {
+  await applyEvent(db, { kind: 'entitlements-pull', orgId: ORG, version: 7, flags: { website: false } })
+  await applyEvent(db, { kind: 'snapshot-pull', snapshot: {
+    orgId: ORG, version: 7, flags: { website: true }, active: true, publicationEpoch: 0,
+    profile: { name: 'Shop', phone: null, address: null, abn: null },
+  } })
+  const [cache] = await db.select().from(schema.entitlementsCache)
+  expect(cache.flags).toEqual({ website: true })
 })
 
 describe('reconcile', () => {
   it('pull khi core version khác cache', async () => {
     await db.insert(schema.entitlementsCache).values({ orgId: ORG, version: 1, flags: { website: true }, fetchedAt: new Date() })
     const core = {
+      async listActiveOrgs() { return { items: [{ id: ORG, version: 2 }], nextCursor: null } },
+      async getStorefrontSnapshot() {
+        return { orgId: ORG, version: 2, flags: { website: true, 'template:x': true },
+          active: true, publicationEpoch: 0, profile: { name: 'Shop', phone: null, address: null, abn: null } }
+      },
       async getOrgEntitlements() { return { orgId: ORG, version: 2, flags: { website: true, 'template:x': true } } },
       async createJobFromEnquiry() { throw new Error('x') },
       async startPayment() { throw new Error('x') },

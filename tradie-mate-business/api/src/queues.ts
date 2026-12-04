@@ -25,7 +25,10 @@ export function createQueues(redis: Redis) {
   }
 
   const queueBuildSite: QueueBuildSite = async (input) => {
-    await buildSite.add('build', input)
+    await buildSite.add('build', input, {
+      jobId: input.versionId, attempts: 5, backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: true,
+    })
   }
 
   return { applyEvent, buildSite, queueApplyEvent, queueBuildSite }

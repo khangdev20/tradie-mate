@@ -33,6 +33,10 @@ const verifier: SessionVerifier = { async verify() { return { outcome: 'verified
 
 function coreWith(flags: OrgEntitlements['flags']): CoreApiClient {
   return {
+    async getStorefrontSnapshot() {
+      return { orgId: ORG, version: 1, flags, active: true, publicationEpoch: 0,
+        profile: { name: 'Shop', phone: null, address: null, abn: null } }
+    },
     async getOrgEntitlements() { return { orgId: ORG, version: 1, flags } },
     async createJobFromEnquiry() { throw new Error('unused') },
     async startPayment() { throw new Error('unused') },
@@ -60,7 +64,9 @@ beforeAll(async () => {
   db = drizzle(sql, { schema })
   await migrate(db, { migrationsFolder: MIGRATIONS })
   // clear previous test data
+  await db.update(schema.sites).set({ desiredVersionId: null, publishedVersionId: null })
   await db.delete(schema.siteVersions)
+  await db.delete(schema.organisationSnapshots)
   await db.delete(schema.sites)
   await db.delete(schema.templates)
   // seed 1 free + 1 paid template
@@ -141,7 +147,9 @@ describe('panel session authorization', () => {
 
 async function createSite(flags: OrgEntitlements['flags'], templateId: string) {
   // One site per org. Remove the org's old site before creating another.
+  await db.update(schema.sites).set({ desiredVersionId: null, publishedVersionId: null })
   await db.delete(schema.siteVersions)
+  await db.delete(schema.organisationSnapshots)
   await db.delete(schema.sites)
   await setCache(flags)
   const { instance } = app(flags)

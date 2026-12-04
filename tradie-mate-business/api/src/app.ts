@@ -1,3 +1,4 @@
+import { requestTenantScope } from '@tradiemate/contracts/tenant-db'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import cors from '@fastify/cors'
 import type { SessionVerifier } from '@tradiemate/auth'
@@ -16,7 +17,8 @@ import { assetsRoutes } from './routes/assets'
 import { domainsRoutes } from './routes/domains'
 import { enquiriesRoutes } from './routes/enquiries'
 import { trafficRoutes } from './routes/traffic'
-import { publicRoutes } from './routes/public'
+import type { PublicLimit } from './lib/storefront-rate-limit'
+import { publicRoutes, type ReadPublishedObject } from './routes/public'
 import { docsRoutes } from './routes/docs'
 import { facadeRoutes } from './routes/facade'
 import { meRoutes } from './routes/me'
@@ -41,11 +43,16 @@ export type BuildAppOptions = {
   applyEventQueue?: ApplyEventQueue
   webhookSecret?: string
   assetSigner?: AssetSigner
+  trustedProxies?: string[]
+  platformSuffix?: string
+  publicLimit?: PublicLimit
+  readPublishedObject?: ReadPublishedObject
   logger?: boolean
 }
 
 export function buildApp(opts: BuildAppOptions): FastifyInstance {
-  const app = Fastify({ logger: opts.logger ?? true })
+  const app = Fastify({ logger: opts.logger ?? true, trustProxy: opts.trustedProxies?.length ? opts.trustedProxies : false })
+  app.addHook('onRequest', (_request, _reply, done) => requestTenantScope(done))
   app.register(cors, {
     origin: opts.panelOrigin ? [opts.panelOrigin] : false,
     credentials: true,
@@ -97,7 +104,7 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   app.register(planPlugin, { db: opts.db, core: opts.core, queueApplyEvent: opts.queueApplyEvent })
   app.register(meRoutes, { core: opts.core })
   app.register(templatesRoutes, { db: opts.db, core: opts.core, panelOrigin: opts.panelOrigin })
-  app.register(sitesRoutes, { db: opts.db, queueBuildSite: opts.queueBuildSite })
+  app.register(sitesRoutes, { db: opts.db, core: opts.core, queueBuildSite: opts.queueBuildSite })
   app.register(assetsRoutes, {
     db: opts.db,
     assetSigner: opts.assetSigner ?? createStubAssetSigner(),
@@ -106,7 +113,10 @@ export function buildApp(opts: BuildAppOptions): FastifyInstance {
   app.register(enquiriesRoutes, { db: opts.db, core: opts.core })
   app.register(trafficRoutes, { db: opts.db })
   app.register(facadeRoutes, { db: opts.db, core: opts.core })
-  app.register(publicRoutes, { db: opts.db })
+  app.register(publicRoutes, {
+    db: opts.db, core: opts.core, platformSuffix: opts.platformSuffix ?? 'tradiemate.site',
+    limit: opts.publicLimit, readPublishedObject: opts.readPublishedObject,
+  })
 
   return app
 }

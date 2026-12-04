@@ -48,6 +48,8 @@ const page = { items: [], nextCursor: null }
 
 function makeCore(overrides: Record<string, unknown> = {}) {
   const core = {
+    getStorefrontSnapshot: vi.fn(async () => ({ orgId: ORG_A, version: 1, flags: {}, active: true, publicationEpoch: 0,
+      profile: { name: 'Shop', phone: null, address: null, abn: null } })),
     getOrgEntitlements: vi.fn(async () => ({ orgId: ORG_A, version: 1, flags: { website: true } })),
     createJobFromEnquiry: vi.fn(async () => ({ jobId: ENTITY, customerId: ENTITY })),
     startPayment: vi.fn(async () => ({ url: 'https://checkout.example.test/s/1' })),
@@ -122,7 +124,9 @@ beforeAll(async () => {
   await db.delete(schema.siteAssets)
   await db.delete(schema.trafficEvents)
   await db.delete(schema.trafficDaily)
+  await db.update(schema.sites).set({ desiredVersionId: null, publishedVersionId: null })
   await db.delete(schema.siteVersions)
+  await db.delete(schema.organisationSnapshots)
   await db.delete(schema.sites)
   await db.delete(schema.templates)
   await db.delete(schema.entitlementsCache)
@@ -155,6 +159,7 @@ beforeEach(async () => {
   await db.delete(schema.enquiries)
   await db.delete(schema.trafficDaily)
   await db.delete(schema.idempotencyKeys)
+  await db.update(schema.sites).set({ desiredVersionId: null, publishedVersionId: null, status: 'draft' }).where(eq(schema.sites.orgId, ORG_A))
   await db.delete(schema.siteVersions).where(eq(schema.siteVersions.orgId, ORG_A))
   await setCache(ORG_A, { website: true })
 })
@@ -450,6 +455,10 @@ describe('POST /v1/sites/:id/rollback', () => {
   it('copies an older version into a new one and queues a build', async () => {
     const [v1] = await db.insert(schema.siteVersions).values({ orgId: ORG_A, siteId: siteA, number: 1, document: draft('facade-a', 'Old headline') }).returning()
     await db.insert(schema.siteVersions).values({ orgId: ORG_A, siteId: siteA, number: 2, document: draft('facade-a', 'New headline') })
+    await db.update(schema.sites).set({ status: 'live', publishedVersionId: v1.id }).where(eq(schema.sites.id, siteA))
+    await db.insert(schema.organisationSnapshots).values({
+      orgId: ORG_A, version: 1, active: true, profile: { name: 'Shop', phone: null, address: null, abn: null },
+    }).onConflictDoNothing()
     const { instance, built } = appFor(makeCore())
     try {
       const res = await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: v1.id } })

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,15 +26,18 @@ export async function build(
   const work = await mkdtemp(path.join(tmpdir(), 'tm-site-'))
   const inputFile = path.join(work, 'input.json')
   const outDir = path.join(work, 'dist')
-  await writeFile(inputFile, JSON.stringify({ document: siteDocument, coreData }), 'utf8')
-
-  await execFileAsync(
-    'npx',
-    ['astro', 'build', '--root', SITES_ROOT, '--outDir', outDir],
-    { env: { ...process.env, SITE_BUILD_INPUT: inputFile }, cwd: SITES_ROOT },
-  )
-
-  return { outDir }
+  try {
+    await writeFile(inputFile, JSON.stringify({ document: siteDocument, coreData }), 'utf8')
+    await execFileAsync(
+      'npx',
+      ['--no-install', 'astro', 'build', '--root', SITES_ROOT, '--outDir', outDir],
+      { env: { ...process.env, SITE_BUILD_INPUT: inputFile }, cwd: SITES_ROOT, timeout: 60_000 },
+    )
+    return { outDir }
+  } catch (error) {
+    await rm(work, { recursive: true, force: true })
+    throw error
+  }
 }
 
 export type BuildSite = typeof build

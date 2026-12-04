@@ -186,76 +186,55 @@ export const enquiriesRoutes: FastifyPluginAsync<EnquiriesRouteOptions> = async 
 
     const idempotencyKey = request.headers['idempotency-key']
     const key = typeof idempotencyKey === 'string' ? idempotencyKey.trim() : ''
-    if (!key) throw validation('Idempotency-Key header is required')
+    if (!key || key.length > 128) throw validation('A valid Idempotency-Key header is required')
 
-    const scope = `enquiry.accept:${session.orgId}:${id}`
-    const [existing] = await db
-      .select()
-      .from(idempotencyKeys)
-      .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)))
-      .limit(1)
-    if (existing?.status === 'completed' && existing.response) return existing.response
-
-    const [row] = await db
-      .select()
-      .from(enquiries)
-      .where(and(eq(enquiries.orgId, session.orgId), eq(enquiries.id, id)))
-      .limit(1)
+    const orgId = session.orgId
+    const scope = `enquiry.accept.phase2:${orgId}`
+    const filter = and(eq(enquiries.orgId, orgId), eq(enquiries.id, id))
+    const keyFilter = and(eq(idempotencyKeys.orgId, orgId), eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key))
+    const requestHash = createHash('sha256').update(id).digest('hex')
+    const [row] = await db.select().from(enquiries).where(filter).limit(1)
     if (!row) throw notFound('Enquiry not found')
+
+    await db.insert(idempotencyKeys).values({
+      orgId, scope, key, requestHash, status: 'processing', expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+    }).onConflictDoNothing()
+    const [claim] = await db.select().from(idempotencyKeys).where(keyFilter).limit(1)
+    if (claim.requestHash !== requestHash) throw conflict('Idempotency-Key was used for a different enquiry')
+    if (claim.status === 'completed' && claim.response) return claim.response
     if (row.redactedAt) throw conflict('Enquiry contact details were removed')
     if (row.status === 'booked' && row.jobId && row.customerId) {
       return { status: 'booked' as const, customerId: row.customerId, jobId: row.jobId }
     }
 
-    const requestHash = createHash('sha256').update(id).digest('hex')
-    if (!existing) {
-      await db.insert(idempotencyKeys).values({
-        orgId: session.orgId,
-        scope,
-        key,
-        requestHash,
-        status: 'processing',
-        expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
-      })
-    }
-
     let result: { jobId: string; customerId: string }
     try {
       result = await core.createJobFromEnquiry({
-        orgId: session.orgId,
-        enquiryId: id,
-        customerName: row.name,
-        customerPhone: row.phone,
-        customerEmail: row.email ?? undefined,
-        message: row.message,
+        orgId, enquiryId: id, customerName: row.name, customerPhone: row.phone,
+        customerEmail: row.email ?? undefined, message: row.message, sourceChannel: row.source ?? undefined,
         idempotencyKey: key,
       })
     } catch (err) {
       throw mapCoreFailure(err instanceof CoreHttpError || err instanceof Error ? err : new Error('Could not create job'))
     }
 
-    await db
-      .update(enquiries)
-      .set({ status: 'booked', customerId: result.customerId, jobId: result.jobId })
-      .where(and(eq(enquiries.orgId, session.orgId), eq(enquiries.id, id)))
-
-    const response = { status: 'booked' as const, customerId: result.customerId, jobId: result.jobId }
-    await db
-      .update(idempotencyKeys)
-      .set({ status: 'completed', response })
-      .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)))
-
-    await writePanelAudit(db, {
-      orgId: session.orgId,
-      accountId: session.accountId,
-      profileId: session.profileId,
-      action: 'enquiry.accepted',
-      entity: 'enquiry',
-      entityId: id,
-      requestId: request.id,
+    return db.transaction(async (tx) => {
+      const [current] = await tx.select().from(enquiries).where(filter).for('update')
+      if (!current) throw notFound('Enquiry not found')
+      const alreadyBooked = current.status === 'booked' && current.jobId && current.customerId
+      const response = alreadyBooked
+        ? { status: 'booked' as const, customerId: current.customerId!, jobId: current.jobId! }
+        : { status: 'booked' as const, ...result }
+      if (!alreadyBooked) {
+        await tx.update(enquiries).set(response).where(filter)
+        await writePanelAudit(tx, {
+          orgId, accountId: session.accountId, profileId: session.profileId, action: 'enquiry.accepted',
+          entity: 'enquiry', entityId: id, requestId: request.id,
+        })
+      }
+      await tx.update(idempotencyKeys).set({ status: 'completed', response }).where(keyFilter)
+      return response
     })
-
-    return response
   })
 
   app.post('/v1/enquiries/:id/quote', async (request) => {

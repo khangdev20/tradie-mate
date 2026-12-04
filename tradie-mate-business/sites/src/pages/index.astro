@@ -8,7 +8,8 @@ import { loadBuildInput } from '../build-input'
 // before running astro build; this page reads that file. No dynamic data at view time (ADR-0006).
 const input = loadBuildInput()
 const site = parseSiteDocument(input.document)
-const brand = site.themeOverrides?.brandColor ?? '#2E6B45'
+const business = input.coreData
+const hasHero = Boolean(site.content.hero && site.layout.some((section) => section.type === 'hero' && !section.hidden))
 
 // Render the React tree to static HTML (no client JS).
 const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreData }))
@@ -19,15 +20,83 @@ const bodyHtml = renderToStaticMarkup(renderSite(site, { coreData: input.coreDat
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{site.slug}</title>
-    <style define:vars={{ brand }}>
-      :root { --brand: var(--brand); }
+    <title>{business?.name ?? site.slug}</title>
+    <style define:vars={{ accent: site.themeOverrides?.brandColor ?? '#285A3B' }}>
+      :root { --brand: #285A3B; }
       body { margin: 0; font-family: 'Inter', system-ui, sans-serif; color: #1a1a1a; }
-      .tm-hero { padding: 64px 20px; text-align: center; }
+      .tm-hero { border-top: 4px solid var(--accent); padding: 64px 20px; text-align: center; }
       .tm-hero__title { font-size: 32px; margin: 0 0 12px; }
       .tm-hero__subline { color: #605e58; margin: 0 0 20px; }
-      .tm-hero__call { display: inline-block; padding: 12px 20px; border-radius: 12px; background: var(--brand); color: #fff; text-decoration: none; }
+      .tm-contact { margin: 0 auto; padding: 24px; max-width: 36rem; }
+      .tm-contact form { display: grid; gap: 8px; }
+      .tm-contact input, .tm-contact textarea { font: inherit; min-height: 44px; padding: 6px; }
+      .tm-contact button { font: inherit; min-height: 48px; margin-top: 8px; color: white; background: var(--brand); }
+      :focus-visible { outline: 3px solid #285A3B; outline-offset: 3px; }
+      .tm-hero__call { display: inline-flex; min-height: 44px; box-sizing: border-box; align-items: center; padding: 12px 20px; border-radius: 12px; background: var(--brand); color: #fff; text-decoration: none; }
     </style>
   </head>
-  <body set:html={bodyHtml}></body>
+  <body>
+    <main>
+      {!hasHero && <h1 class="tm-contact">{business?.name ?? site.slug}</h1>}
+      <Fragment set:html={bodyHtml} />
+      <section class="tm-contact" aria-labelledby="enquiry-title">
+        <h2 id="enquiry-title">Send an enquiry</h2>
+        {business?.address && <address>{business.address}</address>}
+        {business?.abn && <p>ABN {business.abn}</p>}
+        <form action="/public/enquiries" method="post" id="enquiry-form">
+          <label for="enquiry-name">Name</label>
+          <input id="enquiry-name" name="name" autocomplete="name" maxlength="120" required />
+          <label for="enquiry-phone">Phone</label>
+          <input id="enquiry-phone" type="tel" name="phone" autocomplete="tel" minlength="5" maxlength="20" required />
+          <label for="enquiry-email">Email (optional)</label>
+          <input id="enquiry-email" type="email" name="email" autocomplete="email" />
+          <label for="enquiry-message">How can we help?</label>
+          <textarea id="enquiry-message" name="message" maxlength="4000" required></textarea>
+          <button type="submit">Send enquiry</button>
+          <p role="status" aria-live="polite" id="enquiry-status"></p>
+        </form>
+      </section>
+    </main>
+    <script>
+      const form = document.querySelector<HTMLFormElement>('#enquiry-form')
+      const status = document.getElementById('enquiry-status')
+      const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+      if (form && status && submit) {
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault()
+          if (submit.getAttribute('aria-disabled') === 'true') return
+          submit.setAttribute('aria-disabled', 'true')
+          status.textContent = 'Sending enquiry…'
+          try {
+            const data = Object.fromEntries(new FormData(form))
+            if (!data.email) delete data.email
+            const referrer = document.referrer ? new URL(document.referrer) : null
+            const source = !referrer || referrer.origin === location.origin ? 'direct' : 'referral'
+            const response = await fetch(form.action, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...data, source, pagePath: location.pathname }),
+            })
+            if (response.ok) {
+              form.reset()
+              status.textContent = 'Enquiry sent.'
+            } else if (response.status === 429) {
+              const seconds = Number(response.headers.get('Retry-After'))
+              status.textContent = seconds > 0
+                ? `Too many enquiries. Try again in ${Math.ceil(seconds / 60)} minutes.`
+                : 'Too many enquiries. Try again later.'
+            } else if (response.status === 404) {
+              status.textContent = 'This site is currently unavailable.'
+            } else {
+              status.textContent = 'Your enquiry could not be sent. Please try again shortly.'
+            }
+          } catch {
+            status.textContent = 'Your enquiry could not be sent. Please try again shortly.'
+          } finally {
+            submit.removeAttribute('aria-disabled')
+          }
+        })
+      }
+    </script>
+  </body>
 </html>

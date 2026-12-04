@@ -14,6 +14,9 @@ const redisUrl = z.string().url().regex(
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4100),
   BUSINESS_DATABASE_URL: z.string().url().regex(/^postgres(?:ql)?:\/\//),
+  BUSINESS_PLATFORM_SUFFIX: z.string().toLowerCase().regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/).default('tradiemate.site'),
+  BUSINESS_TRUSTED_PROXIES: z.string().default('').transform((value) => value.split(',').map((entry) => entry.trim()).filter(Boolean)),
+  STOREFRONT_RATE_SECRET: z.string().min(32),
   BUSINESS_REDIS_URL: redisUrl,
   CORE_API_URL: httpUrl,
   OUTBOX_WEBHOOK_SECRET: z.string().min(32),

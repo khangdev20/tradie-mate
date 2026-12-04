@@ -1,4 +1,4 @@
-import type { DB } from '@tradiemate/business-db'
+import type { BusinessTransaction, DB } from '@tradiemate/business-db'
 import { auditLog } from '@tradiemate/business-db/schema'
 import { uuidV7 } from './uuid-v7'
 
@@ -10,7 +10,7 @@ function asUuid(value: string | undefined): string | undefined {
 }
 
 export async function writePanelAudit(
-  db: DB,
+  db: DB | BusinessTransaction,
   input: {
     orgId: string
     accountId?: string

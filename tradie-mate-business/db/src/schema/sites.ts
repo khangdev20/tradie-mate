@@ -18,11 +18,17 @@ export const sites = pgTable('sites', {
   templateId: text('template_id').notNull().references(() => templates.id),
   draft: jsonb('draft').$type<SiteDocument>().notNull(),
   draftRevision: integer('draft_revision').default(0).notNull(),
+  desiredVersionId: uuid('desired_version_id'),
   publishedVersionId: uuid('published_version_id'),
   status: siteStatus('status').default('draft').notNull(),
 }, (table): PgTableExtraConfigValue[] => [
   check('sites_slug_check', sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'`),
   unique('sites_org_id_unique').on(table.orgId, table.id),
+  foreignKey({
+    name: 'sites_desired_version_fk',
+    columns: [table.orgId, table.id, table.desiredVersionId],
+    foreignColumns: [siteVersions.orgId, siteVersions.siteId, siteVersions.id],
+  }),
   foreignKey({
     name: 'sites_published_version_fk',
     columns: [table.orgId, table.id, table.publishedVersionId],
@@ -36,6 +42,8 @@ export const siteVersions = pgTable('site_versions', {
   siteId: uuid('site_id').notNull(),
   number: integer('number').notNull(),
   document: jsonb('document').$type<SiteDocument>().notNull(),
+  publicationEpoch: integer('publication_epoch').notNull().default(0),
+  lifecycleVersion: integer('lifecycle_version').notNull().default(0),
   buildStatus: siteBuildStatus('build_status').default('queued').notNull(),
   queuedAt: timestamp('queued_at', { withTimezone: true }).defaultNow().notNull(),
   builtAt: timestamp('built_at', { withTimezone: true }),

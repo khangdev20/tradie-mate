@@ -1,3 +1,4 @@
+import { storefrontSnapshot } from '@tradiemate/contracts'
 import type {
   CoreApiClient,
   CreateJobFromEnquiryInput,
@@ -137,6 +138,19 @@ export function createCoreClient(coreApiUrl: string, serviceToken: string): Core
   const org = (orgId: string) => `/internal/orgs/${encodeURIComponent(orgId)}`
 
   return {
+    async getStorefrontStatus(orgId) {
+      const path = `/internal/orgs/${encodeURIComponent(orgId)}/storefront-status`
+      const res = await fetch(`${base}${path}`, { headers: authHeader, cache: 'no-store', signal: AbortSignal.timeout(2_000) })
+      const result = unwrapData<{ active: boolean; publicationEpoch: number }>(res, await readJson(res), path)
+      if (typeof result?.active !== 'boolean' || !Number.isSafeInteger(result.publicationEpoch)) throw new Error('Invalid Core storefront status')
+      return result
+    },
+    async getStorefrontSnapshot(orgId) {
+      return storefrontSnapshot.parse(await get(`/internal/orgs/${encodeURIComponent(orgId)}/storefront-snapshot`))
+    },
+    async listActiveOrgs(cursor) {
+      return get('/internal/orgs/storefront-directory', { cursor })
+    },
     async getOrgEntitlements(orgId: string): Promise<OrgEntitlements> {
       const data = await get<OrgEntitlements>(`/internal/orgs/${encodeURIComponent(orgId)}/entitlements`)
       if (typeof data.version !== 'number' || typeof data.flags !== 'object' || data.flags === null) {
