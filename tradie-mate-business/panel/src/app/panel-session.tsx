@@ -94,14 +94,21 @@ function ProtectedPanel({ children, path, urls }: { children: ReactNode; path: s
   }, [coreAuthUrl, panelOrigin, queries, webOrigin])
 
   // Resolve session once on mount / auth events — not on every route change.
+  // Defer the first refresh so setState is not called synchronously inside the effect
+  // (react-hooks/set-state-in-effect) while keeping the same refresh + clear behaviour.
   useEffect(() => {
-    void refresh(true)
+    let cancelled = false
+    const requests = requestId
+    queueMicrotask(() => {
+      if (!cancelled) void refresh(true)
+    })
     const restore = () => { if (document.visibilityState === 'visible') void refresh() }
     document.addEventListener('visibilitychange', restore)
     const timer = window.setInterval(restore, 15 * 60 * 1000)
     const unsubscribe = onPanelSessionChange((conflict) => { void refresh(true, conflict) })
     return () => {
-      ++requestId.current
+      cancelled = true
+      requests.current += 1
       document.removeEventListener('visibilitychange', restore)
       window.clearInterval(timer)
       unsubscribe()

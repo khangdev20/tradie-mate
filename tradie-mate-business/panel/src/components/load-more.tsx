@@ -4,14 +4,17 @@ import { useEffect, useRef } from 'react'
 import { Button } from '@tradiemate/ui'
 
 /**
- * "Load more" for cursor lists (ADR-0039, ADR-0042 D14). Says how many rows are loaded and
- * announces the new total. Focus stays on the button; when the last page arrives and the
+ * "Load more" for cursor lists (ADR-0039, ADR-0042 D14, ADR-0045).
+ * - "Showing N of T …" only when T comes from the API.
+ * - Otherwise "Showing N so far" while a next page exists; never imply the list is complete.
+ * Announces via role="status". Focus stays on the button; when the last page arrives and the
  * button goes away, focus moves to the count so it is not lost.
  */
 export function LoadMore({
   loaded,
   noun,
   singular = noun.replace(/s$/, ''),
+  total,
   hasMore,
   loading,
   onLoadMore,
@@ -21,6 +24,8 @@ export function LoadMore({
   noun: string
   /** Singular noun; defaults to `noun` without its final "s". */
   singular?: string
+  /** Total available behind the pages, when a count is known from the API. */
+  total?: number
   hasMore: boolean
   loading: boolean
   onLoadMore: () => void
@@ -35,10 +40,21 @@ export function LoadMore({
     }
   }, [loading, hasMore])
 
+  const unit = loaded === 1 ? singular : noun
+  const totalUnit = total === 1 ? singular : noun
+  let countText: string
+  if (total != null) {
+    countText = `Showing ${loaded} of ${total} ${totalUnit}.`
+  } else if (hasMore) {
+    countText = `Showing ${loaded} so far.`
+  } else {
+    countText = `Showing ${loaded} ${unit}.`
+  }
+
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-tm-os-muted">
       <p ref={statusRef} role="status" tabIndex={-1}>
-        Showing {loaded} loaded {loaded === 1 ? singular : noun}{hasMore ? '. More to load.' : '.'}
+        {countText}
       </p>
       {hasMore ? (
         <Button

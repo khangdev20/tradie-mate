@@ -5,6 +5,8 @@ export type InvoiceRow = {
   id: string
   number: string
   customer: string
+  /** Person on the invoice's job (ADR-0042 B1); "—" when nobody is assigned. */
+  tradie: string
   amount: string
   status: string
   tone: 'danger' | 'positive' | 'warning' | 'neutral'
@@ -27,6 +29,7 @@ export function toInvoiceRow(i: InvoiceListItem): InvoiceRow {
     id: i.id,
     number: i.number,
     customer: i.customerName ?? '—',
+    tradie: i.profileName ?? '—',
     amount: formatAUD(i.totalCents),
     status: s.label,
     tone: s.tone,

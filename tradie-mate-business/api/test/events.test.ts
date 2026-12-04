@@ -17,12 +17,15 @@ function event(): CoreEvent {
 function appWithFakeQueue() {
   const added: ApplyEventJob[] = []
   const app = Fastify({ logger: false })
-  const fakeQueue = { add: async (_name: string, data: ApplyEventJob) => { added.push(data) } }
+  const add = vi.fn(async (_name: string, data: ApplyEventJob, _options: { jobId: string; attempts: number }) => {
+    added.push(data)
+  })
+  const fakeQueue = { add }
   app.register(eventsRoutes, {
     applyEvent: fakeQueue as unknown as Parameters<typeof eventsRoutes>[1]['applyEvent'],
     webhookSecret: SECRET,
   })
-  return { app, added }
+  return { app, added, add }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -42,7 +45,7 @@ describe('POST /events/core', () => {
   })
 
   it('200 và enqueue khi chữ ký đúng', async () => {
-    const { app, added } = appWithFakeQueue()
+    const { app, added, add } = appWithFakeQueue()
     const raw = JSON.stringify(event())
     const res = await app.inject({
       method: 'POST', url: '/events/core',
@@ -53,6 +56,9 @@ describe('POST /events/core', () => {
     expect(res.statusCode).toBe(200)
     expect(added).toHaveLength(1)
     expect(added[0]).toMatchObject({ kind: 'core-event' })
+    expect(add).toHaveBeenCalledWith('core-event', added[0], expect.objectContaining({
+      jobId: event().id, attempts: 6, backoff: { type: 'exponential', delay: 10_000 },
+    }))
   })
 
   it('401 khi thiếu chữ ký', async () => {

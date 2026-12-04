@@ -37,7 +37,6 @@ export const eventsRoutes: FastifyPluginAsync<EventsRouteOptions> = async (app, 
       return reply.code(422).send({ error: 'Malformed JSON', code: 'VALIDATION' })
     }
 
-    // Enqueue unknown types so the worker can record them in event_inbox and skip processing (spec).
     let event
     try {
       event = parseCoreEvent(parsed)
@@ -45,7 +44,13 @@ export const eventsRoutes: FastifyPluginAsync<EventsRouteOptions> = async (app, 
       return reply.code(422).send({ error: 'Unknown event shape', code: 'VALIDATION', details: err instanceof Error ? err.message : err })
     }
 
-    await opts.applyEvent.add('core-event', { kind: 'core-event', raw: event })
+    await opts.applyEvent.add('core-event', { kind: 'core-event', raw: event }, {
+      jobId: event.id,
+      attempts: 6,
+      backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: { age: 86_400, count: 10_000 },
+      removeOnFail: { age: 604_800, count: 10_000 },
+    })
     return reply.code(200).send({ ok: true })
   })
 }

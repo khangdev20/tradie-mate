@@ -38,10 +38,11 @@ describe('request schema parsing', () => {
 
 describe('request headers', () => {
   it('sets Idempotency-Key and If-Match when provided', async () => {
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => respond({ ok: true }))
+    const fetchMock = vi.fn(async (): Promise<Response> => respond({ ok: true }))
     vi.stubGlobal('fetch', fetchMock)
     await request('/v1/thing', { method: 'POST', body: '{}' }, { idempotencyKey: 'key-1', ifMatch: 'v3' })
-    const init = fetchMock.mock.calls[0][1] as RequestInit
+    expect(fetchMock).toHaveBeenCalled()
+    const init = (fetchMock.mock.calls[0] as unknown as [unknown, RequestInit])[1]
     const headers = new Headers(init.headers)
     expect(headers.get('Idempotency-Key')).toBe('key-1')
     expect(headers.get('If-Match')).toBe('v3')

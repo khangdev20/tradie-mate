@@ -370,7 +370,7 @@ describe('sites draft concurrency + versions', () => {
       const versions = await instance.inject({
         method: 'POST',
         url: `/v1/sites/${siteA}/publish`,
-        headers: headersA,
+        headers: { ...headersA, 'if-match': '1', 'idempotency-key': 'publish-native-1' },
       })
       expect(versions.statusCode).toBe(202)
       const list = await instance.inject({ url: `/v1/sites/${siteA}/versions`, headers: headersA })

@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  fetchCustomer, fetchCustomers, fetchInvoices, fetchPaymentsSummary, remindInvoice, saveCustomerNotes,
+  fetchCustomer, fetchCustomerJobs, fetchCustomers, fetchInvoices, fetchPaymentsSummary, remindInvoice, saveCustomerNotes,
 } from '../api/facade'
 import { usePanelSession } from '../../app/panel-session'
 import { scopedKey } from './keys'
@@ -11,10 +11,12 @@ import { scopedKey } from './keys'
  * Cursor list with "Load more" (ADR-0039, ADR-0042 D14). `items` is every loaded row.
  * Keys stay scoped by org + profile.
  */
-function useCursorList<T>(resource: string, fetchPage: (cursor?: string) => Promise<{ items: T[]; nextCursor: string | null }>) {
-  const { orgId, profileId } = usePanelSession()
+function useCursorList<T>(
+  key: readonly unknown[],
+  fetchPage: (cursor?: string) => Promise<{ items: T[]; nextCursor: string | null }>,
+) {
   const query = useInfiniteQuery({
-    queryKey: scopedKey(orgId, profileId, resource),
+    queryKey: key,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -23,8 +25,19 @@ function useCursorList<T>(resource: string, fetchPage: (cursor?: string) => Prom
   return { ...query, items }
 }
 
-export function useCustomers() {
-  return useCursorList('customers', fetchCustomers)
+/** `owing` adds the server-side "Owing" filter (ADR-0042 B2); it is part of the query key so paging stays correct. */
+export function useCustomers(owing = false) {
+  const { orgId, profileId } = usePanelSession()
+  return useCursorList(scopedKey(orgId, profileId, 'customers', owing ? 'owing' : 'all'), (cursor) => fetchCustomers(cursor, owing))
+}
+
+/** A customer's job + invoice history (ADR-0042 B1). */
+export function useCustomerJobs(id: string | undefined) {
+  const { orgId, profileId } = usePanelSession()
+  return useCursorList(
+    scopedKey(orgId, profileId, 'customer-jobs', id ?? 'none'),
+    (cursor) => fetchCustomerJobs(id as string, cursor),
+  )
 }
 
 export function useCustomer(id: string | undefined) {
@@ -42,7 +55,8 @@ export function usePaymentsSummary() {
 }
 
 export function useInvoices() {
-  return useCursorList('invoices', fetchInvoices)
+  const { orgId, profileId } = usePanelSession()
+  return useCursorList(scopedKey(orgId, profileId, 'invoices'), fetchInvoices)
 }
 
 export function useSaveCustomerNotes() {
@@ -85,14 +99,17 @@ export function useQuotesSummary() {
   return useQuery({ queryKey: scopedKey(orgId, profileId, 'quotes-summary'), queryFn: fetchQuotesSummary })
 }
 export function useQuotes() {
-  return useCursorList('quotes', fetchQuotes)
+  const { orgId, profileId } = usePanelSession()
+  return useCursorList(scopedKey(orgId, profileId, 'quotes'), fetchQuotes)
 }
 export function useReviewsSummary() {
   const { orgId, profileId } = usePanelSession()
   return useQuery({ queryKey: scopedKey(orgId, profileId, 'reviews-summary'), queryFn: fetchReviewsSummary })
 }
-export function useReviews() {
-  return useCursorList('reviews', fetchReviews)
+/** `profileId` filters reviews to one tradie server-side (ADR-0042 B1); it is part of the query key. */
+export function useReviews(profileId?: string) {
+  const { orgId, profileId: pid } = usePanelSession()
+  return useCursorList(scopedKey(orgId, pid, 'reviews', profileId ?? 'all'), (cursor) => fetchReviews(cursor, profileId))
 }
 export function useSchedule(from: string, to: string) {
   const { orgId, profileId } = usePanelSession()

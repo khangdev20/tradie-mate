@@ -26,6 +26,7 @@ export const panelErrorCodes = [
   'CORE_UNAVAILABLE',
   'CORE_AUTH',
   'CONFLICT',
+  'PRECONDITION_REQUIRED',
   'RATE_LIMITED',
 ] as const
 
@@ -116,8 +117,13 @@ export const siteDetailSchema = siteSummarySchema.extend({
     .optional(),
 })
 
+/** Platform slug: lowercase, 3–63 chars, starts/ends alphanumeric (matches sites_slug_check). */
+export const siteSlugSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'Choose a short address with letters, numbers and hyphens')
+
 export const createSiteBodySchema = z.object({
-  slug: z.string().min(1),
+  slug: siteSlugSchema,
   templateId: z.string().min(1),
 })
 
@@ -126,6 +132,7 @@ export const createSiteResponseSchema = z.object({
   slug: z.string(),
   templateId: z.string(),
   status: z.enum(['draft', 'live', 'suspended', 'archived']),
+  draftRevision: z.number().int().nonnegative(),
 })
 
 export const saveDraftResponseSchema = z.object({
