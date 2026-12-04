@@ -13,6 +13,7 @@ import {
   customerJobSchema,
   customerSummarySchema,
   invoiceListItemSchema,
+  listCustomersQuerySchema,
   listInvoicesQuerySchema,
   listQuotesQuerySchema,
   listReviewsQuerySchema,
@@ -389,7 +390,7 @@ export async function internalRoutes(fastify: FastifyInstance) {
 
   fastify.get<{ Params: { orgId: string } }>('/orgs/:orgId/customers', async (request, reply) => {
     const org = await InternalOrgService.requireActiveOrg(request.params.orgId)
-    const query = parseOrThrow(cursorQuerySchema, request.query, 'query')
+    const query = parseOrThrow(listCustomersQuerySchema, request.query, 'query')
     const data = cursorPageSchema(customerSummarySchema).parse(await InternalFacadeService.listCustomers(org, query))
     return reply.send({ success: true, data })
   })

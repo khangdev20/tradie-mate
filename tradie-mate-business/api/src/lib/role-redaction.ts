@@ -27,7 +27,7 @@ export function redactCustomerJob(role: SessionRole, job: CustomerJob): Customer
   return { ...job, invoice: { ...job.invoice, totalCents: null, owedCents: null } }
 }
 
-/** Customer list row or detail for managers: lifetime spend is hidden. */
+/** Customer list row or detail for managers: lifetime spend and balances are hidden (ADR-0042 D11, B2). */
 export function redactCustomer<T extends CustomerSummary | CustomerDetail>(role: SessionRole, customer: T): T {
-  return canSeeMoney(role) ? customer : { ...customer, spentCents: null }
+  return canSeeMoney(role) ? customer : { ...customer, spentCents: null, owedCents: null, overdueCents: null }
 }

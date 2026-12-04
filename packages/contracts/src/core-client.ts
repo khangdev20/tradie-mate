@@ -77,7 +77,7 @@ export interface CoreApiClient {
   sendSms(input: SendSmsInput): Promise<SendSmsResponse>
 
   /** Facade reads (ADR-0036 phases 2–3). */
-  listCustomers(orgId: string, query?: { cursor?: string; limit?: number }): Promise<CursorPage<CustomerSummaryDto>>
+  listCustomers(orgId: string, query?: { cursor?: string; limit?: number; owing?: boolean }): Promise<CursorPage<CustomerSummaryDto>>
   getCustomer(orgId: string, customerId: string): Promise<CustomerDetailDto>
   /** GET /internal/orgs/:orgId/customers/:id/jobs: the customer's jobs and invoices (ADR-0042 B1). */
   listCustomerJobs(orgId: string, customerId: string, query?: { cursor?: string; limit?: number }): Promise<CursorPage<CustomerJobDto>>

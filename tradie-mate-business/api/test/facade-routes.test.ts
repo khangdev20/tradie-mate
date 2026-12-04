@@ -344,6 +344,47 @@ describe('facade reads', () => {
   })
 })
 
+describe('customer balances and the owing filter (ADR-0042 B2)', () => {
+  const customer = { id: ENTITY, name: 'Sam', phone: '0400000000', suburb: null, source: 'MANUAL', jobsCount: 2,
+    spentCents: 9000, lastJobAt: null, owedCents: 21000, overdueCents: 11000 }
+
+  it('owners see balances and can filter to customers who owe', async () => {
+    const core = makeCore({
+      listCustomers: vi.fn(async () => ({ items: [customer], nextCursor: null })),
+      getCustomer: vi.fn(async () => customer),
+    })
+    const { instance } = appFor(core, 'owner')
+    try {
+      const res = await instance.inject({ url: '/v1/customers?owing=true&limit=5', headers: headersA })
+      expect(res.statusCode, res.body).toBe(200)
+      expect(res.json().items[0]).toMatchObject({ owedCents: 21000, overdueCents: 11000 })
+      expect(core.listCustomers).toHaveBeenCalledWith(ORG_A, { limit: 5, owing: true })
+      expect((await instance.inject({ url: `/v1/customers/${ENTITY}`, headers: headersA })).json()).toMatchObject({ owedCents: 21000 })
+      expect((await instance.inject({ url: '/v1/customers?owing=yes', headers: headersA })).statusCode).toBe(422)
+    } finally { await instance.close() }
+  })
+
+  it('managers get null balances and may not filter by who owes', async () => {
+    const core = makeCore({
+      listCustomers: vi.fn(async () => ({ items: [customer], nextCursor: null })),
+      getCustomer: vi.fn(async () => customer),
+    })
+    const { instance } = appFor(core, 'manager')
+    try {
+      const list = (await instance.inject({ url: '/v1/customers', headers: headersA })).json()
+      expect(list.items[0]).toMatchObject({ name: 'Sam', spentCents: null, owedCents: null, overdueCents: null })
+      const detail = (await instance.inject({ url: `/v1/customers/${ENTITY}`, headers: headersA })).json()
+      expect(detail).toMatchObject({ owedCents: null, overdueCents: null })
+      expect(JSON.stringify([list, detail])).not.toMatch(/21000|11000|9000/)
+
+      const owing = await instance.inject({ url: '/v1/customers?owing=true', headers: headersA })
+      expect(owing.statusCode).toBe(403)
+      expect(owing.json().code).toBe('FORBIDDEN_ROLE')
+      expect(core.listCustomers).toHaveBeenCalledTimes(1)
+    } finally { await instance.close() }
+  })
+})
+
 describe('customer history (ADR-0042 B1)', () => {
   const history = {
     items: [

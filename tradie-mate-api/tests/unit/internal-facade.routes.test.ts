@@ -112,6 +112,15 @@ describe('internal facade routes', () => {
     expect(facade.listCustomerJobs).toHaveBeenCalledTimes(1)
   })
 
+  it('passes the owing filter for customers (ADR-0042 B2)', async () => {
+    facade.listCustomers.mockResolvedValue({ items: [], nextCursor: null })
+    const app = await build()
+    const res = await app.inject({ method: 'GET', url: `/internal/orgs/${ORG}/customers?owing=true`, headers: auth })
+    expect(res.statusCode, res.body).toBe(200)
+    expect(facade.listCustomers.mock.calls[0]![1]).toEqual({ limit: 25, owing: true })
+    expect((await app.inject({ method: 'GET', url: `/internal/orgs/${ORG}/customers?owing=maybe`, headers: auth })).statusCode).toBe(422)
+  })
+
   it('422s an out-of-range limit', async () => {
     const app = await build()
     const res = await app.inject({ method: 'GET', url: `/internal/orgs/${ORG}/customers?limit=500`, headers: auth })

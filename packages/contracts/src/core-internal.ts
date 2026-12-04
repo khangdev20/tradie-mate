@@ -7,6 +7,7 @@ import { z } from 'zod'
 const uuid = z.string().uuid()
 const isoDateTime = z.string().datetime({ offset: true })
 const cursorLimit = z.coerce.number().int().min(1).max(100).default(25)
+const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
 
 export const smsPurposeSchema = z.enum([
   'enquiry_reply',
@@ -90,6 +91,12 @@ export const customerSummarySchema = z.object({
   /** `null` when the caller's role may not see money (managers, ADR-0042 D11). Core always sends a number. */
   spentCents: z.number().int().nonnegative().nullable(),
   lastJobAt: isoDateTime.nullable(),
+  /**
+   * Unpaid balance of sent and overdue invoices, and the overdue part of it (ADR-0042 B2).
+   * `null` for roles that may not see money. Optional: older Core omits them.
+   */
+  owedCents: z.number().int().nullable().optional(),
+  overdueCents: z.number().int().nullable().optional(),
 })
 
 export const customerDetailSchema = customerSummarySchema.extend({
@@ -105,6 +112,10 @@ export const paymentsSummarySchema = z.object({
   gstCents: z.number().int(),
   nextPayoutCents: z.number().int().nullable(),
   nextPayoutAt: isoDateTime.nullable(),
+  /** Counts behind the totals (ADR-0042 B2). Optional: older Core omits them. */
+  invoiceCount: z.number().int().nonnegative().optional(),
+  owedCount: z.number().int().nonnegative().optional(),
+  overdueCount: z.number().int().nonnegative().optional(),
 })
 
 export const invoiceListItemSchema = z.object({
@@ -131,6 +142,25 @@ export const reportsSummarySchema = z.object({
   basGstCollectedCents: z.number().int(),
   basGstOnExpensesCents: z.number().int(),
   exclusions: z.array(z.string()),
+  /** First and last day of the selected period, today for a period to date (ADR-0042 B2). Optional: older Core omits them. */
+  from: dayString.optional(),
+  to: dayString.optional(),
+  /** Paid invoice totals including GST for the selected period, and per week. */
+  salesInclGstCents: z.number().int().optional(),
+  weeklySalesInclGstCents: z.array(z.number().int()).optional(),
+  /**
+   * The current BAS quarter to date, whatever period is selected; cash basis (paid invoices).
+   * `basGstToPayCents` is signed: negative means a refund. `null` when the business is not
+   * GST registered. Replaces `basGstCollectedCents` / `basGstOnExpensesCents` in the Panel.
+   */
+  bas: z.object({
+    from: dayString,
+    to: dayString,
+    salesInclGstCents: z.number().int(),
+    gstCollectedCents: z.number().int(),
+    gstOnExpensesCents: z.number().int(),
+    basGstToPayCents: z.number().int(),
+  }).nullable().optional(),
 })
 
 /** How an invoice was paid, in the Panel's words (ADR-0042 B1). */
@@ -144,6 +174,11 @@ export type NeedsAttentionKind = z.infer<typeof needsAttentionKindSchema>
 export const overviewSchema = z.object({
   money: paymentsSummarySchema.extend({
     keepForBasCents: z.number().int(),
+    /** Unpaid balance of invoices due within 30 days, overdue included: money in only (ADR-0042 B2). */
+    expectedNext30Cents: z.number().int().optional(),
+    expectedNext30Count: z.number().int().nonnegative().optional(),
+    /** `paidThisMonthCents - keepForBasCents`, month basis like the tile. */
+    afterBasCents: z.number().int().optional(),
   }),
   today: z.array(z.object({
     jobId: uuid,
@@ -293,12 +328,17 @@ export const customerJobSchema = z.object({
   }).nullable(),
 })
 
-export const dayStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+export const dayStringSchema = dayString
 
 export const reportPeriodSchema = z.enum(['week', 'month', 'quarter', 'year'])
 export type ReportPeriod = z.infer<typeof reportPeriodSchema>
 
 export const invoiceStatusFilterSchema = z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE', 'VOID'])
+
+/** `owing=true` keeps customers with an unpaid balance; filtered by Core so paging stays correct (ADR-0042 B2). */
+export const listCustomersQuerySchema = cursorQuerySchema.extend({
+  owing: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+})
 
 export const listInvoicesQuerySchema = cursorQuerySchema.extend({
   status: invoiceStatusFilterSchema.optional(),
@@ -387,6 +427,7 @@ export type ReviewsSummary = z.infer<typeof reviewsSummarySchema>
 export type ReviewListItem = z.infer<typeof reviewListItemSchema>
 export type CustomerJob = z.infer<typeof customerJobSchema>
 export type SchedulePerson = z.infer<typeof schedulePersonSchema>
+export type ListCustomersQuery = z.infer<typeof listCustomersQuerySchema>
 export type ListInvoicesQuery = z.infer<typeof listInvoicesQuerySchema>
 export type ReportsQuery = z.infer<typeof reportsQuerySchema>
 export type ScheduleQuery = z.infer<typeof scheduleQuerySchema>

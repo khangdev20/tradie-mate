@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {
   assignJobBodySchema,
   cursorQuerySchema,
+  listCustomersQuerySchema,
   listInvoicesQuerySchema,
   listQuotesQuerySchema,
   listReviewsQuerySchema,
@@ -17,8 +18,8 @@ import {
 } from '@tradiemate/contracts'
 import type { DB } from '@tradiemate/business-db'
 import { enquiries, sites, trafficDaily } from '@tradiemate/business-db/schema'
-import { mapCoreFailure, validation } from '../errors'
-import { redactCustomer, redactCustomerJob, redactOverview } from '../lib/role-redaction'
+import { forbiddenRole, mapCoreFailure, validation } from '../errors'
+import { canSeeMoney, redactCustomer, redactCustomerJob, redactOverview } from '../lib/role-redaction'
 
 export type FacadeRouteOptions = { db: DB; core: CoreApiClient }
 
@@ -106,7 +107,9 @@ export const facadeRoutes: FastifyPluginAsync<FacadeRouteOptions> = async (app, 
   // —— Customers ——
   app.get('/v1/customers', async (request) => {
     const session = await app.requireSession(request)
-    const query = parse(cursorQuerySchema, request.query, 'query')
+    const query = parse(listCustomersQuerySchema, request.query, 'query')
+    // Filtering by who owes would show money to a role that may not see it (ADR-0042 B2).
+    if (query.owing && !canSeeMoney(session.role)) throw forbiddenRole('Only the owner can filter customers by what they owe')
     const page = await viaCore(() => core.listCustomers(session.orgId, query))
     return { ...page, items: page.items.map((customer) => redactCustomer(session.role, customer)) }
   })

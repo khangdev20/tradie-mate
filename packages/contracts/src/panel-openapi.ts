@@ -413,7 +413,7 @@ export const panelOpenApiDocument = {
       get: op('Dashboard overview', { tag: 'Facade', response: 'OverviewResponse' }),
     },
     '/v1/customers': {
-      get: op('List customers', { tag: 'Facade', response: 'CustomersPage', query: cursorQuery }),
+      get: op('List customers', { tag: 'Facade', response: 'CustomersPage', query: { ...cursorQuery, owing: { type: 'string', enum: ['true', 'false'] } } }),
     },
     '/v1/customers/{id}': {
       get: op('Customer detail', { tag: 'Facade', response: 'CustomerDetail', params: { id: idParam } }),

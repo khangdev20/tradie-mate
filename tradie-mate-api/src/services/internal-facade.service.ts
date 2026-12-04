@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type {
   AssignJobBody,
@@ -125,6 +125,11 @@ export function resolveReportWindow(
   return { fromDay, days: Math.round((utcDay(today) - utcDay(fromDay)) / DAY_MS) + 1 }
 }
 
+/** Last day of a window of `days` days starting on `fromDay` (today, for a period to date). */
+export function windowLastDay(fromDay: string, days: number): string {
+  return new Date(utcDay(fromDay) + (days - 1) * DAY_MS).toISOString().slice(0, 10)
+}
+
 /** Bucket paid-invoice revenue into 7-day weeks from `rangeStart`. */
 export function weeklyBuckets(
   rows: Array<{ paidAt: Date; revenueCents: number }>,
@@ -242,13 +247,39 @@ async function cursorAnchor(
   const where = table === 'quotes'
     ? and(eq(quotes.id, cursor), eq(quotes.orgId, org.orgId))
     : and(eq(source.id, cursor), ownedBy(source as unknown as OwnedTable, org))
-  const [row] = await db.select({ createdAt: source.createdAt }).from(source as typeof customers).where(where).limit(1)
+  // Read the anchor as text so it keeps Postgres's microseconds. A JS Date keeps milliseconds
+  // only, and rows created later in the same millisecond would be skipped.
+  const [row] = await db
+    .select({ createdAt: sql<string>`${source.createdAt}::text` })
+    .from(source as typeof customers)
+    .where(where)
+    .limit(1)
   if (!row) throw new AppError('Invalid cursor.', 422, 'INVALID_CURSOR')
-  return row.createdAt.toISOString()
+  return row.createdAt
 }
 
 const keysetBefore = (createdAt: AnyPgColumn, id: AnyPgColumn, anchor: string | null, cursor: string | undefined) =>
   anchor && cursor ? sql`(${createdAt}, ${id}) < (${anchor}::timestamptz, ${cursor}::uuid)` : undefined
+
+/**
+ * A customer's unpaid balance and its overdue part, by the payments-summary rules (ADR-0042 B2):
+ * owed is sent and overdue invoices; overdue is OVERDUE, or SENT past its due date.
+ * The outer table is named in full: drizzle renders a lone column unqualified, which the
+ * subquery would bind to `invoices` instead.
+ */
+const customerOwedSql = sql<string>`(select coalesce(sum(i.total_cents - i.paid_cents), 0)::bigint from invoices i
+  where i.org_id = "customers"."org_id" and i.customer_id = "customers"."id" and i.status in ('SENT', 'OVERDUE'))`
+const customerOverdueSql = sql<string>`(select coalesce(sum(i.total_cents - i.paid_cents), 0)::bigint from invoices i
+  where i.org_id = "customers"."org_id" and i.customer_id = "customers"."id"
+    and (i.status = 'OVERDUE' or (i.status = 'SENT' and i.due_at < now())))`
+
+/** Start and end (exclusive) of a window of whole days in the org timezone, as timestamptz. */
+function dayWindowSql(fromDay: string, days: number, timezone: string) {
+  return {
+    start: sql`((${fromDay}::date)::timestamp at time zone ${tzText(timezone)})`,
+    end: sql`(((${fromDay}::date + ${days}::int))::timestamp at time zone ${tzText(timezone)})`,
+  }
+}
 
 export class InternalFacadeService {
   // —— session / panel context ——
@@ -274,7 +305,7 @@ export class InternalFacadeService {
 
   // —— customers ——
 
-  static async listCustomers(org: ResolvedOrg, query: { cursor?: string; limit: number }) {
+  static async listCustomers(org: ResolvedOrg, query: { cursor?: string; limit: number; owing?: boolean }) {
     const anchor = await cursorAnchor('customers', org, query.cursor)
     const rows = await db
       .select({
@@ -286,23 +317,31 @@ export class InternalFacadeService {
         jobsCount: customers.totalJobs,
         spentCents: customers.totalSpentCents,
         lastJobAt: customers.lastJobAt,
+        owed: customerOwedSql,
+        overdue: customerOverdueSql,
       })
       .from(customers)
-      .where(and(ownedBy(customers, org), keysetBefore(customers.createdAt, customers.id, anchor, query.cursor)))
+      .where(and(
+        ownedBy(customers, org),
+        query.owing ? sql`${customerOwedSql} > 0` : undefined,
+        keysetBefore(customers.createdAt, customers.id, anchor, query.cursor),
+      ))
       .orderBy(desc(customers.createdAt), desc(customers.id))
       .limit(query.limit + 1)
 
-    const mapped: CustomerSummary[] = rows.map((r) => ({
+    const mapped: CustomerSummary[] = rows.map(({ owed, overdue, ...r }) => ({
       ...r,
       source: r.source,
       lastJobAt: r.lastJobAt?.toISOString() ?? null,
+      owedCents: num(owed),
+      overdueCents: num(overdue),
     }))
     return paginate(mapped, query.limit)
   }
 
   static async getCustomer(org: ResolvedOrg, customerId: string): Promise<CustomerDetail> {
     const [r] = await db
-      .select()
+      .select({ ...getTableColumns(customers), owed: customerOwedSql, overdue: customerOverdueSql })
       .from(customers)
       .where(and(eq(customers.id, customerId), ownedBy(customers, org)))
       .limit(1)
@@ -319,6 +358,8 @@ export class InternalFacadeService {
       email: r.email,
       notes: r.notes,
       address: r.address,
+      owedCents: num(r.owed),
+      overdueCents: num(r.overdue),
     }
   }
 
@@ -397,6 +438,9 @@ export class InternalFacadeService {
         overdue: sql<string>`coalesce(sum(case when ${invoices.status} = 'OVERDUE' or (${invoices.status} = 'SENT' and ${invoices.dueAt} < now()) then ${invoices.totalCents} - ${invoices.paidCents} else 0 end), 0)::bigint`,
         paidMonth: sql<string>`coalesce(sum(case when ${invoices.status} = 'PAID' and ${invoices.paidAt} >= ${monthStart} then ${invoices.totalCents} else 0 end), 0)::bigint`,
         gstMonth: sql<string>`coalesce(sum(case when ${invoices.status} = 'PAID' and ${invoices.paidAt} >= ${monthStart} then ${invoices.gstCents} else 0 end), 0)::bigint`,
+        invoiceCount: sql<string>`count(*)::bigint`,
+        owedCount: sql<string>`(count(*) filter (where ${invoices.status} in ('SENT','OVERDUE')))::bigint`,
+        overdueCount: sql<string>`(count(*) filter (where ${invoices.status} = 'OVERDUE' or (${invoices.status} = 'SENT' and ${invoices.dueAt} < now())))::bigint`,
       })
       .from(invoices)
       .where(ownedBy(invoices, org))
@@ -415,6 +459,9 @@ export class InternalFacadeService {
       gstCents: num(agg?.gstMonth),
       nextPayoutCents: payout?.amountCents ?? null,
       nextPayoutAt: payout?.expectedArrivalAt?.toISOString() ?? null,
+      invoiceCount: num(agg?.invoiceCount),
+      owedCount: num(agg?.owedCount),
+      overdueCount: num(agg?.overdueCount),
     }
   }
 
@@ -495,9 +542,9 @@ export class InternalFacadeService {
   // —— reports ——
 
   static async reports(org: ResolvedOrg, query: { period: ReportPeriod; from?: string }): Promise<ReportsSummary> {
-    const { fromDay, days } = resolveReportWindow(query.period, query.from, new Date(), org.timezone)
-    const rangeStartSql = sql`((${fromDay}::date)::timestamp at time zone ${tzText(org.timezone)})`
-    const rangeEndSql = sql`(((${fromDay}::date + ${days}::int))::timestamp at time zone ${tzText(org.timezone)})`
+    const now = new Date()
+    const { fromDay, days } = resolveReportWindow(query.period, query.from, now, org.timezone)
+    const { start: rangeStartSql, end: rangeEndSql } = dayWindowSql(fromDay, days, org.timezone)
 
     const startRows = await db.execute(sql`select ${rangeStartSql} as t`)
     const rangeStart = new Date((startRows as unknown as Array<{ t: Date | string }>)[0]!.t)
@@ -507,6 +554,7 @@ export class InternalFacadeService {
         paidAt: invoices.paidAt,
         subtotalCents: invoices.subtotalCents,
         gstCents: invoices.gstCents,
+        totalCents: invoices.totalCents,
       })
       .from(invoices)
       .where(and(
@@ -519,11 +567,17 @@ export class InternalFacadeService {
 
     let revenueCents = 0
     let gstCollected = 0
+    let salesInclGstCents = 0
     const dated: Array<{ paidAt: Date; revenueCents: number }> = []
+    const datedInclGst: Array<{ paidAt: Date; revenueCents: number }> = []
     for (const r of paidRows) {
       revenueCents += r.subtotalCents
       gstCollected += r.gstCents
-      if (r.paidAt) dated.push({ paidAt: r.paidAt, revenueCents: r.subtotalCents })
+      salesInclGstCents += r.totalCents
+      if (r.paidAt) {
+        dated.push({ paidAt: r.paidAt, revenueCents: r.subtotalCents })
+        datedInclGst.push({ paidAt: r.paidAt, revenueCents: r.totalCents })
+      }
     }
 
     const [jobAgg] = await db
@@ -561,8 +615,16 @@ export class InternalFacadeService {
         sql`${expenses.spentOn} < (${fromDay}::date + ${days}::int)`,
       ))
 
+    const bas = await this.basQuarter(org, now)
+    const [anyExpense] = await db.select({ id: expenses.id }).from(expenses).where(eq(expenses.orgId, org.orgId)).limit(1)
+
     return {
       period: query.period,
+      from: fromDay,
+      to: windowLastDay(fromDay, days),
+      salesInclGstCents,
+      weeklySalesInclGstCents: weeklyBuckets(datedInclGst, rangeStart, days),
+      bas,
       revenueCents,
       jobsCount,
       averageJobCents: jobsCount > 0 ? Math.round(revenueCents / jobsCount) : 0,
@@ -574,7 +636,55 @@ export class InternalFacadeService {
         'Revenue is shown ex GST and counts paid invoices only',
         'Draft, unpaid and void invoices are excluded',
         'Expenses without a recorded GST amount add no credit',
+        'GST is counted on a cash basis, from paid invoices',
+        ...(anyExpense ? [] : ['No expenses are recorded, so GST on expenses is zero']),
       ],
+    }
+  }
+
+  /**
+   * The current BAS quarter to date in the org timezone, whatever report period is selected
+   * (ADR-0042 B2, decision 3). Cash basis. `null` when the business is not GST registered.
+   */
+  private static async basQuarter(org: ResolvedOrg, now: Date): Promise<NonNullable<ReportsSummary['bas']> | null> {
+    const [registration] = await db
+      .select({ gstRegistered: organisations.gstRegistered })
+      .from(organisations)
+      .where(eq(organisations.id, org.orgId))
+      .limit(1)
+    if (registration?.gstRegistered !== true) return null
+
+    const { fromDay, days } = resolveReportWindow('quarter', undefined, now, org.timezone)
+    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
+    const [paid] = await db
+      .select({
+        total: sql<string>`coalesce(sum(${invoices.totalCents}), 0)::bigint`,
+        gst: sql<string>`coalesce(sum(${invoices.gstCents}), 0)::bigint`,
+      })
+      .from(invoices)
+      .where(and(
+        ownedBy(invoices, org),
+        eq(invoices.status, 'PAID'),
+        gte(invoices.paidAt, start as unknown as SQL),
+        lt(invoices.paidAt, end as unknown as SQL),
+      ))
+    const [spent] = await db
+      .select({ gst: sql<string>`coalesce(sum(${expenses.gstCents}), 0)::bigint` })
+      .from(expenses)
+      .where(and(
+        eq(expenses.orgId, org.orgId),
+        sql`${expenses.spentOn} >= ${fromDay}::date`,
+        sql`${expenses.spentOn} < (${fromDay}::date + ${days}::int)`,
+      ))
+    const gstCollectedCents = num(paid?.gst)
+    const gstOnExpensesCents = num(spent?.gst)
+    return {
+      from: fromDay,
+      to: windowLastDay(fromDay, days),
+      salesInclGstCents: num(paid?.total),
+      gstCollectedCents,
+      gstOnExpensesCents,
+      basGstToPayCents: gstCollectedCents - gstOnExpensesCents,
     }
   }
 
@@ -667,8 +777,27 @@ export class InternalFacadeService {
       .where(and(eq(expenses.orgId, org.orgId), sql`${expenses.spentOn} >= (${monthStart})::date`))
     const keepForBasCents = Math.max(0, money.gstCents - num(expAgg?.gst))
 
+    // Forecast, money in only (decision 5): unpaid balance of invoices due within 30 days, overdue included.
+    const [expected] = await db
+      .select({
+        cents: sql<string>`coalesce(sum(${invoices.totalCents} - ${invoices.paidCents}), 0)::bigint`,
+        count: sql<string>`count(*)::bigint`,
+      })
+      .from(invoices)
+      .where(and(
+        ownedBy(invoices, org),
+        inArray(invoices.status, ['SENT', 'OVERDUE']),
+        or(eq(invoices.status, 'OVERDUE'), lt(invoices.dueAt, sql`now() + interval '30 days'`)),
+      ))
+
     return {
-      money: { ...money, keepForBasCents },
+      money: {
+        ...money,
+        keepForBasCents,
+        expectedNext30Cents: num(expected?.cents),
+        expectedNext30Count: num(expected?.count),
+        afterBasCents: money.paidThisMonthCents - keepForBasCents,
+      },
       today: todayRows.map((r) => ({
         jobId: r.jobId,
         title: r.title,
