@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify'
+import { taxReportQuerySchema } from '@tradiemate/contracts'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
 import { invoices } from '../../db/schema/invoices'
@@ -7,11 +8,27 @@ import { env } from '../../config/env'
 import { requireTenant } from '../../utils/tenant'
 import { requireStripeAccount } from '../../services/payment.service'
 import { connectOrganisationStripe } from '../../services/stripe-account.service'
+import { ExpenseService } from '../../services/expense.service'
+import { InternalOrgService } from '../../services/internal-org.service'
+import { buildAppTaxReport } from '../../services/tax-report.service'
+import { requireInvoiceKey } from '../../services/invoice-write.service'
 import { eq, and, gte, lt, sql } from 'drizzle-orm'
 import { AppError } from '../../utils/errors'
 import { stripe } from '../../config/stripe'
 import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, format } from 'date-fns'
 import { toZonedTime } from 'date-fns-tz'
+
+function requireBookkeeper(role: string) {
+  if (role !== 'owner' && role !== 'manager') {
+    throw new AppError('Only the owner or manager can manage expenses.', 403, 'FORBIDDEN')
+  }
+}
+
+function requireOwner(role: string) {
+  if (role !== 'owner') {
+    throw new AppError('Only the owner can view the tax report.', 403, 'FORBIDDEN')
+  }
+}
 
 const SYDNEY_TZ = 'Australia/Sydney'
 
@@ -234,5 +251,66 @@ export async function earningsRoutes(fastify: FastifyInstance) {
       type: 'account_onboarding',
     })
     return { success: true, data: { url: link.url, accountId: account.id } }
+  })
+
+  /**
+   * GET /earnings/expenses — owner/manager list (ADR-0047). Soft-deleted rows excluded.
+   */
+  fastify.get<{ Querystring: { cursor?: string; limit?: string } }>('/expenses', async (request) => {
+    const { orgId, role } = requireTenant(request)
+    requireBookkeeper(role)
+    const limitRaw = Number(request.query.limit ?? 25)
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.trunc(limitRaw), 1), 100) : 25
+    const data = await ExpenseService.list(orgId, { cursor: request.query.cursor, limit })
+    return { success: true, data }
+  })
+
+  /**
+   * POST /earnings/expenses — owner/manager create with Idempotency-Key (ADR-0047).
+   */
+  fastify.post('/expenses', async (request, reply) => {
+    const { orgId, accountId, profileId, role } = requireTenant(request)
+    requireBookkeeper(role)
+    const result = await ExpenseService.create({
+      orgId,
+      accountId,
+      profileId,
+      body: request.body,
+      key: requireInvoiceKey(request.headers['idempotency-key']),
+      requestId: String(request.id),
+    })
+    if (result.replay) reply.header('Idempotency-Replayed', '1')
+    return reply.status(result.statusCode).send(result.body)
+  })
+
+  /**
+   * DELETE /earnings/expenses/:id — soft delete (sets deleted_at). Owner/manager only.
+   */
+  fastify.delete<{ Params: { id: string } }>('/expenses/:id', async (request) => {
+    const { orgId, accountId, profileId, role } = requireTenant(request)
+    requireBookkeeper(role)
+    const data = await ExpenseService.softDelete({
+      orgId,
+      accountId,
+      profileId,
+      expenseId: request.params.id,
+      requestId: String(request.id),
+    })
+    return { success: true, data }
+  })
+
+  /**
+   * GET /earnings/tax-report — OWNER ONLY (ADR-0047). Manager/tradie → 403.
+   */
+  fastify.get<{ Querystring: { period?: string } }>('/tax-report', async (request) => {
+    const { orgId, role } = requireTenant(request)
+    requireOwner(role)
+    const parsed = taxReportQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      throw new AppError('Invalid tax report period.', 422, 'VALIDATION_ERROR', parsed.error.issues)
+    }
+    const org = await InternalOrgService.requireActiveOrg(orgId)
+    const data = await buildAppTaxReport(org, parsed.data.period)
+    return { success: true, data }
   })
 }

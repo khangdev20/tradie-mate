@@ -36,6 +36,8 @@ import type { ResolvedOrg } from './internal-org.service'
 import { InternalAuditService } from './internal-audit.service'
 import { sendTransactionalSms } from './sms.service'
 import { GSTService } from './gst.service'
+import { activeExpense, orgHasActiveExpense, sumActiveExpenseGst } from './expense.service'
+import { basQuarterForOrg } from './tax-report.service'
 
 /**
  * Internal Facade reads/writes for the Business Panel (ADR-0036 phases 2–3).
@@ -608,17 +610,9 @@ export class InternalFacadeService {
     const prevWindow = previousWindow(query.period, { fromDay, days }, Boolean(query.from))
     const prev = await this.periodHeadline(org, prevWindow.fromDay, prevWindow.days)
 
-    const [expAgg] = await db
-      .select({ gst: sql<string>`coalesce(sum(${expenses.gstCents}), 0)::bigint` })
-      .from(expenses)
-      .where(and(
-        eq(expenses.orgId, org.orgId),
-        sql`${expenses.spentOn} >= ${fromDay}::date`,
-        sql`${expenses.spentOn} < (${fromDay}::date + ${days}::int)`,
-      ))
-
-    const bas = await this.basQuarter(org, now)
-    const [anyExpense] = await db.select({ id: expenses.id }).from(expenses).where(eq(expenses.orgId, org.orgId)).limit(1)
+    const basGstOnExpensesCents = await sumActiveExpenseGst(org.orgId, fromDay, days)
+    const bas = await basQuarterForOrg(org, now)
+    const anyExpense = await orgHasActiveExpense(org.orgId)
 
     return {
       period: query.period,
@@ -644,11 +638,12 @@ export class InternalFacadeService {
           },
       weeklyRevenueCents: weeklyBuckets(dated, rangeStart, days),
       basGstCollectedCents: gstCollected,
-      basGstOnExpensesCents: num(expAgg?.gst),
+      basGstOnExpensesCents,
       exclusions: [
         'Revenue is shown ex GST and counts paid invoices only',
         'Draft, unpaid and void invoices are excluded',
         'Expenses without a recorded GST amount add no credit',
+        'Deleted expenses are excluded',
         'GST is counted on a cash basis, from paid invoices',
         ...(anyExpense ? [] : ['No expenses are recorded, so GST on expenses is zero']),
       ],
@@ -718,52 +713,6 @@ export class InternalFacadeService {
       jobsCount,
       averageJobCents: jobsCount > 0 ? Math.round(revenueCents / jobsCount) : 0,
       repeatRate: customerTotal > 0 ? Math.round((num(paid?.repeat) / customerTotal) * 1000) / 1000 : null,
-    }
-  }
-
-  /**
-   * The current BAS quarter to date in the org timezone, whatever report period is selected
-   * (ADR-0042 B2, decision 3). Cash basis. `null` when the business is not GST registered.
-   */
-  private static async basQuarter(org: ResolvedOrg, now: Date): Promise<NonNullable<ReportsSummary['bas']> | null> {
-    const [registration] = await db
-      .select({ gstRegistered: organisations.gstRegistered })
-      .from(organisations)
-      .where(eq(organisations.id, org.orgId))
-      .limit(1)
-    if (registration?.gstRegistered !== true) return null
-
-    const { fromDay, days } = resolveReportWindow('quarter', undefined, now, org.timezone)
-    const { start, end } = dayWindowSql(fromDay, days, org.timezone)
-    const [paid] = await db
-      .select({
-        total: sql<string>`coalesce(sum(${invoices.totalCents}), 0)::bigint`,
-        gst: sql<string>`coalesce(sum(${invoices.gstCents}), 0)::bigint`,
-      })
-      .from(invoices)
-      .where(and(
-        ownedBy(invoices, org),
-        eq(invoices.status, 'PAID'),
-        gte(invoices.paidAt, start as unknown as SQL),
-        lt(invoices.paidAt, end as unknown as SQL),
-      ))
-    const [spent] = await db
-      .select({ gst: sql<string>`coalesce(sum(${expenses.gstCents}), 0)::bigint` })
-      .from(expenses)
-      .where(and(
-        eq(expenses.orgId, org.orgId),
-        sql`${expenses.spentOn} >= ${fromDay}::date`,
-        sql`${expenses.spentOn} < (${fromDay}::date + ${days}::int)`,
-      ))
-    const gstCollectedCents = num(paid?.gst)
-    const gstOnExpensesCents = num(spent?.gst)
-    return {
-      from: fromDay,
-      to: windowLastDay(fromDay, days),
-      salesInclGstCents: num(paid?.total),
-      gstCollectedCents,
-      gstOnExpensesCents,
-      basGstToPayCents: gstCollectedCents - gstOnExpensesCents,
     }
   }
 
@@ -853,7 +802,11 @@ export class InternalFacadeService {
     const [expAgg] = await db
       .select({ gst: sql<string>`coalesce(sum(${expenses.gstCents}), 0)::bigint` })
       .from(expenses)
-      .where(and(eq(expenses.orgId, org.orgId), sql`${expenses.spentOn} >= (${monthStart})::date`))
+      .where(and(
+        eq(expenses.orgId, org.orgId),
+        activeExpense,
+        sql`${expenses.spentOn} >= (${monthStart})::date`,
+      ))
     const keepForBasCents = Math.max(0, money.gstCents - num(expAgg?.gst))
 
     // Forecast, money in only (decision 5): unpaid balance of invoices due within 30 days, overdue included.
