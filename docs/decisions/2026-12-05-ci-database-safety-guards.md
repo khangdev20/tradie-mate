@@ -106,6 +106,8 @@ N/A — Backend/Infra only (CI workflows, shell/node scripts, package scripts). 
 
 **One-time immutability transition** (recorded in `scripts/migration-immutability-transitions.json`): Core `0014` may change from `eb07d71c…` (`origin/dev`) to `a01e995d…` (Neon-applied). Reason: `applied hash on Neon; see ADR-0046`. No other migration gets an exception.
 
+**0015 data safety:** leftover `phase2_invoice_counters` rows upsert into `invoice_sequence` with `GREATEST(existing, staged)` so counters never decrease; numbers already issued after a partial old-0013 cannot be reused, and unfinished staging still installs missing org counters.
+
 ---
 
 ## 5. Human Sign-off

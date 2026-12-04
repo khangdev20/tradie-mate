@@ -4,8 +4,12 @@
 --
 -- Old 0013 created a permanent public.phase2_invoice_counters table across drizzle
 -- breakpoints, then DELETE/INSERT into invoice_sequence, then DROP TABLE. If a run
--- stopped after CREATE (or after INSERT) the staging table can remain. Complete any
--- unfinished rewrite when staging still has rows, then drop the leftover table.
+-- stopped early the staging table can remain.
+--
+-- Data safety: never DELETE invoice_sequence and never lower an existing counter.
+-- Upsert leftover staging rows with GREATEST(existing, staged) so invoice numbers
+-- already issued after a partial 0013 cannot be reused, and unfinished staging still
+-- installs missing org counters. Then drop the leftover table.
 --> statement-breakpoint
 DO $$
 BEGIN
@@ -13,11 +17,11 @@ BEGIN
     IF EXISTS (SELECT 1 FROM public.phase2_invoice_counters WHERE org_id IS NULL) THEN
       RAISE EXCEPTION 'Unresolved invoice sequence organisation in leftover phase2_invoice_counters';
     END IF;
-    IF EXISTS (SELECT 1 FROM public.phase2_invoice_counters) THEN
-      DELETE FROM public.invoice_sequence;
-      INSERT INTO public.invoice_sequence (org_id, counter)
-        SELECT org_id, counter FROM public.phase2_invoice_counters;
-    END IF;
+    INSERT INTO public.invoice_sequence (org_id, counter)
+    SELECT org_id, counter
+    FROM public.phase2_invoice_counters
+    ON CONFLICT (org_id) DO UPDATE
+      SET counter = GREATEST(public.invoice_sequence.counter, EXCLUDED.counter);
     DROP TABLE public.phase2_invoice_counters; -- allow: ADR-0046
   END IF;
 END $$;
