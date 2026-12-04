@@ -1,11 +1,18 @@
+import { createHash } from 'node:crypto'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { recordSiteBuild, type DB } from '@tradiemate/business-db'
-import { customDomains, organisationSnapshots, sites, siteVersions, templates } from '@tradiemate/business-db/schema'
-import { rollbackSiteBodySchema, type CoreApiClient } from '@tradiemate/contracts'
+import {
+  customDomains, idempotencyKeys, organisationSnapshots, sites, siteVersions, templates,
+} from '@tradiemate/business-db/schema'
+import {
+  createSiteBodySchema, publishSiteResponseSchema, rollbackSiteBodySchema, type CoreApiClient,
+} from '@tradiemate/contracts'
 import { parseSiteDocument, type SiteDocument, type TemplatePreset } from '@tradiemate/site-schema'
-import { conflict, coreUnreachable, notFound, validation } from '../errors'
+import {
+  conflict, coreUnreachable, notFound, preconditionRequired, validation,
+} from '../errors'
 import { writePanelAudit } from '../lib/audit'
 
 export type QueueBuildSite = (input: {
@@ -56,6 +63,64 @@ function parseIfMatchRevision(header: string | string[] | undefined): number | u
   if (!value) return undefined
   const asInt = Number.parseInt(value.replace(/^W\//, '').replaceAll('"', ''), 10)
   return Number.isFinite(asInt) ? asInt : undefined
+}
+
+/** ADR-0043: every draft/template/publish write requires If-Match with the known draftRevision. */
+function requireIfMatchRevision(header: string | string[] | undefined): number {
+  const expected = parseIfMatchRevision(header)
+  if (expected === undefined) throw preconditionRequired('If-Match header is required')
+  return expected
+}
+
+function requireIdempotencyKey(request: FastifyRequest): string {
+  const raw = request.headers['idempotency-key']
+  const key = typeof raw === 'string' ? raw.trim() : ''
+  if (!key || key.length > 128) throw validation('A valid Idempotency-Key header is required')
+  return key
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false
+  const direct = 'code' in err ? (err as { code?: string }).code : undefined
+  const nested = 'cause' in err && typeof (err as { cause?: unknown }).cause === 'object' && (err as { cause: { code?: string } }).cause
+    ? (err as { cause: { code?: string } }).cause.code
+    : undefined
+  return direct === '23505' || nested === '23505'
+}
+
+type PublishResponse = { versionId: string; number: number; status: 'queued' }
+
+async function claimIdempotency(
+  db: DB,
+  orgId: string,
+  scope: string,
+  key: string,
+  requestHash: string,
+): Promise<{ replay: PublishResponse | null }> {
+  const keyFilter = and(eq(idempotencyKeys.orgId, orgId), eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key))
+  await db.insert(idempotencyKeys).values({
+    orgId, scope, key, requestHash, status: 'processing',
+    expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+  }).onConflictDoNothing()
+  const [claim] = await db.select().from(idempotencyKeys).where(keyFilter).limit(1)
+  if (!claim) throw conflict('Could not claim Idempotency-Key')
+  if (claim.requestHash !== requestHash) throw conflict('Idempotency-Key was used for a different request')
+  if (claim.status === 'completed' && claim.response) {
+    const parsed = publishSiteResponseSchema.safeParse(claim.response)
+    if (parsed.success) return { replay: parsed.data }
+  }
+  return { replay: null }
+}
+
+async function completeIdempotency(
+  db: DB,
+  orgId: string,
+  scope: string,
+  key: string,
+  response: PublishResponse,
+) {
+  await db.update(idempotencyKeys).set({ status: 'completed', response })
+    .where(and(eq(idempotencyKeys.orgId, orgId), eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)))
 }
 
 export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { db, core, queueBuildSite }) => {
@@ -169,23 +234,36 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
   app.post('/v1/sites', async (request) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     await app.requirePlan(session.orgId, 'website')
-    const body = z.object({ slug: z.string().min(1), templateId: z.string().min(1) }).safeParse(request.body)
+    const body = createSiteBodySchema.safeParse(request.body)
     if (!body.success) throw validation('Invalid site input', body.error.issues)
 
     const tpl = await loadTemplate(db, body.data.templateId)
     if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
 
     const doc = starterDocument(body.data.slug, tpl.preset)
-    const [created] = await db
-      .insert(sites)
-      .values({ orgId: session.orgId, slug: body.data.slug, templateId: tpl.id, draft: doc })
-      .returning({
-        id: sites.id,
-        slug: sites.slug,
-        templateId: sites.templateId,
-        status: sites.status,
-        draftRevision: sites.draftRevision,
-      })
+    let created: {
+      id: string
+      slug: string
+      templateId: string
+      status: typeof sites.$inferSelect.status
+      draftRevision: number
+    }
+    try {
+      const [row] = await db
+        .insert(sites)
+        .values({ orgId: session.orgId, slug: body.data.slug, templateId: tpl.id, draft: doc })
+        .returning({
+          id: sites.id,
+          slug: sites.slug,
+          templateId: sites.templateId,
+          status: sites.status,
+          draftRevision: sites.draftRevision,
+        })
+      created = row
+    } catch (err) {
+      if (isUniqueViolation(err)) throw conflict('That website address is already taken', { slug: body.data.slug })
+      throw err
+    }
     await writePanelAudit(db, {
       orgId: session.orgId,
       accountId: session.accountId,
@@ -205,8 +283,8 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const site = await loadOrgSite(db, session.orgId, id)
     if (!site) throw notFound('Site not found')
 
-    const expected = parseIfMatchRevision(request.headers['if-match'])
-    if (expected !== undefined && expected !== site.draftRevision) {
+    const expected = requireIfMatchRevision(request.headers['if-match'])
+    if (expected !== site.draftRevision) {
       throw conflict('Draft was changed in another tab', { draftRevision: site.draftRevision })
     }
 
@@ -253,6 +331,12 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
 
     const site = await loadOrgSite(db, session.orgId, id)
     if (!site) throw notFound('Site not found')
+
+    const expected = requireIfMatchRevision(request.headers['if-match'])
+    if (expected !== site.draftRevision) {
+      throw conflict('Draft was changed in another tab', { draftRevision: site.draftRevision })
+    }
+
     const tpl = await loadTemplate(db, body.data.templateId)
     if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
 
@@ -265,8 +349,15 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const [row] = await db
       .update(sites)
       .set({ draft: next, templateId: tpl.id, draftRevision: nextRevision })
-      .where(and(eq(sites.orgId, session.orgId), eq(sites.id, id)))
+      .where(and(
+        eq(sites.orgId, session.orgId), eq(sites.id, id), eq(sites.draftRevision, site.draftRevision),
+      ))
       .returning({ draftRevision: sites.draftRevision })
+
+    if (!row) {
+      const fresh = await loadOrgSite(db, session.orgId, id)
+      throw conflict('Draft was changed in another tab', { draftRevision: fresh?.draftRevision ?? nextRevision })
+    }
 
     return { ok: true as const, templateId: tpl.id, draftRevision: row.draftRevision }
   })
@@ -274,16 +365,33 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
   app.post('/v1/sites/:id/publish', async (request, reply) => {
     const session = await app.requireRole(request, [...WRITE_ROLES])
     const { id } = request.params as { id: string }
+    const expectedRevision = requireIfMatchRevision(request.headers['if-match'])
+    const idempotencyKey = requireIdempotencyKey(request)
+
     const site = await loadOrgSite(db, session.orgId, id)
     if (!site) throw notFound('Site not found')
+    if (expectedRevision !== site.draftRevision) {
+      throw conflict('Draft was changed in another tab', { draftRevision: site.draftRevision })
+    }
+
     const tpl = await loadTemplate(db, site.templateId)
     if (!tpl || tpl.status !== 'live') throw notFound('Template not found')
 
     await app.requirePublishPlan(session.orgId, tpl.id, tpl.tier)
 
+    const scope = `site.publish:${session.orgId}:${id}`
+    const requestHash = createHash('sha256').update(`${id}:${expectedRevision}`).digest('hex')
+    const { replay } = await claimIdempotency(db, session.orgId, scope, idempotencyKey, requestHash)
+    if (replay) {
+      reply.code(202)
+      return replay
+    }
+
     const build = await queuePublication(session.orgId, id, session.profileId, site.draft, false)
     await enqueueCommittedBuild(build)
-    const version = { id: build.versionId, number: build.versionNumber }
+    const response: PublishResponse = {
+      versionId: build.versionId, number: build.versionNumber, status: 'queued',
+    }
 
     await writePanelAudit(db, {
       orgId: session.orgId,
@@ -292,12 +400,13 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
       action: 'site.published',
       entity: 'site',
       entityId: id,
-      changes: { versionId: version.id, number: version.number },
+      changes: { versionId: response.versionId, number: response.number, draftRevision: expectedRevision },
       requestId: request.id,
     })
+    await completeIdempotency(db, session.orgId, scope, idempotencyKey, response)
 
     reply.code(202)
-    return { versionId: version.id, number: version.number, status: 'queued' as const }
+    return response
   })
 
   /**
@@ -309,6 +418,7 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     const { id } = request.params as { id: string }
     const body = rollbackSiteBodySchema.safeParse(request.body)
     if (!body.success) throw validation('Invalid rollback body', body.error.issues)
+    const idempotencyKey = requireIdempotencyKey(request)
 
     const site = await loadOrgSite(db, session.orgId, id)
     if (!site) throw notFound('Site not found')
@@ -326,9 +436,19 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
     // Same gate as publish: rolling back is a publish of older content.
     await app.requirePublishPlan(session.orgId, tpl.id, tpl.tier)
 
+    const scope = `site.rollback:${session.orgId}:${id}`
+    const requestHash = createHash('sha256').update(body.data.versionId).digest('hex')
+    const { replay } = await claimIdempotency(db, session.orgId, scope, idempotencyKey, requestHash)
+    if (replay) {
+      reply.code(202)
+      return replay
+    }
+
     const build = await queuePublication(session.orgId, id, session.profileId, source.document, true)
     await enqueueCommittedBuild(build)
-    const version = { id: build.versionId, number: build.versionNumber }
+    const response: PublishResponse = {
+      versionId: build.versionId, number: build.versionNumber, status: 'queued',
+    }
 
     await writePanelAudit(db, {
       orgId: session.orgId,
@@ -337,14 +457,17 @@ export const sitesRoutes: FastifyPluginAsync<SitesRouteOptions> = async (app, { 
       action: 'site.rolled_back',
       entity: 'site',
       entityId: id,
-      changes: { fromVersionId: source.id, fromNumber: source.number, versionId: version.id, number: version.number },
+      changes: {
+        fromVersionId: source.id, fromNumber: source.number,
+        versionId: response.versionId, number: response.number,
+      },
       requestId: request.id,
     })
+    await completeIdempotency(db, session.orgId, scope, idempotencyKey, response)
 
     reply.code(202)
-    return { versionId: version.id, number: version.number, status: 'queued' as const }
+    return response
   })
-
   app.get('/v1/sites/:id/versions', async (request) => {
     const session = await app.requireSession(request)
     const { id } = request.params as { id: string }

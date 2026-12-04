@@ -793,7 +793,10 @@ describe('POST /v1/sites/:id/rollback', () => {
     }).onConflictDoNothing()
     const { instance, built } = appFor(makeCore())
     try {
-      const res = await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: v1.id } })
+      const res = await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rollback-ok' }, payload: { versionId: v1.id },
+      })
       expect(res.statusCode, res.body).toBe(202)
       expect(res.json()).toMatchObject({ number: 3, status: 'queued' })
       expect(built).toEqual([res.json().versionId])
@@ -811,11 +814,20 @@ describe('POST /v1/sites/:id/rollback', () => {
     const { instance, built } = appFor(makeCore())
     const tradie = appFor(makeCore(), 'tradie')
     try {
-      const foreign = await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: versionB } })
+      const foreign = await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-foreign' }, payload: { versionId: versionB },
+      })
       expect(foreign.statusCode).toBe(404)
       expect((await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: {} })).statusCode).toBe(422)
-      expect((await instance.inject({ method: 'POST', url: `/v1/sites/${siteB}/rollback`, headers: headersA, payload: { versionId: versionB } })).statusCode).toBe(404)
-      expect((await tradie.instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: versionB } })).statusCode).toBe(403)
+      expect((await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteB}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-siteb' }, payload: { versionId: versionB },
+      })).statusCode).toBe(404)
+      expect((await tradie.instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-tradie' }, payload: { versionId: versionB },
+      })).statusCode).toBe(403)
       expect(built).toEqual([])
     } finally { await instance.close(); await tradie.instance.close() }
   })

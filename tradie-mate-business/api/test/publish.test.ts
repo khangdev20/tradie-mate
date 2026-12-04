@@ -164,7 +164,10 @@ describe('publish plan + template check', () => {
     const site = await createSite({ website: true }, 'clean')
     await setCache({}) // website disabled
     const { instance } = app({})
-    const res = await instance.inject({ method: 'POST', headers: browserHeaders, url: `/v1/sites/${site.id}/publish` })
+    const res = await instance.inject({
+      method: 'POST', url: `/v1/sites/${site.id}/publish`,
+      headers: { ...browserHeaders, 'if-match': '0', 'idempotency-key': 'pub-plan' },
+    })
     await instance.close()
     expect(res.statusCode).toBe(403)
     expect(res.json().code).toBe('PLAN_REQUIRED')
@@ -174,7 +177,10 @@ describe('publish plan + template check', () => {
     const site = await createSite({ website: true }, 'premium')
     await setCache({ website: true }) // website enabled, premium template unpurchased
     const { instance } = app({ website: true })
-    const res = await instance.inject({ method: 'POST', headers: browserHeaders, url: `/v1/sites/${site.id}/publish` })
+    const res = await instance.inject({
+      method: 'POST', url: `/v1/sites/${site.id}/publish`,
+      headers: { ...browserHeaders, 'if-match': '0', 'idempotency-key': 'pub-tpl' },
+    })
     await instance.close()
     expect(res.statusCode).toBe(403)
     expect(res.json().code).toBe('TEMPLATE_REQUIRED')
@@ -185,7 +191,10 @@ describe('publish plan + template check', () => {
     const site = await createSite({ website: true }, 'clean')
     await setCache({ website: true })
     const { instance, built } = app({ website: true })
-    const res = await instance.inject({ method: 'POST', headers: browserHeaders, url: `/v1/sites/${site.id}/publish` })
+    const res = await instance.inject({
+      method: 'POST', url: `/v1/sites/${site.id}/publish`,
+      headers: { ...browserHeaders, 'if-match': '0', 'idempotency-key': 'pub-free' },
+    })
     await instance.close()
     expect(res.statusCode).toBe(202)
     expect(res.json().status).toBe('queued')
@@ -196,7 +205,10 @@ describe('publish plan + template check', () => {
     const site = await createSite({ website: true, 'template:premium': true }, 'premium')
     await setCache({ website: true, 'template:premium': true })
     const { instance } = app({ website: true, 'template:premium': true })
-    const res = await instance.inject({ method: 'POST', headers: browserHeaders, url: `/v1/sites/${site.id}/publish` })
+    const res = await instance.inject({
+      method: 'POST', url: `/v1/sites/${site.id}/publish`,
+      headers: { ...browserHeaders, 'if-match': '0', 'idempotency-key': 'pub-paid' },
+    })
     await instance.close()
     expect(res.statusCode).toBe(202)
   })
@@ -205,7 +217,10 @@ describe('publish plan + template check', () => {
     const site = await createSite({ website: true }, 'clean')
     await clearCache() // Missing cache forces a fetch. Core is down, so expect 503.
     const { instance } = app({ website: true }, coreDown)
-    const res = await instance.inject({ method: 'POST', headers: browserHeaders, url: `/v1/sites/${site.id}/publish` })
+    const res = await instance.inject({
+      method: 'POST', url: `/v1/sites/${site.id}/publish`,
+      headers: { ...browserHeaders, 'if-match': '0', 'idempotency-key': 'pub-core' },
+    })
     await instance.close()
     expect(res.statusCode).toBe(503)
     expect(res.json().code).toBe('CORE_UNREACHABLE')
@@ -223,10 +238,17 @@ describe('template switch giữ content', () => {
       themeOverrides: { brandColor: '#ff0000' },
       content: { hero: { headline: 'My plumbing', showCallButton: true } },
     }
-    const put = await instance.inject({ method: 'PUT', headers: browserHeaders, url: `/v1/sites/${site.id}/draft`, payload: draft })
+    const put = await instance.inject({
+      method: 'PUT', url: `/v1/sites/${site.id}/draft`,
+      headers: { ...browserHeaders, 'if-match': '0' }, payload: draft,
+    })
     expect(put.statusCode).toBe(200)
 
-    const sw = await instance.inject({ method: 'PUT', headers: browserHeaders, url: `/v1/sites/${site.id}/template`, payload: { templateId: 'premium' } })
+    const sw = await instance.inject({
+      method: 'PUT', url: `/v1/sites/${site.id}/template`,
+      headers: { ...browserHeaders, 'if-match': String(put.json().draftRevision) },
+      payload: { templateId: 'premium' },
+    })
     expect(sw.statusCode).toBe(200)
 
     const list = await instance.inject({ method: 'GET', headers: browserHeaders, url: '/v1/sites' })
