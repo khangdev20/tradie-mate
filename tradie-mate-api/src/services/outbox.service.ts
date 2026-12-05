@@ -142,12 +142,13 @@ export class OutboxService {
       await Promise.all(batch.map(async (row) => {
         const body = JSON.stringify(row.payload)
         let failure: string | undefined
+        const deadline = AbortSignal.timeout(5_000)
         try {
           const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-TradieMate-Signature': signPayload(body, secret) },
             body,
-            signal: AbortSignal.timeout(5000),
+            signal: deadline,
             redirect: 'error',
           })
           await response.body?.cancel()
@@ -166,8 +167,13 @@ export class OutboxService {
           ...release, status: 'sent', sentAt: new Date(), lastError: null,
         }).where(lease).returning({ id: outbox.id })
         if (!saved) summary.skipped++
-        else if (failure) summary.failed++
-        else summary.sent++
+        else if (failure) {
+          summary.failed++
+          console.warn('Core outbox delivery will retry', {
+            eventId: row.id, attempts, timedOut: deadline.aborted,
+            pendingAgeMs: now.getTime() - row.createdAt.getTime(),
+          })
+        } else summary.sent++
       }))
     }
     return summary

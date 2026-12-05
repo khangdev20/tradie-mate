@@ -1,23 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   View,
-  Text,
-  StyleSheet,
   SafeAreaView,
   ScrollView,
   ActivityIndicator,
   Alert,
   Linking,
 } from 'react-native'
-import { Colors } from '../../constants/colors'
-import { AppButton } from '../../components/ui/AppButton'
-import { StatusBadge } from '../../components/ui/StatusBadge'
+import { AppText, Button, StatusText, makeStyles, useTheme } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import api from '../../services/apiService'
 import { trackEvent } from '../../services/analytics'
 
 export function IntegrationsScreen() {
   const { getEntitlement } = useEntitlements()
+  const { colors } = useTheme()
+  const styles = useStyles()
   const [loading, setLoading] = useState(true)
   const [connecting, setConnecting] = useState(false)
   const [status, setStatus] = useState<any>(null)
@@ -68,7 +66,7 @@ export function IntegrationsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color={Colors.cta} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     )
   }
@@ -76,24 +74,28 @@ export function IntegrationsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Integrations</Text>
+        <AppText variant="title" style={styles.title}>Integrations</AppText>
 
         <View style={styles.card}>
           <View style={styles.row}>
-            <Text style={styles.cardTitle}>Xero Accounting</Text>
-            <StatusBadge
+            <AppText variant="bodyStrong">Xero Accounting</AppText>
+            <StatusText
               label={status?.isConnected ? 'Connected' : 'Not connected'}
-              variant={status?.isConnected ? 'success' : 'stone'}
+              tone={status?.isConnected ? 'positive' : 'neutral'}
             />
           </View>
-          {status?.tenantName && <Text style={styles.meta}>Org: {status.tenantName}</Text>}
+          {status?.tenantName && (
+            <AppText variant="caption" tone="muted" style={styles.meta}>Org: {status.tenantName}</AppText>
+          )}
           {status?.lastSyncAt && (
-            <Text style={styles.meta}>Last sync: {new Date(status.lastSyncAt).toLocaleString('en-AU')}</Text>
+            <AppText variant="caption" tone="muted" style={styles.meta}>
+              Last sync: {new Date(status.lastSyncAt).toLocaleString('en-AU')}
+            </AppText>
           )}
           {status?.isConnected ? (
-            <AppButton title="Disconnect Xero" variant="secondary" onPress={disconnectXero} style={styles.btn} />
+            <Button label="Disconnect Xero" variant="secondary" onPress={disconnectXero} style={styles.btn} />
           ) : (
-            <AppButton title="Connect Xero" onPress={connectXero} loading={connecting} style={styles.btn} />
+            <Button label="Connect Xero" onPress={connectXero} loading={connecting} style={styles.btn} />
           )}
         </View>
       </ScrollView>
@@ -101,20 +103,19 @@ export function IntegrationsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '600', marginBottom: 16 },
+const useStyles = makeStyles((t) => ({
+  container: { flex: 1, backgroundColor: t.colors.bg },
+  content: { padding: t.space.ml },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: t.colors.bg },
+  title: { marginBottom: t.space.m },
   card: {
-    backgroundColor: Colors.elevated,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: 16,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.control,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
+    padding: t.space.m,
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '600' },
-  meta: { color: Colors.textMuted, marginTop: 8, fontSize: 13 },
-  btn: { marginTop: 16 },
-})
+  meta: { marginTop: t.space.s },
+  btn: { marginTop: t.space.m },
+}))

@@ -9,7 +9,18 @@ async function knownOrgs(db: DB, cursor: string | null) {
   return db.execute<{ org_id: string }>(sql`select * from app_private.known_orgs(${cursor}::uuid)`)
 }
 
-export async function reconcile(db: DB, core: CoreApiClient, enqueue?: (job: BuildSiteJob) => Promise<void>) {
+export type ReconcileProgress = { stage: 'directory' | 'known'; cursor: string | null }
+export type ReconcileCheckpoint = {
+  progress?: ReconcileProgress
+  save: (progress: ReconcileProgress) => Promise<void>
+}
+
+export async function reconcile(
+  db: DB,
+  core: CoreApiClient,
+  enqueue?: (job: BuildSiteJob) => Promise<void>,
+  checkpoint?: ReconcileCheckpoint,
+) {
   if (!core.listActiveOrgs || !core.getStorefrontSnapshot) throw new Error('Core storefront directory is unavailable')
   const readSnapshot = core.getStorefrontSnapshot
   const seen = new Set<string>()
@@ -36,14 +47,17 @@ export async function reconcile(db: DB, core: CoreApiClient, enqueue?: (job: Bui
     }
   }
 
-  let cursor: string | null = null
-  do {
-    const page = await core.listActiveOrgs(cursor ?? undefined)
-    for (let i = 0; i < page.items.length; i += 4) {
-      await Promise.all(page.items.slice(i, i + 4).map((org) => pull(org.id, org.version)))
-    }
-    cursor = page.nextCursor
-  } while (cursor)
+  let cursor = checkpoint?.progress?.cursor ?? null
+  if (checkpoint?.progress?.stage !== 'known') {
+    do {
+      const page = await core.listActiveOrgs(cursor ?? undefined)
+      for (let i = 0; i < page.items.length; i += 4) {
+        await Promise.all(page.items.slice(i, i + 4).map((org) => pull(org.id, org.version)))
+      }
+      cursor = page.nextCursor
+      await checkpoint?.save(cursor ? { stage: 'directory', cursor } : { stage: 'known', cursor: null })
+    } while (cursor)
+  }
 
   do {
     const page = await knownOrgs(db, cursor)
@@ -51,6 +65,7 @@ export async function reconcile(db: DB, core: CoreApiClient, enqueue?: (job: Bui
       await Promise.all(page.slice(i, i + 4).map(({ org_id }) => pull(org_id)))
     }
     cursor = page.length === 100 ? page[page.length - 1].org_id : null
+    if (cursor) await checkpoint?.save({ stage: 'known', cursor })
   } while (cursor)
   return { checked: seen.size, pulled, failures }
 }

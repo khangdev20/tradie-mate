@@ -63,7 +63,7 @@ body {
   cursor: pointer;
 }
 .panel-btn-secondary { background: var(--elevated); color: var(--cta); }
-.panel-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.panel-btn:disabled, .panel-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .panel-btn:focus-visible,
 .panel-link:focus-visible {
   outline: 2px solid var(--info);

@@ -6,7 +6,7 @@ import { env } from './config/env'
 import { createCoreClient } from './core-client'
 import { applyEvent } from './jobs/apply-event'
 import { buildSite } from './jobs/build-site'
-import { reconcile, requeueBuilds } from './jobs/reconcile'
+import { reconcile, requeueBuilds, type ReconcileProgress } from './jobs/reconcile'
 import { r2Client } from './r2'
 
 const connection = new IORedis(env.BUSINESS_REDIS_URL, { maxRetriesPerRequest: null }) as unknown as ConnectionOptions
@@ -40,13 +40,16 @@ const buildSiteWorker = new Worker<BuildSiteJob>(
   { connection, concurrency: 1 },
 )
 
-// Recurring jobs share an internal queue. Run reconcile at 3 am Brisbane time and cache-sweep hourly.
+// Reconcile at 3 am Brisbane time and recover durable build requests every minute.
 const scheduleQueue = new Queue('business-schedule', { connection })
 const scheduleWorker = new Worker(
   'business-schedule',
   async (job) => {
     await startup
-    if (job.name === 'reconcile') return reconcile(database, core, enqueueBuild)
+    if (job.name === 'reconcile') {
+      const progress = typeof job.progress === 'object' ? job.progress as ReconcileProgress : undefined
+      return reconcile(database, core, enqueueBuild, { progress, save: (value) => job.updateProgress(value) })
+    }
     if (job.name === 'requeue-builds') return requeueBuilds(database, enqueueBuild)
   },
   { connection },
