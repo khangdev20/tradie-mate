@@ -1,0 +1,17 @@
+*
+!package.json
+!package-lock.json
+!packages/domain/package.json
+!packages/domain/tsconfig.json
+!packages/domain/src/
+!packages/contracts/package.json
+!packages/contracts/tsconfig.json
+!packages/contracts/src/
+!tradie-mate-api/package.json
+!tradie-mate-api/tsconfig.json
+!tradie-mate-api/drizzle.config.ts
+!tradie-mate-api/drizzle/
+!tradie-mate-api/scripts/backfill-c1-identity.mjs
+!tradie-mate-api/scripts/db-verify.ts
+!tradie-mate-api/src/
+**/.env*
