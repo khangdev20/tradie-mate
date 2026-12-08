@@ -2,7 +2,7 @@
  * ADR-0043 / editor wiring: If-Match, Idempotency-Key, duplicate slug, roles, desiredVersion.
  * Disposable loopback DB only (TEST_DATABASE_URL / tmbiz_api_test).
  */
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
@@ -81,8 +81,14 @@ const draftDoc = (slug: string, headline = 'Hello') => ({
 })
 
 beforeAll(async () => {
-  const dbName = DB_URL.split('/').pop()!
-  try { execSync(`createdb -h 127.0.0.1 ${dbName}`, { stdio: 'ignore' }) } catch { /* exists */ }
+  if (!process.env.TEST_DATABASE_URL) {
+    const dbName = new URL(DB_URL).pathname.slice(1)
+    try {
+      execFileSync('createdb', ['--no-password', '-h', '127.0.0.1', dbName], { stdio: 'ignore' })
+    } catch {
+      // The default local database may already exist.
+    }
+  }
   sql = postgres(DB_URL, { prepare: false })
   db = drizzle(sql, { schema })
   await migrate(db, { migrationsFolder: MIGRATIONS })
