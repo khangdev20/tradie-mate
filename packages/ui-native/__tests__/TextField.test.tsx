@@ -34,6 +34,58 @@ describe.each(SCHEMES)('TextField (%s)', (scheme) => {
     renderWithTheme(<TextField label="Mobile" hint="We will text you a 6 digit code." />, scheme)
     expect(screen.getByText('We will text you a 6 digit code.')).toBeTruthy()
   })
+
+  const fieldBorder = () =>
+    flat(screen.UNSAFE_root.find((n) => flat(n.props.style).borderWidth === 1.5).props.style).borderColor
+
+  it('status="default" keeps a transparent border', () => {
+    renderWithTheme(<TextField label="ABN" status="default" hint="Enter 11 digits" />, scheme)
+    expect(fieldBorder()).toBe('transparent')
+  })
+
+  it('status="success" tints the border with positiveDot (paired with hint text)', () => {
+    renderWithTheme(<TextField label="ABN" status="success" hint="ABN verified" />, scheme)
+    expect(fieldBorder()).toBe(p.positiveDot)
+    expect(screen.getByText('ABN verified')).toBeTruthy()
+  })
+
+  it('status="warning" tints the border with warnDot (paired with hint text)', () => {
+    renderWithTheme(<TextField label="ABN" status="warning" hint="Keep entering digits" />, scheme)
+    expect(fieldBorder()).toBe(p.warnDot)
+    expect(screen.getByText('Keep entering digits')).toBeTruthy()
+  })
+
+  it('status="error" tints the border with dangerText (paired with error text)', () => {
+    renderWithTheme(<TextField label="ABN" status="error" error="That ABN does not look right" />, scheme)
+    expect(fieldBorder()).toBe(p.dangerText)
+    expect(screen.getByText('That ABN does not look right')).toBeTruthy()
+  })
+
+  it('the error string border wins over a success status', () => {
+    renderWithTheme(<TextField label="ABN" status="success" error="Server rejected it" />, scheme)
+    expect(fieldBorder()).toBe(p.dangerText)
+  })
+
+  it('focus ring overrides a status tint so focus stays visible', () => {
+    renderWithTheme(<TextField label="ABN" status="success" hint="ABN verified" />, scheme)
+    fireEvent(screen.getByLabelText('ABN'), 'focus')
+    expect(fieldBorder()).toBe(p.accentText)
+  })
+
+  it('warns in dev when a non-default status has no paired hint or error', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    renderWithTheme(<TextField label="ABN" status="warning" />, scheme)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('status="warning"'))
+    warn.mockRestore()
+  })
+
+  it('does not warn when status is default or when text is supplied', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    renderWithTheme(<TextField label="A" status="default" />, scheme)
+    renderWithTheme(<TextField label="B" status="success" hint="ok" />, scheme)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
 })
 
 describe.each(SCHEMES)('PhoneField (%s)', (scheme) => {

@@ -41,6 +41,7 @@ Superseded or rejected decisions move to `docs/decisions/archive/` (history only
 - [ADR-0042 · Close the Business Panel API gaps and fix the wired screens](./2026-12-05-panel-api-gaps-v2.md)
 - [ADR-0043 · Wire the Business Panel editor to the sites API](./2026-12-05-panel-editor-wiring.md)
 - [ADR-0044 · Pricing SSoT, REST contract unification, and partner foundation](./2026-12-05-phase-3-pricing-contracts-partner-foundation.md)
+- [ADR-0046 · CI database safety guards (migrate, immutability, loopback, fixtures)](./2026-12-05-ci-database-safety-guards.md)
 - [ADR-0047 · B8 launch Slices 1–2 — trust fixes, expenses, and tax report](./2026-12-05-b8-launch-slices-1-2-trust-and-expenses-tax.md)
 
 Superseded: [FullCalendar schedule (Option A)](./archive/2026-11-30-business-panel-schedule-fullcalendar.md) → replaced by [first-party schedule calendar](./2026-11-30-business-panel-first-party-schedule-calendar.md).

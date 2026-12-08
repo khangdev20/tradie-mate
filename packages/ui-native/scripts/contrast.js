@@ -48,6 +48,10 @@ const NON_TEXT_PAIRS = [
   ['accent', 'bg'],
   ['chartBarActive', 'bg'],
   ['inverse', 'bg'],
+  // TextField validation border tints (ADR-0034-A1): drawn against the field fill,
+  // always paired with helper text. Must be >= 3:1 in both schemes.
+  ['positiveDot', 'fill'],
+  ['warnDot', 'fill'],
 ]
 
 // Documented exemptions: pairs below the threshold that do not carry meaning
