@@ -123,10 +123,10 @@ try {
   const freshUrl = 'postgres://c1_test@127.0.0.1:56443/tm_core_fresh'
 
   // (a) migrate with Neon-applied 0013/0014 only, leave a leftover staging table, then 0015
-  const journalWithout0015 = JSON.parse(currentJournal)
-  journalWithout0015.entries = journalWithout0015.entries.filter((e) => e.tag !== '0015_phase2_invoice_counters_cleanup')
+  const baselineJournal = JSON.parse(currentJournal)
+  baselineJournal.entries = baselineJournal.entries.filter((entry) => entry.idx < 15)
   writeFileSync(file0013, old0013)
-  writeFileSync(journalPath, JSON.stringify(journalWithout0015, null, 2) + '\n')
+  writeFileSync(journalPath, JSON.stringify(baselineJournal, null, 2) + '\n')
   rmSync(file0015)
 
   console.log('\n=== (a) migrate through 0014 with OLD 0013 ===')
