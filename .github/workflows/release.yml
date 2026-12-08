@@ -1,0 +1,213 @@
+name: Versioned Dokploy release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published version to redeploy or roll back to (vX.Y.Z)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: versioned-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      commit: ${{ steps.validate.outputs.commit }}
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tag and commit on main
+        id: validate
+        run: |
+          node scripts/dokploy-release.mjs check-version "$GITHUB_REF_NAME"
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Release tags must point to a commit on main."
+            exit 1
+          fi
+          echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check CI passed on main for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ steps.validate.outputs.commit }}
+        run: |
+          for _ in {1..54}; do
+            status=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch=main -f event=push -f head_sha="$RELEASE_COMMIT" -F per_page=1 \
+              --jq '.workflow_runs[0] | if .status == "completed" then .conclusion else .status // "waiting" end')
+            case "$status" in
+              success) exit 0 ;;
+              failure|cancelled|skipped|timed_out|action_required|startup_failure|stale)
+                echo "::error::CI on main for this commit concluded: $status"
+                exit 1 ;;
+            esac
+            sleep 25
+          done
+          echo "::error::No successful main CI run was observed for the tagged commit."
+          exit 1
+      - name: Prevent replacing an existing release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.validate.outputs.version }}
+        run: |
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq "$VERSION" <<< "$releases"; then
+            echo "::error::Version already published. Run this workflow from main with the published version to redeploy it."
+            exit 1
+          fi
+
+  images:
+    needs: release-check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: core-api
+            dockerfile: tradie-mate-api/Dockerfile
+            target: runner
+          - service: core-worker
+            dockerfile: tradie-mate-api/Dockerfile
+            target: worker
+          - service: business-api
+            dockerfile: Dockerfile.dokploy
+            target: business-api
+          - service: business-worker
+            dockerfile: Dockerfile.dokploy
+            target: business-worker
+          - service: business-panel
+            dockerfile: Dockerfile.dokploy
+            target: business-panel
+            args: |
+              CORE_AUTH_URL=https://api.tradiemate.khangvo.dev/api/auth
+              PANEL_URL=https://sites.tradiemate.khangvo.dev
+              NEXT_PUBLIC_BUSINESS_API_URL=https://business-api.tradiemate.khangvo.dev
+              NEXT_PUBLIC_WEB_URL=https://tradiemate.khangvo.dev
+          - service: website
+            dockerfile: Dockerfile.dokploy
+            target: website
+            args: |
+              CORE_AUTH_URL=https://api.tradiemate.khangvo.dev/api/auth
+              WEB_APP_URL=https://tradiemate.khangvo.dev
+              BUSINESS_PANEL_URL=https://sites.tradiemate.khangvo.dev
+              NEXT_PUBLIC_API_URL=https://api.tradiemate.khangvo.dev
+              NEXT_PUBLIC_MAPBOX_TOKEN=${{ vars.NEXT_PUBLIC_MAPBOX_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-check.outputs.commit }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and publish image
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          build-args: ${{ matrix.args }}
+          push: true
+          tags: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ needs.release-check.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.release-check.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.release-check.outputs.commit }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Record the exact image digest
+        env:
+          SERVICE: ${{ matrix.service }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: printf '%s\n' "$DIGEST" > "$SERVICE.digest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-image-${{ matrix.service }}
+          path: ${{ matrix.service }}.digest
+          if-no-files-found: error
+
+  publish:
+    needs: [release-check, images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-check.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-image-*
+          merge-multiple: true
+          path: image-digests
+      - name: Publish release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-check.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.release-check.outputs.commit }}
+        run: |
+          node scripts/dokploy-release.mjs manifest "$VERSION" "$RELEASE_COMMIT" image-digests > release.json
+          gh release create "$VERSION" --verify-tag --title "$VERSION" \
+            --notes "Build of $RELEASE_COMMIT. The attached manifest identifies the six images by digest. Dokploy rollout status is recorded in GitHub Actions." \
+            release.json
+
+  rollout:
+    needs: [release-check, publish]
+    if: >-
+      ${{ vars.DOKPLOY_RELEASE_ENABLED == 'true' && !cancelled() &&
+          ((github.event_name == 'push' && needs.publish.result == 'success') ||
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: production
+    concurrency:
+      group: tradiemate-dokploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load published release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-check.outputs.version || inputs.version }}
+        run: |
+          node scripts/dokploy-release.mjs check-version "$VERSION"
+          gh release download "$VERSION" --pattern release.json
+      - name: Deploy the recorded image digests
+        env:
+          VERSION: ${{ needs.release-check.outputs.version || inputs.version }}
+          DOKPLOY_RELEASE_ENABLED: ${{ vars.DOKPLOY_RELEASE_ENABLED }}
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_APPLICATION_IDS: ${{ vars.DOKPLOY_APPLICATION_IDS }}
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          GHCR_PULL_USER: ${{ vars.GHCR_PULL_USER }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: node scripts/dokploy-release.mjs deploy release.json "$VERSION"
