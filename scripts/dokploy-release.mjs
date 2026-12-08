@@ -3,14 +3,22 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-const coreEnv = ['DATABASE_URL', 'DIRECT_DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'EMAIL_FROM']
+const coreEnv = [
+  'DATABASE_URL', 'DIRECT_DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'EMAIL_FROM',
+  'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY',
+  'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN',
+  'TWILIO_FROM_NUMBER', 'XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'ATO_ABN_API_GUID',
+]
 const businessEnv = [
   'BUSINESS_DATABASE_URL', 'BUSINESS_REDIS_URL', 'CORE_API_URL', 'INTERNAL_SERVICE_TOKEN',
   'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET',
 ]
 const web = 'https://tradiemate.khangvo.dev'
 const services = {
-  'core-api': { env: coreEnv, health: 'https://api.tradiemate.khangvo.dev/health' },
+  'core-api': {
+    env: [...coreEnv, 'INTERNAL_SERVICE_TOKEN'],
+    health: 'https://api.tradiemate.khangvo.dev/health',
+  },
   'business-api': {
     env: [...businessEnv, 'OUTBOX_WEBHOOK_SECRET', 'PANEL_URL', 'STOREFRONT_RATE_SECRET'],
     health: 'https://business-api.tradiemate.khangvo.dev/health',

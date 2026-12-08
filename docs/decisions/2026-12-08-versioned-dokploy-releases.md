@@ -42,7 +42,8 @@ N/A — Backend/Infra only. The decision changes how existing applications are b
 
 - [ ] Confirm a release tag on a `main` commit runs the required checks for that SHA. Confirm a tag outside `main` or a failing check blocks publishing and deployment.
 - [ ] Confirm one release tag maps to six successfully built image digests and one Git SHA.
-- [ ] Prove the observed Singapore migration baseline can be reconciled in a disposable environment. Verify service prerequisites and database compatibility before the first production rollout.
+- [x] Reproduce the observed Singapore migration history in a disposable Core database and compare the schema after applying current migrations against a fresh database. The schema dumps matched, with the upgraded database retaining its legacy ledger entry.
+- [ ] Verify service prerequisites and apply the reviewed database migration before the first production rollout.
 - [ ] Compare the six images requested by Dokploy with the release artifact. Check both API health routes, both worker startups, the public website, and the panel redirect.
 - [ ] Rehearse a failed rollout and verify recovery to the previous compatible release without changing production database history.
 
