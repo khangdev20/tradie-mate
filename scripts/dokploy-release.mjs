@@ -143,7 +143,9 @@ async function checkEndpoint(config, request) {
   const response = await request(config.health, { redirect: 'manual', signal: AbortSignal.timeout(10_000) })
   if (config.redirect) {
     const location = response.headers.get('location')
-    return response.status >= 300 && response.status < 400 && location?.startsWith(config.redirect + '/sign-in')
+    if (!location || response.status < 300 || response.status >= 400) return false
+    const destination = new URL(location, config.health)
+    return destination.origin === config.redirect && destination.pathname === '/sign-in'
   }
   return response.ok
 }

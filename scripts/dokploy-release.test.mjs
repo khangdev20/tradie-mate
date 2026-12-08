@@ -31,7 +31,7 @@ function manifest(version, digit) {
   }
 }
 
-function fixture({ missing = '', failing = '' } = {}) {
+function fixture({ missing = '', failing = '', unhealthy = '' } = {}) {
   const mutations = []
   const deployed = new Map()
   const health = []
@@ -47,6 +47,7 @@ function fixture({ missing = '', failing = '' } = {}) {
     if (url.hostname !== 'dokploy.example.com') {
       health.push(url.hostname)
       assert.equal(options.headers, undefined)
+      if (url.hostname === unhealthy) return new Response('unavailable', { status: 503 })
       if (url.hostname.startsWith('sites.')) {
         return Response.redirect('https://tradiemate.khangvo.dev/sign-in', 307)
       }
@@ -106,6 +107,16 @@ test('an unsuccessful deployment stops subsequent services', async () => {
   const dokploy = fixture({ failing: 'business-api' })
   const release = manifest('v1.0.1', 'b')
   await assert.rejects(deployRelease(release, release.version, env, dokploy.request), /business-api release v1.0.1 failed/)
+  assert.deepEqual(dokploy.mutations.map(([name]) => name), names.slice(0, 2))
+})
+
+test('failed health checks stop rollout even when Dokploy reports success', async () => {
+  const dokploy = fixture({ unhealthy: 'business-api.tradiemate.khangvo.dev' })
+  const release = manifest('v1.0.1', 'b')
+  await assert.rejects(
+    deployRelease(release, release.version, env, dokploy.request, async () => {}),
+    /Timed out waiting for business-api health check/,
+  )
   assert.deepEqual(dokploy.mutations.map(([name]) => name), names.slice(0, 2))
 })
 
