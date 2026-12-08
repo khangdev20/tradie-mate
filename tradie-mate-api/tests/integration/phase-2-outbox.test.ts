@@ -34,6 +34,9 @@ describe.skipIf(!fixture || !workerFixture)('ADR-0041 outbox dispatcher with a r
     const slow = randomUUID()
     const ready = randomUUID()
     const lease = randomUUID()
+    // dispatchPending claims the oldest pending rows globally. Clear leftovers from
+    // other suites so this test's fixtures are the only candidates (ADR-0046).
+    await owner`delete from outbox`
     await owner`insert into outbox (id, org_id, type, version, payload, lease_id, lease_until, created_at)
       values
         (${slow}, ${orgId}, 'entitlements.changed', 1, ${owner.json({ id: slow })}, null, null, now() - interval '1 minute'),

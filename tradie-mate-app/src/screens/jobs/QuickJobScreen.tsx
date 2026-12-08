@@ -1,8 +1,6 @@
 import React, { useState } from 'react'
 import {
   View,
-  Text,
-  StyleSheet,
   SafeAreaView,
   ScrollView,
   KeyboardAvoidingView,
@@ -10,12 +8,13 @@ import {
   Alert,
   TouchableOpacity,
 } from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing } from '../../constants/spacing'
-import { FormField } from '../../components/ui/FormField'
-import { AppButton } from '../../components/ui/AppButton'
-import { EmptyState } from '../../components/ui/EmptyState'
+import {
+  AppText,
+  Button,
+  EmptyState,
+  TextField,
+  makeStyles,
+} from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
@@ -26,6 +25,7 @@ export function QuickJobScreen({ navigation }: any) {
   const { isLimitReached } = useEntitlements()
   const { addToQueue } = useOfflineQueue()
   const { isConnected } = useNetworkState()
+  const styles = useStyles()
 
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -87,21 +87,26 @@ export function QuickJobScreen({ navigation }: any) {
         style={{ flex: 1 }}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Text style={styles.backText}>Cancel</Text>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+          >
+            <AppText variant="label" tone="accent" weight="500">Cancel</AppText>
           </TouchableOpacity>
-          <Text style={styles.title}>Quick Job</Text>
-          <View style={{ width: 60 }} />
+          <AppText variant="navTitle">Quick Job</AppText>
+          <View style={styles.headerSpacer} />
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <EmptyState
-            iconName="lightning-bolt"
+            icon="briefcase"
             title="Add today's first job"
-            description="Only the essentials — name, phone, address, and time."
+            message="Only the essentials — name, phone, address, and time."
           />
 
-          <FormField
+          <TextField
             label="Customer Name"
             placeholder="e.g. Sarah Wilson"
             value={customerName}
@@ -109,7 +114,7 @@ export function QuickJobScreen({ navigation }: any) {
             autoCapitalize="words"
           />
 
-          <FormField
+          <TextField
             label="Customer Phone"
             placeholder="e.g. 0412 345 678"
             value={customerPhone}
@@ -117,7 +122,7 @@ export function QuickJobScreen({ navigation }: any) {
             keyboardType="phone-pad"
           />
 
-          <FormField
+          <TextField
             label="Street Address"
             placeholder="e.g. 45 Bunnings Rd, Fortitude Valley QLD"
             value={address}
@@ -125,7 +130,7 @@ export function QuickJobScreen({ navigation }: any) {
             autoCapitalize="words"
           />
 
-          <FormField
+          <TextField
             label="Scheduled Date / Time"
             placeholder="YYYY-MM-DD HH:MM"
             value={scheduledAt}
@@ -133,11 +138,11 @@ export function QuickJobScreen({ navigation }: any) {
             hint="Defaults to now if unchanged"
           />
 
-          <AppButton
-            title="Add Quick Job"
+          <Button
+            label="Add Quick Job"
             onPress={handleSave}
             variant="primary"
-            size="large"
+            size="lg"
             loading={loading}
             style={styles.saveButton}
           />
@@ -147,38 +152,33 @@ export function QuickJobScreen({ navigation }: any) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: t.colors.bg,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
+    paddingHorizontal: t.space.l,
+    paddingVertical: t.space.m,
+    backgroundColor: t.colors.surface,
+    borderBottomWidth: 1,
+    borderColor: t.colors.hairline,
   },
   backButton: {
     width: 60,
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  backText: {
-    fontSize: 14,
-    color: Colors.cta,
-    fontWeight: Typography.weights.medium,
-  },
-  title: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
+  headerSpacer: {
+    width: 60,
   },
   scrollContent: {
-    padding: Spacing.lg,
+    padding: t.space.l,
   },
   saveButton: {
-    marginTop: Spacing.lg,
+    marginTop: t.space.l,
   },
-})
+}))
