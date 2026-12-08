@@ -37,7 +37,11 @@ jobs:
 
       - name: Migration immutability vs base
         env:
-          MIGRATION_IMMUTABILITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Compare feature branches against the shared migration history.
+          MIGRATION_IMMUTABILITY_BASE: >-
+            ${{ github.event.pull_request.base.sha ||
+                ((github.ref_name == 'dev' || github.ref_name == 'main') && github.event.before) ||
+                'origin/dev' }}
         run: npm run check:migration-immutability
 
       - name: Loopback-only DB URLs in workflows/config
