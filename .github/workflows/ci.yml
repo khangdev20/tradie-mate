@@ -14,6 +14,7 @@ on:
       - 'fix/**'
       - 'cursor/**'
       - 'chore/**'
+      - 'codex/**'
 
 jobs:
   db-guards:
@@ -46,6 +47,9 @@ jobs:
 
       - name: Loopback-only DB URLs in workflows/config
         run: npm run check:loopback-db-urls
+
+      - name: Versioned Dokploy release tests
+        run: node --test scripts/dokploy-release.test.mjs
 
   db-safety:
     name: DB migrate & integration tests
