@@ -8,7 +8,7 @@ import { useSites, useSiteVersions, usePublishSite } from '../../lib/queries/sit
 import { scopedKey } from '../../lib/queries/keys'
 import { usePanelSession } from '../panel-session'
 import { ConfirmDialog } from '../../components/confirm'
-import { ErrorState, LoadingState } from '../../components/states'
+import { EmptyState, ErrorState, LoadingState } from '../../components/states'
 import { formatDateTime } from '../../lib/format'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
@@ -72,6 +72,7 @@ export default function SitesPage() {
       <div className="panel-bar">
         <div aria-live="polite">
           {publish.isPending && <span>Publishing…</span>}
+          {publish.isSuccess && <span>Site build queued.</span>}
           {create.isPending && <span>Creating…</span>}
         </div>
         <button
@@ -91,45 +92,47 @@ export default function SitesPage() {
       {publish.error && <ErrorState message={publish.error.message} />}
 
       {sites.data && sites.data.sites.length === 0 && !sites.isLoading && (
-        <div className="panel-msg">No sites yet. Create one to get started.</div>
+        <EmptyState title="No sites yet" message="Create one to get started." />
       )}
 
       {sites.data && sites.data.sites.length > 0 && (
-        <table className="panel-table">
-          <caption>Sites for your business and their build status</caption>
-          <thead>
-            <tr>
-              <th scope="col">Address</th>
-              <th scope="col">Template</th>
-              <th scope="col">Status</th>
-              <th scope="col">Latest build</th>
-              <th scope="col">Updated</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sites.data.sites.map((site: SiteSummary) => (
-              <tr key={site.id}>
-                <td>{site.slug}</td>
-                <td>{site.templateId}</td>
-                <td><StatusBadge status={site.status} /></td>
-                <td><SiteBuildCell siteId={site.id} /></td>
-                <td>{formatDateTime(site.updatedAt)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="panel-btn panel-btn-secondary"
-                    onClick={() => openConfirm(site.id)}
-                    disabled={publish.isPending}
-                    aria-label={`Publish site ${site.slug}`}
-                  >
-                    Publish
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="panel-table min-w-[540px]">
+            <caption>Sites for your business and their build status</caption>
+            <thead>
+              <tr>
+                <th scope="col">Address</th>
+                <th scope="col">Template</th>
+                <th scope="col">Status</th>
+                <th scope="col">Latest build</th>
+                <th scope="col">Updated</th>
+                <th scope="col">Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sites.data.sites.map((site: SiteSummary) => (
+                <tr key={site.id}>
+                  <td>{site.slug}</td>
+                  <td>{site.templateId}</td>
+                  <td><StatusBadge status={site.status} /></td>
+                  <td><SiteBuildCell siteId={site.id} /></td>
+                  <td>{formatDateTime(site.updatedAt)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="panel-btn panel-btn-secondary"
+                      onClick={() => openConfirm(site.id)}
+                      disabled={publish.isPending}
+                      aria-label={`Publish site ${site.slug}`}
+                    >
+                      Publish
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <ConfirmDialog

@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'VALIDATION'
   | 'NOT_FOUND'
   | 'CONFLICT'
+  | 'PRECONDITION_REQUIRED'
   | 'RATE_LIMITED'
   | 'INTERNAL'
 
@@ -34,6 +35,7 @@ const STATUS: Record<ErrorCode, number> = {
   VALIDATION: 422,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  PRECONDITION_REQUIRED: 428,
   RATE_LIMITED: 429,
   INTERNAL: 500,
 }
@@ -76,6 +78,9 @@ export const coreAuth = (msg = 'Core rejected the service token') =>
 export const validation = (msg: string, details?: unknown) => new ApiError('VALIDATION', msg, details)
 export const notFound = (msg = 'Not found') => new ApiError('NOT_FOUND', msg)
 export const conflict = (msg: string, details?: unknown) => new ApiError('CONFLICT', msg, details)
+/** Missing If-Match / precondition (ADR-0043 editor wiring). */
+export const preconditionRequired = (msg = 'If-Match header is required') =>
+  new ApiError('PRECONDITION_REQUIRED', msg)
 export const rateLimited = (msg = 'Too many requests', details?: unknown) =>
   new ApiError('RATE_LIMITED', msg, details)
 

@@ -26,6 +26,9 @@ export function ConfirmDialog({
   const panelRef = useRef<HTMLDivElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const restoreRef = useRef<HTMLElement | null>(null)
+  const pendingRef = useRef(pending)
+
+  useEffect(() => { pendingRef.current = pending }, [pending])
 
   useEffect(() => {
     if (!open) return
@@ -34,7 +37,7 @@ export function ConfirmDialog({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onCancel()
+        if (!pendingRef.current) onCancel()
         return
       }
       if (event.key !== 'Tab') return
@@ -72,10 +75,10 @@ export function ConfirmDialog({
         <h2 className="text-[16px] font-semibold tracking-tight">{title}</h2>
         <div className="mt-2 text-[13px] leading-5 text-tm-muted">{children}</div>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" className="panel-btn panel-btn-secondary" onClick={onCancel} disabled={pending}>
+          <button type="button" className="panel-btn panel-btn-secondary" onClick={() => { if (!pending) onCancel() }} aria-disabled={pending}>
             Cancel
           </button>
-          <button ref={confirmRef} type="button" className="panel-btn" onClick={onConfirm} disabled={pending}>
+          <button ref={confirmRef} type="button" className="panel-btn min-h-12!" onClick={() => { if (!pending) onConfirm() }} aria-disabled={pending}>
             {pending ? 'Working…' : confirmLabel}
           </button>
         </div>

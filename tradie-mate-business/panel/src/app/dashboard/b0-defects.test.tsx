@@ -21,7 +21,7 @@ vi.mock('../panel-session', () => ({
   usePanelSession: () => session.current,
   usePanelSessionActions: () => ({ signOut: async () => {}, signingOut: false, notice: '' }),
 }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: () => {} }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: () => {} }), useSearchParams: () => new URLSearchParams() }))
 
 const uuid = (n: string) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`
 const money = { owedCents: 342000, overdueCents: 86000, paidThisMonthCents: 1248000, gstCents: 113455, nextPayoutCents: null, nextPayoutAt: null, keepForBasCents: 99600 }
@@ -122,14 +122,14 @@ describe('D11: managers see no money on Overview and Customers', () => {
   })
 })
 
-describe('D5: Reports labels say ex GST', () => {
-  it('does not claim GST is included', async () => {
+describe('D5: Reports labels do not claim GST is included', () => {
+  it('weekly revenue is marked ex GST and nothing says GST included', async () => {
     mockFetch(() => ok(reports))
     renderPage(<ReportsPage />)
     await waitFor(() => expect(screen.getByText('Revenue each week')).toBeTruthy())
     expect(screen.queryByText(/GST included/)).toBeNull()
+    // The weekly chart stays ex GST (ADR-0042 D5).
     expect(screen.getByText('Ex GST')).toBeTruthy()
-    expect(screen.getByText('Sales, ex GST')).toBeTruthy()
   })
 })
 

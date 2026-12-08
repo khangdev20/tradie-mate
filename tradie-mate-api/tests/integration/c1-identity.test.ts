@@ -9,6 +9,9 @@ describe.skipIf(!testUrl)('C1 identity backfill database integration', () => {
   let app: FastifyInstance
   let sql: ReturnType<typeof postgres>
   let outbox: typeof import('../../src/services/outbox.service').OutboxService
+  /** Accounts and emails created by this suite — cleanup is scoped to these only. */
+  const fixtureAccountIds: string[] = []
+  const fixtureEmails: string[] = []
 
   beforeAll(async () => {
     const url = new URL(testUrl!)
@@ -31,17 +34,47 @@ describe.skipIf(!testUrl)('C1 identity backfill database integration', () => {
     })
   })
 
+  async function cleanupFixtures() {
+    if (!fixtureAccountIds.length && !fixtureEmails.length) return
+    const ids = fixtureAccountIds
+    const emails = fixtureEmails
+    // Scoped deletes only — never truncate or delete by open-ended predicates.
+    await sql`DELETE FROM jobs WHERE tradie_id = ANY(${ids}) OR org_id IN (SELECT id FROM organisations WHERE owner_id = ANY(${ids}))`
+    await sql`DELETE FROM group_invitations WHERE invited_by = ANY(${ids}) OR group_id IN (SELECT id FROM organisations WHERE owner_id = ANY(${ids})) OR email = ANY(${emails})`
+    await sql`DELETE FROM tradie_group_members WHERE tradie_id = ANY(${ids}) OR group_id IN (SELECT id FROM organisations WHERE owner_id = ANY(${ids}))`
+    await sql`DELETE FROM profiles WHERE account_id = ANY(${ids}) OR org_id IN (SELECT id FROM organisations WHERE owner_id = ANY(${ids}))`
+    await sql`DELETE FROM organisations WHERE owner_id = ANY(${ids})`
+    await sql`DELETE FROM "session" WHERE user_id IN (SELECT auth_user_id::text FROM tradies WHERE id = ANY(${ids}))`
+    await sql`DELETE FROM account WHERE user_id IN (SELECT auth_user_id::text FROM tradies WHERE id = ANY(${ids}))`
+    await sql`DELETE FROM "user" WHERE email = ANY(${emails}) OR id IN (SELECT auth_user_id::text FROM tradies WHERE id = ANY(${ids}) AND auth_user_id IS NOT NULL)`
+    await sql`DELETE FROM tradies WHERE id = ANY(${ids}) OR email = ANY(${emails})`
+  }
+
   afterAll(async () => {
-    await app?.close()
-    await sql?.end()
+    try {
+      await cleanupFixtures()
+      if (fixtureAccountIds.length || fixtureEmails.length) {
+        const [{ accounts }] = await sql`SELECT count(*)::int AS accounts FROM tradies WHERE id = ANY(${fixtureAccountIds}) OR email = ANY(${fixtureEmails})`
+        const [{ orgs }] = await sql`SELECT count(*)::int AS orgs FROM organisations WHERE owner_id = ANY(${fixtureAccountIds})`
+        const [{ profilesLeft }] = await sql`SELECT count(*)::int AS profiles_left FROM profiles WHERE account_id = ANY(${fixtureAccountIds})`
+        if (accounts || orgs || profilesLeft) {
+          throw new Error(`C1 fixture cleanup left rows: tradies=${accounts} orgs=${orgs} profiles=${profilesLeft}`)
+        }
+      }
+    } finally {
+      await app?.close()
+      await sql?.end()
+    }
   })
 
   async function signup(label: string) {
+    const email = `${randomUUID()}@example.test`
+    fixtureEmails.push(email)
     const response = await app.inject({
       method: 'POST',
       url: '/auth/email/register',
       payload: {
-        email: `${randomUUID()}@example.test`,
+        email,
         password: 'LocalFixturePassword!',
         first_name: label,
         last_name: 'Fixture',
@@ -50,6 +83,7 @@ describe.skipIf(!testUrl)('C1 identity backfill database integration', () => {
     })
     expect(response.statusCode).toBe(201)
     const result = response.json().data
+    fixtureAccountIds.push(result.tradie_id as string)
     return { id: result.tradie_id as string, headers: { authorization: `Bearer ${result.access_token}` } }
   }
 
@@ -80,9 +114,11 @@ describe.skipIf(!testUrl)('C1 identity backfill database integration', () => {
   it('lets concurrent callers claim a legacy invite once and keeps assignments on the legacy team', async () => {
     const owner = await signup('Team owner')
     const invitees = await Promise.all([signup('First invitee'), signup('Second invitee')])
+    const inviteEmail = `${randomUUID()}@example.test`
+    fixtureEmails.push(inviteEmail)
     const created = await app.inject({
       method: 'POST', url: '/admin/members/invite', headers: owner.headers,
-      payload: { email: 'unused-fixture@example.test' },
+      payload: { email: inviteEmail },
     })
     expect(created.statusCode).toBe(201)
     const { inviteToken } = created.json().data

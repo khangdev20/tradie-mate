@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -119,8 +119,14 @@ async function setCache(orgId: string, flags: Record<string, boolean | number>) 
 }
 
 beforeAll(async () => {
-  const dbName = DB_URL.split('/').pop()!
-  try { execSync(`createdb -h 127.0.0.1 ${dbName}`, { stdio: 'ignore' }) } catch { /* exists */ }
+  if (!process.env.TEST_DATABASE_URL) {
+    const dbName = new URL(DB_URL).pathname.slice(1)
+    try {
+      execFileSync('createdb', ['--no-password', '-h', '127.0.0.1', dbName], { stdio: 'ignore' })
+    } catch {
+      // The default local database may already exist.
+    }
+  }
   sql = postgres(DB_URL, { prepare: false })
   db = drizzle(sql, { schema })
   await migrate(db, { migrationsFolder: MIGRATIONS })
@@ -793,7 +799,10 @@ describe('POST /v1/sites/:id/rollback', () => {
     }).onConflictDoNothing()
     const { instance, built } = appFor(makeCore())
     try {
-      const res = await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: v1.id } })
+      const res = await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rollback-ok' }, payload: { versionId: v1.id },
+      })
       expect(res.statusCode, res.body).toBe(202)
       expect(res.json()).toMatchObject({ number: 3, status: 'queued' })
       expect(built).toEqual([res.json().versionId])
@@ -811,11 +820,20 @@ describe('POST /v1/sites/:id/rollback', () => {
     const { instance, built } = appFor(makeCore())
     const tradie = appFor(makeCore(), 'tradie')
     try {
-      const foreign = await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: versionB } })
+      const foreign = await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-foreign' }, payload: { versionId: versionB },
+      })
       expect(foreign.statusCode).toBe(404)
       expect((await instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: {} })).statusCode).toBe(422)
-      expect((await instance.inject({ method: 'POST', url: `/v1/sites/${siteB}/rollback`, headers: headersA, payload: { versionId: versionB } })).statusCode).toBe(404)
-      expect((await tradie.instance.inject({ method: 'POST', url: `/v1/sites/${siteA}/rollback`, headers: headersA, payload: { versionId: versionB } })).statusCode).toBe(403)
+      expect((await instance.inject({
+        method: 'POST', url: `/v1/sites/${siteB}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-siteb' }, payload: { versionId: versionB },
+      })).statusCode).toBe(404)
+      expect((await tradie.instance.inject({
+        method: 'POST', url: `/v1/sites/${siteA}/rollback`,
+        headers: { ...headersA, 'idempotency-key': 'rb-tradie' }, payload: { versionId: versionB },
+      })).statusCode).toBe(403)
       expect(built).toEqual([])
     } finally { await instance.close(); await tradie.instance.close() }
   })
