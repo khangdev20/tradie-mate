@@ -247,6 +247,7 @@ export function ProfileScreen({ navigation }: any) {
           <AppText variant="micro" tone="muted" style={styles.sectionTitle}>Features</AppText>
           {[
             { label: 'Earnings & Payouts', screen: 'Earnings', icon: 'cash-multiple' },
+            { label: 'Expenses', screen: 'Expenses', icon: 'receipt' },
             { label: 'Team Admin', screen: 'Team', icon: 'account-group' },
             { label: 'Documents', screen: 'Documents', icon: 'file-certificate' },
             { label: 'Customers', screen: 'Customers', icon: 'account-multiple-outline' },
