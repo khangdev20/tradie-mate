@@ -121,11 +121,11 @@ Order: **Expenses → Tax report → Mark paid → Payout history → Documents 
 ---
 
 ## 4. Verification Plan
-- [ ] `tradie-mate-app`: `npm run type-check`, `npm run lint` (0 errors), `npm test -- --runInBand` after each item.
-- [ ] `tradie-mate-api`: `npm run type-check`, `npm test` (no API change expected; run to confirm).
-- [ ] `packages/ui-native`: `npx jest` if any shared component changes.
-- [ ] Release build on the iPhone 17 simulator; Maestro flow signs in with the Neon test account and captures Expenses, Add expense (form only — no save), Tax report, Invoice detail (Mark paid sheet opened then cancelled), Earnings payouts, Documents. **No real writes** on shared data.
-- [ ] N/A Playwright (no web change in this ADR).
+- [x] `tradie-mate-app`: `npm run type-check`, `npm run lint` (0 errors), `npm test -- --runInBand` after each item (27 suites, 256 tests passing).
+- [x] `tradie-mate-api`: `npm run type-check`, `npm test` (no API change; 41 passed, 13 DB-gated integration suites skipped, 210 tests passing).
+- [x] `packages/ui-native`: N/A (no shared component changed).
+- [x] Release build on the iPhone 17 simulator; Maestro read-only flow signed in with the Neon test account and captured Expenses, Add expense (form only — no save), Tax report, Invoice detail (Mark paid sheet opened on `INV-0006` then cancelled), Earnings payouts, Documents. **No real writes** on shared data.
+- [x] N/A Playwright (no web change in this ADR).
 - [ ] VoiceOver and Android: not verified in this round (tracked).
 
 ---
