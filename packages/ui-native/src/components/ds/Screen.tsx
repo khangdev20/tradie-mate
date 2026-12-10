@@ -1,5 +1,5 @@
 import React from 'react'
-import { ScrollView, StatusBar, View, type StyleProp, type ViewStyle } from 'react-native'
+import { ScrollView, StatusBar, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { makeStyles, useTheme } from '../../theme'
 
@@ -10,6 +10,7 @@ export interface ScreenProps {
   /** Pinned below the content (e.g. primary button, tab bar) */
   footer?: React.ReactNode
   scroll?: boolean
+  refreshControl?: ScrollViewProps['refreshControl']
   /** Horizontal 24px padding on the content. Default true. */
   padded?: boolean
   /** Add the top safe-area inset to the content. Off when a header handles it. */
@@ -23,6 +24,7 @@ export function Screen({
   header,
   footer,
   scroll = false,
+  refreshControl,
   padded = true,
   insetTop = !header,
   contentStyle,
@@ -45,7 +47,12 @@ export function Screen({
       />
       {header}
       {scroll ? (
-        <ScrollView style={styles.flex} contentContainerStyle={content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={refreshControl}
+        >
           {children}
         </ScrollView>
       ) : (

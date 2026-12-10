@@ -1,21 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import {
-  AccessibilityInfo,
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-  Alert,
-} from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Alert, RefreshControl, View } from 'react-native'
+import { format } from 'date-fns'
 import { pick, types, errorCodes, isErrorWithCode } from '@react-native-documents/picker'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { Colors } from '../../constants/colors'
+import {
+  AppText,
+  Banner,
+  Button,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  NavHeader,
+  Screen,
+  ScreenFooter,
+  StatusText,
+  makeStyles,
+  useTheme,
+  type StatusTone,
+} from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { useNetworkState } from '../../hooks/useNetworkState'
-import { NavHeader } from '@tradiemate/ui-native'
+import { ActionSheet } from '../../components/shared/ActionSheet'
 
 interface TradeDocument {
   id: string
@@ -30,28 +34,19 @@ interface TradeDocument {
 const DOC_TYPE_LABELS: Record<string, string> = {
   TRADE_LICENCE: 'Trade Licence',
   PUBLIC_LIABILITY_INSURANCE: 'Public Liability Insurance',
-  WHITE_CARD: 'White Card (Construction)',
+  WHITE_CARD: 'White Card',
   POLICE_CHECK: 'Police Check',
   WORKERS_COMPENSATION: 'Workers Compensation',
   OTHER: 'Other Document',
 }
 
-const DOC_TYPE_ICONS: Record<string, string> = {
-  TRADE_LICENCE: 'card-account-details-outline',
-  PUBLIC_LIABILITY_INSURANCE: 'shield-check-outline',
-  WHITE_CARD: 'card-bulleted-outline',
-  POLICE_CHECK: 'police-badge-outline',
-  WORKERS_COMPENSATION: 'briefcase-check-outline',
-  OTHER: 'file-outline',
-}
-
-const STATUS_CONFIG: Record<string, { icon: string; color: string; label: string }> = {
-  PENDING:        { icon: 'clock-outline', color: Colors.warning, label: 'Pending Review' },
-  UNDER_REVIEW:   { icon: 'magnify', color: Colors.info, label: 'Under Review' },
-  VERIFIED:       { icon: 'check-circle', color: Colors.success, label: 'Verified' },
-  EXPIRING_SOON:  { icon: 'alert-circle', color: Colors.warning, label: 'Expiring Soon' },
-  EXPIRED:        { icon: 'close-circle', color: Colors.danger, label: 'Expired' },
-  REJECTED:       { icon: 'cancel', color: Colors.danger, label: 'Rejected' },
+const STATUS_META: Record<TradeDocument['status'], { label: string; tone: StatusTone }> = {
+  VERIFIED: { label: 'Checked', tone: 'positive' },
+  PENDING: { label: 'Pending review', tone: 'warning' },
+  UNDER_REVIEW: { label: 'Under review', tone: 'warning' },
+  EXPIRING_SOON: { label: 'Expiring soon', tone: 'warning' },
+  EXPIRED: { label: 'Expired', tone: 'danger' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
 }
 
 const REQUIRED_DOC_TYPES = [
@@ -67,6 +62,8 @@ const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'applica
 const MSG_TOO_LARGE = 'File is too large. Choose a file under 20 MB.'
 const MSG_WRONG_TYPE = 'Unsupported file type. Choose a JPEG, PNG, WEBP, or PDF file.'
 const MSG_STORAGE_UNAVAILABLE = 'Upload isn’t available right now. Try again later.'
+
+const shortDate = (iso: string) => format(new Date(iso), 'd MMM yyyy')
 
 function inferMimeFromName(name?: string | null): string | null {
   const lower = (name ?? '').toLowerCase()
@@ -96,20 +93,33 @@ function uploadErrorMessage(err: any): string {
   return err?.message || 'Couldn’t upload the document. Please try again.'
 }
 
+function documentSubtitle(doc: TradeDocument | undefined): string {
+  if (!doc) return 'Tap to upload'
+  if (doc.expiresAt) {
+    return doc.status === 'EXPIRED' ? `Expired ${shortDate(doc.expiresAt)}` : `to ${shortDate(doc.expiresAt)}`
+  }
+  return `Uploaded ${shortDate(doc.createdAt)}`
+}
+
 export function DocumentsScreen({ navigation }: any) {
+  const styles = useStyles()
+  const { colors } = useTheme()
   const [documents, setDocuments] = useState<TradeDocument[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [uploadingType, setUploadingType] = useState<string | null>(null)
+  const [choosingDocType, setChoosingDocType] = useState(false)
   const { isConnected } = useNetworkState()
   const offline = isConnected === false
 
   const fetchDocuments = useCallback(async () => {
+    setLoadError(false)
     try {
       const res = (await api.get('/documents')) as any
       setDocuments(res?.data?.documents ?? [])
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || err?.response?.data?.error?.message || 'Failed to load documents.')
+    } catch {
+      setLoadError(true)
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -132,6 +142,7 @@ export function DocumentsScreen({ navigation }: any) {
 
   const handleUpload = useCallback(
     async (docType: string) => {
+      setChoosingDocType(false)
       if (offline || uploadingType) return
       try {
         const [picked] = await pick({
@@ -177,307 +188,114 @@ export function DocumentsScreen({ navigation }: any) {
     [offline, uploadingType, fetchDocuments, reportUploadError],
   )
 
-  const getDocumentForType = (docType: string) =>
-    documents.find((d) => d.docType === docType)
+  const getDocumentForType = (docType: string) => documents.find((d) => d.docType === docType)
+  const expiredDoc = documents.find((d) => d.status === 'EXPIRED')
 
-  const header = (
-    <NavHeader
-      title="Documents"
-      onLeadingPress={() => navigation.goBack()}
-    />
-  )
+  const header = <NavHeader title="Documents" onLeadingPress={() => navigation.goBack()} />
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <Screen header={header}>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={Colors.cta} />
+          <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading documents" />
         </View>
-      </View>
+      </Screen>
     )
   }
 
-  const verifiedCount = documents.filter((d) => d.status === 'VERIFIED').length
-  const progressPercent = Math.round((verifiedCount / REQUIRED_DOC_TYPES.length) * 100)
-
   return (
-    <View style={styles.container}>
-      {header}
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
-      >
-        <Text style={styles.headerSubtitle}>Verify your credentials to unlock all features.</Text>
+    <Screen
+      scroll
+      contentStyle={styles.content}
+      header={header}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+      footer={
+        <ScreenFooter divider>
+          <AppText variant="caption" tone="subtle" style={styles.footerNote}>
+            We review new uploads within 1 to 2 business days. Tradies with expired documents are paused from new bookings.
+          </AppText>
+          <Button
+            label="Upload document"
+            size="lg"
+            disabled={offline || uploadingType !== null}
+            loading={uploadingType !== null}
+            accessibilityHint={offline ? 'Connect to upload' : 'Choose which document to upload'}
+            onPress={() => setChoosingDocType(true)}
+          />
+        </ScreenFooter>
+      }
+    >
+      <AppText variant="bodySm" tone="muted">
+        Keep these current to receive jobs.
+      </AppText>
 
-        {offline && (
-          <View style={styles.offlineCard}>
-            <MaterialCommunityIcons name="wifi-off" size={18} color={Colors.textMuted} />
-            <Text style={styles.offlineText}>Connect to upload documents.</Text>
-          </View>
-        )}
+      {offline ? (
+        <Banner tone="neutral" title="Connect to upload" message="Reconnect to choose and upload a document." />
+      ) : null}
 
-        {/* Progress Bar */}
-        <View style={styles.progressCard}>
-          <View style={styles.progressHeader}>
-            <Text style={styles.progressLabel} accessibilityRole="header">Verification Progress</Text>
-            <Text style={styles.progressPercent}>{progressPercent}%</Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPercent}%` as any }]} />
-          </View>
-          <Text style={styles.progressSubtext}>
-            {verifiedCount} of {REQUIRED_DOC_TYPES.length} required documents verified
-          </Text>
+      {expiredDoc ? (
+        <View accessibilityLiveRegion="polite">
+          <Banner
+            tone="danger"
+            title={`${DOC_TYPE_LABELS[expiredDoc.docType] ?? 'Document'} has expired`}
+            message="New jobs are paused until you upload a current one."
+          />
         </View>
+      ) : null}
 
-        {/* Document Cards */}
-        <View style={styles.documentsSection}>
-          {REQUIRED_DOC_TYPES.map((docType) => {
+      {loadError ? (
+        <EmptyState
+          title="Couldn’t load documents"
+          message="Check your connection and try again."
+          actionLabel="Try again"
+          onActionPress={fetchDocuments}
+        />
+      ) : (
+        <ListGroup>
+          {REQUIRED_DOC_TYPES.map((docType, index) => {
             const doc = getDocumentForType(docType)
-            const statusConfig = doc ? STATUS_CONFIG[doc.status] : null
-            const icon = DOC_TYPE_ICONS[docType]
             const label = DOC_TYPE_LABELS[docType]
-
+            const status = doc ? STATUS_META[doc.status] : { label: 'Not uploaded', tone: 'neutral' as StatusTone }
+            const busy = uploadingType === docType
             return (
-              <View key={docType} style={styles.documentCard}>
-                <View style={styles.documentLeft}>
-                  <View style={styles.docIconWrapper}>
-                    <MaterialCommunityIcons name={icon} size={24} color={Colors.cta} />
-                  </View>
-                  <View style={styles.docInfo}>
-                    <Text style={styles.docLabel}>{label}</Text>
-                    {doc ? (
-                      <View style={styles.statusRow}>
-                        <MaterialCommunityIcons
-                          name={statusConfig!.icon}
-                          size={14}
-                          color={statusConfig!.color}
-                        />
-                        <Text style={[styles.statusText, { color: statusConfig!.color }]}>
-                          {statusConfig!.label}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Text style={styles.docMissing}>Not uploaded</Text>
-                    )}
-                    {doc?.expiresAt && (
-                      <Text style={styles.expiryText}>
-                        Expires {new Date(doc.expiresAt).toLocaleDateString('en-AU')}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.uploadButton, (offline || uploadingType !== null) && styles.uploadButtonDisabled]}
-                  onPress={() => handleUpload(docType)}
-                  disabled={offline || uploadingType !== null}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${doc ? 'Replace' : 'Upload'} ${label}`}
-                  accessibilityHint={offline ? 'Connect to upload' : 'Choose a JPEG, PNG, WEBP, or PDF up to 20 MB'}
-                  accessibilityState={{ disabled: offline || uploadingType !== null, busy: uploadingType === docType }}
-                >
-                  {uploadingType === docType ? (
-                    <ActivityIndicator size="small" color={Colors.cta} />
+              <ListRow
+                key={docType}
+                title={label}
+                subtitle={documentSubtitle(doc)}
+                size="lg"
+                divider={index < REQUIRED_DOC_TYPES.length - 1}
+                disabled={offline || uploadingType !== null}
+                onPress={() => handleUpload(docType)}
+                accessibilityLabel={`${doc ? 'Replace' : 'Upload'} ${label}`}
+                accessibilityHint={offline ? 'Connect to upload' : 'Choose a JPEG, PNG, WEBP, or PDF up to 20 MB'}
+                trailing={
+                  busy ? (
+                    <ActivityIndicator size="small" color={colors.accent} />
                   ) : (
-                    <>
-                      <MaterialCommunityIcons
-                        name={doc ? 'refresh' : 'upload-outline'}
-                        size={18}
-                        color={Colors.cta}
-                      />
-                      <Text style={styles.uploadButtonText}>{doc ? 'Replace' : 'Upload'}</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
+                    <StatusText label={status.label} tone={status.tone} />
+                  )
+                }
+              />
             )
           })}
-        </View>
+        </ListGroup>
+      )}
 
-        {/* Additional info */}
-        <View style={styles.infoCard}>
-          <MaterialCommunityIcons name="information-outline" size={18} color={Colors.info} />
-          <Text style={styles.infoText}>
-            Documents are reviewed within 1-2 business days. Verified credentials unlock
-            enterprise dispatch.
-          </Text>
-        </View>
-      </ScrollView>
-    </View>
+      <ActionSheet
+        visible={choosingDocType}
+        title="Which document?"
+        options={REQUIRED_DOC_TYPES.map((docType) => ({
+          label: DOC_TYPE_LABELS[docType],
+          onPress: () => handleUpload(docType),
+        }))}
+        onClose={() => setChoosingDocType(false)}
+      />
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollContent: {
-    paddingBottom: 40,
-  },
-  offlineCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: Colors.elevated,
-    borderRadius: 10,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  offlineText: {
-    fontSize: 13,
-    color: Colors.textMuted,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-  },
-  headerSubtitle: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    fontSize: 13,
-    color: Colors.textMuted,
-    marginTop: 4,
-  },
-  progressCard: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: Colors.elevated,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    gap: 8,
-  },
-  progressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  progressLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  progressPercent: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.cta,
-  },
-  progressTrack: {
-    height: 8,
-    backgroundColor: Colors.surface,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: Colors.cta,
-    borderRadius: 4,
-  },
-  progressSubtext: {
-    fontSize: 12,
-    color: Colors.textMuted,
-  },
-  documentsSection: {
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  documentCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.elevated,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: 14,
-  },
-  documentLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  docIconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: Colors.ctaPale,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  docInfo: {
-    flex: 1,
-    gap: 3,
-  },
-  docLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  docMissing: {
-    fontSize: 12,
-    color: Colors.textMuted,
-  },
-  expiryText: {
-    fontSize: 11,
-    color: Colors.textSubtle,
-  },
-  uploadButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 0.5,
-    borderColor: Colors.cta,
-    minHeight: 44,
-    minWidth: 44,
-  },
-  uploadButtonDisabled: {
-    opacity: 0.45,
-  },
-  uploadButtonText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: Colors.cta,
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    margin: 16,
-    padding: 14,
-    backgroundColor: Colors.infoPale,
-    borderRadius: 10,
-    borderWidth: 0.5,
-    borderColor: Colors.infoLight,
-  },
-  infoText: {
-    flex: 1,
-    fontSize: 13,
-    color: Colors.info,
-    lineHeight: 18,
-  },
-})
+const useStyles = makeStyles((t) => ({
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.xxl },
+  content: { paddingTop: t.space.m, paddingBottom: t.space.xl, gap: t.space.m },
+  footerNote: { lineHeight: 18 },
+}))

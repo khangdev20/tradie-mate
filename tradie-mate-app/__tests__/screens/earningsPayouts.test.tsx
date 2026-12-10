@@ -200,4 +200,21 @@ describe('Earnings: Payout history', () => {
     expect(hasText(r, '$99.00')).toBe(true)
     expect(hasText(r, 'Paid 8 Dec 2026')).toBe(true)
   })
+
+  it('renders ui-native hero, stat strip and payouts cleanly in dark mode', async () => {
+    serve(() => body({ payouts: [] }))
+    let r: Renderer
+    await act(async () => {
+      r = ReactTestRenderer.create(
+        <ThemeProvider scheme="dark">
+          <EarningsScreen navigation={navigation} />
+        </ThemeProvider>,
+      )
+    })
+    live.push(r!)
+    expect(hasText(r!, 'Earned this month, incl. GST')).toBe(true)
+    expect(hasText(r!, '$1,500.00')).toBe(true)
+    expect(hasText(r!, 'Avg job')).toBe(true)
+    expect(hasText(r!, 'No payouts yet')).toBe(true)
+  })
 })

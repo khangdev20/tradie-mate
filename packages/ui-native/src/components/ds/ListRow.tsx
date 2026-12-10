@@ -19,6 +19,8 @@ export interface ListRowProps {
   trailing?: React.ReactNode
   chevron?: boolean
   onPress?: () => void
+  disabled?: boolean
+  accessibilityLabel?: string
   accessibilityHint?: string
   /** md = 60px (default), lg = 72px (invoice/doc rows) */
   size?: 'md' | 'lg'
@@ -42,6 +44,8 @@ export function ListRow({
   trailing,
   chevron,
   onPress,
+  disabled,
+  accessibilityLabel,
   accessibilityHint,
   size = 'md',
   emphasis,
@@ -85,15 +89,17 @@ export function ListRow({
   const rowStyle = [styles.row, { minHeight: size === 'lg' ? 72 : 60 }, divider && styles.divider, style]
 
   if (onPress) {
-    const spoken = [title, subtitle, value, valueCaption].filter(Boolean).join(', ')
+    const spoken = accessibilityLabel ?? [title, subtitle, value, valueCaption].filter(Boolean).join(', ')
     return (
       <Pressable
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={spoken}
         accessibilityHint={accessibilityHint}
+        accessibilityState={disabled ? { disabled: true } : undefined}
+        disabled={disabled}
         onPress={onPress}
-        style={({ pressed }) => [...rowStyle, pressed && styles.pressed]}
+        style={({ pressed }) => [...rowStyle, disabled && styles.disabled, pressed && styles.pressed]}
       >
         {body}
       </Pressable>
@@ -113,4 +119,5 @@ const useStyles = makeStyles((t) => ({
   subtitle: { marginTop: 1 },
   value: { alignItems: 'flex-end' },
   pressed: { opacity: 0.6 },
+  disabled: { opacity: 0.45 },
 }))

@@ -130,8 +130,31 @@ describe('Documents: upload', () => {
     appendSpy.mockRestore()
 
     expect(mockApi.get).toHaveBeenCalledTimes(2)
-    expect(hasText(r, 'Pending Review')).toBe(true)
-    expect(hasText(r, 'Replace')).toBe(true)
+    expect(hasText(r, 'Pending review')).toBe(true)
+    expect(byLabel(r, 'Replace Trade Licence')).toBeTruthy()
+  })
+
+  it('shows a danger alert banner when a document is expired and renders in dark mode', async () => {
+    mockApi.get.mockResolvedValue({
+      success: true,
+      data: {
+        documents: [
+          { id: 'd-exp', docType: 'POLICE_CHECK', status: 'EXPIRED', expiresAt: '2026-09-30T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z' },
+        ],
+      },
+    })
+    let r: Renderer
+    await act(async () => {
+      r = ReactTestRenderer.create(
+        <ThemeProvider scheme="dark">
+          <DocumentsScreen navigation={navigation} />
+        </ThemeProvider>,
+      )
+    })
+    live.push(r!)
+    expect(hasText(r!, 'Police Check has expired')).toBe(true)
+    expect(hasText(r!, 'Expired')).toBe(true)
+    expect(hasText(r!, 'Upload document')).toBe(true)
   })
 
   it.each([
