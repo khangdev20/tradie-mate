@@ -2,16 +2,19 @@ import React, { useState } from 'react'
 import { Keyboard, Platform, View } from 'react-native'
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { ListRow, useTheme } from '@tradiemate/ui-native'
+import { format } from 'date-fns'
 import { formatWhen } from '../../utils/when'
 
 interface DateTimeFieldProps {
   label: string
   value: Date
   onChange: (value: Date) => void
+  /** 'date' picks a day only (expenses); default picks day and time. */
+  mode?: 'datetime' | 'date'
 }
 
 /** A "When" row that opens the system date and time picker. */
-export function DateTimeField({ label, value, onChange }: DateTimeFieldProps) {
+export function DateTimeField({ label, value, onChange, mode = 'datetime' }: DateTimeFieldProps) {
   const { colors, scheme } = useTheme()
   const [open, setOpen] = useState(false)
 
@@ -26,7 +29,9 @@ export function DateTimeField({ label, value, onChange }: DateTimeFieldProps) {
       value,
       mode: 'date',
       onValueChange: (_, day) =>
-        DateTimePickerAndroid.open({ value: day, mode: 'time', onValueChange: (__, time) => onChange(time) }),
+        mode === 'date'
+          ? onChange(day)
+          : DateTimePickerAndroid.open({ value: day, mode: 'time', onValueChange: (__, time) => onChange(time) }),
     })
   }
 
@@ -34,17 +39,18 @@ export function DateTimeField({ label, value, onChange }: DateTimeFieldProps) {
     <View>
       <ListRow
         title={label}
-        value={formatWhen(value)}
+        value={mode === 'date' ? format(value, 'EEE d MMM yyyy') : formatWhen(value)}
         chevron
-        accessibilityHint="Opens date and time picker"
+        accessibilityHint={mode === 'date' ? 'Opens date picker' : 'Opens date and time picker'}
         onPress={pick}
       />
       {open ? (
         <DateTimePicker
           value={value}
-          mode="datetime"
+          mode={mode}
           display="inline"
           minuteInterval={5}
+          maximumDate={mode === 'date' ? new Date() : undefined}
           themeVariant={scheme}
           accentColor={colors.accent}
           onValueChange={(_, next) => onChange(next)}

@@ -19,3 +19,15 @@ export function formatAUD(cents: number): string {
     minimumFractionDigits: 2,
   }).format(cents / 100)
 }
+
+/** GST inside a GST-inclusive total. Display only ("guide only") — Core computes the stored value. */
+export function estimateGstFromTotal(totalCents: number): number {
+  return Math.round((totalCents * GST_RATE) / (100 + GST_RATE))
+}
+
+/** "45", "45.5", "$1,234.50" → 4550 cents; null when it is not a money amount. */
+export function parseAmountToCents(text: string): number | null {
+  const clean = text.replace(/[$,\s]/g, '')
+  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null
+  return Math.round(Number(clean) * 100)
+}
