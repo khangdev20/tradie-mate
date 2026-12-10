@@ -172,7 +172,11 @@ export function AccountScreen({ navigation, route }: Props) {
       ? `${customerCount} ${customerCount === 1 ? 'customer' : 'customers'}`
       : 'Manage your customers'
   const planLabel = subscription?.planCode
-    ? subscription.planCode.charAt(0).toUpperCase() + subscription.planCode.slice(1).toLowerCase()
+    ? subscription.planCode
+        .split(/[_\s-]+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ')
     : null
   const planSubtitle = planLabel
     ? `${planLabel} plan · Manage billing`

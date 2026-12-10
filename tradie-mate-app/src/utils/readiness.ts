@@ -129,6 +129,12 @@ export function buildReadinessChecklist(
     const status = (full?.status ?? summary?.status ?? 'MISSING').toUpperCase()
     const expiresAt = full?.expiresAt ?? summary?.expires_at ?? null
     const expiryText = formatDateShort(expiresAt)
+    const computedDaysUntilExpiry = (() => {
+      if (typeof full?.daysUntilExpiry === 'number') return full.daysUntilExpiry
+      if (!expiresAt) return null
+      const ms = new Date(expiresAt).getTime() - Date.now()
+      return Number.isNaN(ms) ? null : Math.ceil(ms / (24 * 60 * 60 * 1000))
+    })()
 
     if (status === 'MISSING') {
       items.push({
@@ -142,7 +148,7 @@ export function buildReadinessChecklist(
       continue
     }
 
-    if (full?.isExpired || status === 'EXPIRED') {
+    if (full?.isExpired || status === 'EXPIRED' || (computedDaysUntilExpiry !== null && computedDaysUntilExpiry <= 0)) {
       items.push({
         key: `doc-${docType}`,
         name: label,
@@ -154,12 +160,15 @@ export function buildReadinessChecklist(
       continue
     }
 
-    if (typeof full?.daysUntilExpiry === 'number' && full.daysUntilExpiry <= 30) {
+    if (
+      status === 'EXPIRING_SOON' ||
+      (computedDaysUntilExpiry !== null && computedDaysUntilExpiry <= 30)
+    ) {
       items.push({
         key: `doc-${docType}`,
         name: label,
         detail: expiryText ? `Expires ${expiryText}` : 'Expiring soon',
-        status: `${Math.max(1, full.daysUntilExpiry)} days left`,
+        status: computedDaysUntilExpiry !== null ? `${Math.max(1, computedDaysUntilExpiry)} days left` : 'Expiring soon',
         state: 'warning',
         route: 'Documents',
       })
