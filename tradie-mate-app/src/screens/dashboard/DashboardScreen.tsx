@@ -18,6 +18,7 @@ import {
   Button,
   ListRow,
   SectionLabel,
+  StatusDot,
   StatusText,
   IconButton,
   AppText,
@@ -34,6 +35,23 @@ import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { statusLabel } from '../../utils/statusLabel'
 
 const DONE_STATUSES = ['COMPLETED', 'INVOICED', 'CANCELLED']
+
+function formatQueueAction(action: string): { title: string; subtitle: string } {
+  switch (action) {
+    case 'RECORD_CASH_PAYMENT':
+      return { title: 'Cash payment', subtitle: 'Saved on this phone' }
+    case 'SAVE_SIGNATURE':
+      return { title: 'Customer signature', subtitle: 'Saved on this phone' }
+    case 'CREATE_INVOICE':
+      return { title: 'Draft invoice', subtitle: 'Saved on this phone' }
+    case 'CREATE_JOB':
+      return { title: 'New job', subtitle: 'Queued to upload' }
+    case 'UPDATE_STATUS':
+      return { title: 'Job status update', subtitle: 'Queued to upload' }
+    default:
+      return { title: 'Pending change', subtitle: 'Saved on this phone' }
+  }
+}
 
 interface DashboardStats {
   jobs_today: number
@@ -163,16 +181,6 @@ export function DashboardScreen({ navigation }: any) {
 
   return (
     <Screen padded={false} insetTop={false}>
-      {/* Offline Alert Banner */}
-      {networkStatus === 'offline' && (
-        <Banner
-          layout="strip"
-          tone="warning"
-          icon="wifiOff"
-          title="Working Offline — Changes will sync when signal returns"
-        />
-      )}
-
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
@@ -206,6 +214,21 @@ export function DashboardScreen({ navigation }: any) {
         </View>
         <AppText variant="title" style={styles.greeting}>{getGreeting()}</AppText>
 
+        {networkStatus === 'offline' ? (
+          <View style={styles.offlineBanner}>
+            <Banner
+              tone="warning"
+              title="You're offline"
+              message={
+                queue.length > 0
+                  ? `Your jobs and invoices still work. ${queue.length} ${queue.length === 1 ? 'change' : 'changes'} will sync when you're back in range.`
+                  : "Your jobs and invoices still work. Changes will sync when you're back in range."
+              }
+              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
+            />
+          </View>
+        ) : null}
+
         {loading && !refreshing ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.accent} />
@@ -227,7 +250,7 @@ export function DashboardScreen({ navigation }: any) {
 
             {stats.next_job ? (
               <Card
-                tone="surface"
+                tone="fill"
                 padding="lg"
                 style={styles.nextJobCard}
                 onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: stats.next_job?.id } })}
@@ -312,6 +335,25 @@ export function DashboardScreen({ navigation }: any) {
                 <AppText tone="muted" align="center">No other jobs scheduled for today</AppText>
               </Card>
             )}
+
+            {queue.length > 0 ? (
+              <View style={styles.waitingSection}>
+                <SectionLabel label="Waiting to sync" style={styles.sectionHeader} />
+                {queue.slice(0, 3).map((item, idx) => {
+                  const info = formatQueueAction(item.action)
+                  return (
+                    <ListRow
+                      key={item.id ?? `${item.action}-${idx}`}
+                      leading={<StatusDot tone="warning" />}
+                      title={info.title}
+                      subtitle={info.subtitle}
+                      divider={idx < Math.min(queue.length, 3) - 1}
+                      onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
+                    />
+                  )
+                })}
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -366,7 +408,13 @@ const useStyles = makeStyles((t) => ({
     flexShrink: 1,
   },
   greeting: {
-    marginBottom: t.space.xl,
+    marginBottom: t.space.l,
+  },
+  offlineBanner: {
+    marginBottom: t.space.m,
+  },
+  waitingSection: {
+    marginTop: t.space.sm,
   },
   loadingContainer: {
     height: 300,

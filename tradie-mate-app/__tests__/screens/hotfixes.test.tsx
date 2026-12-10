@@ -1,7 +1,7 @@
 import React from 'react'
 import { Alert, Linking } from 'react-native'
 import ReactTestRenderer, { act } from 'react-test-renderer'
-import { ThemeProvider } from '@tradiemate/ui-native'
+import { SegmentedControl, ThemeProvider } from '@tradiemate/ui-native'
 import api from '../../src/services/apiService'
 import { NotificationsScreen } from '../../src/screens/notifications/NotificationsScreen'
 import { ReviewsScreen } from '../../src/screens/reviews/ReviewsScreen'
@@ -232,11 +232,10 @@ describe('statuses are written as words', () => {
     expect(hasText(r, 'In_progress')).toBe(false)
   }
 
-  it('JobList chips and rows', async () => {
+  it('JobList rows', async () => {
     serve({ '/jobs': { jobs: [job()] } })
     const r = await render(<JobListScreen navigation={navigation} />)
     expectWords(r, 'In progress')
-    expect(texts(r).filter((t) => t === 'In progress').length).toBeGreaterThanOrEqual(2)
   })
 
   it('Dashboard next job and later jobs', async () => {
@@ -301,8 +300,11 @@ describe('job list date groups', () => {
       },
     })
     const r = await render(<JobListScreen navigation={navigation} />)
+    await act(async () => {
+      r.root.findByType(SegmentedControl).props.onChange('all')
+    })
     const order = texts(r).filter((t) => ['Upcoming', 'Booked next week', 'Earlier', 'Done last week'].includes(t))
-    // "Upcoming" also appears first as a filter chip.
+    // "Upcoming" also appears in the segmented control.
     expect(order.slice(order.lastIndexOf('Upcoming'))).toEqual(['Upcoming', 'Booked next week', 'Earlier', 'Done last week'])
   })
 })

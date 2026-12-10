@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { AppText } from '@tradiemate/ui-native'
-import { Button } from '@tradiemate/ui-native'
-import { TextField } from '@tradiemate/ui-native'
+import {
+  AppText,
+  Button,
+  NavHeader,
+  OtpInput,
+  Screen,
+  makeStyles,
+} from '@tradiemate/ui-native'
 import { useAuthStore } from '../../store/auth.store'
 import { ApiError } from '../../services/apiService'
-import { makeStyles } from '@tradiemate/ui-native'
 import { AuthMessage } from './AuthMessage'
 
 const resendCooldown = 30
@@ -45,7 +48,6 @@ export const OTPScreen = ({ route, navigation }: any) => {
     setError('')
     try {
       const result = await verifyOtp(phone, value)
-      // A verified number moves a new account on to its trade; TradeType comes first even if the API resumes later.
       if (attach || result.is_new_user) navigation.navigate('TradeType')
     } catch (err) {
       if (err instanceof ApiError && err.code === 'OTP_INVALID') {
@@ -96,52 +98,91 @@ export const OTPScreen = ({ route, navigation }: any) => {
   const resendLabel = t('auth.resend')
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+    <Screen
+      scroll={false}
+      padded={false}
+      header={
+        <NavHeader
+          title=""
+          divider={false}
+          onLeadingPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Login'))}
+        />
+      }
+    >
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Button
-            label={t('auth.back')}
-            variant="text"
-            size="sm"
-            style={styles.back}
-            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Login')}
-          />
           <View style={styles.header}>
-            <AppText variant="title" accessibilityRole="header">{t('auth.otpHeading')}</AppText>
-            <AppText tone="muted">{t(attach ? 'auth.otpAttachDescription' : 'auth.otpDescription', { phone: displayPhone })}</AppText>
+            <AppText variant="title" accessibilityRole="header">
+              {t('auth.otpHeading')}
+            </AppText>
+            <AppText tone="muted">
+              {t(attach ? 'auth.otpAttachDescription' : 'auth.otpDescription', { phone: displayPhone })}
+            </AppText>
           </View>
-          <TextField
-            ref={input}
-            label={t('auth.otpLabel')}
-            autoFocus
-            keyboardType="number-pad"
-            autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
-            textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
-            value={code}
-            onChangeText={(text) => {
-              const next = text.replace(/\D/g, '').slice(0, 6)
-              setCode(next)
-              setError('')
-              if (next.length === 6) verify(next)
-            }}
-            onSubmitEditing={() => verify(code)}
-          />
-          {error ? <AuthMessage message={error} /> : null}
+
+          <Pressable
+            onPress={() => input.current?.focus()}
+            accessibilityRole="none"
+            style={styles.otpContainer}
+          >
+            <OtpInput value={code} length={6} error={error || undefined} />
+            <TextInput
+              ref={input}
+              style={styles.hiddenInput}
+              accessibilityLabel={t('auth.otpLabel')}
+              autoFocus
+              keyboardType="number-pad"
+              autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+              textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
+              maxLength={6}
+              value={code}
+              onChangeText={(text) => {
+                const next = text.replace(/\D/g, '').slice(0, 6)
+                setCode(next)
+                setError('')
+                if (next.length === 6) verify(next)
+              }}
+              onSubmitEditing={() => verify(code)}
+            />
+          </Pressable>
+
           {status ? <AuthMessage message={status} tone="muted" /> : null}
-          <Button label={t('auth.verify')} disabled={code.length !== 6} loading={isLoading && code.length === 6} onPress={() => verify(code)} />
+
+          <Button
+            label={t('auth.verify')}
+            disabled={code.length !== 6}
+            loading={isLoading && code.length === 6}
+            onPress={() => verify(code)}
+          />
+
           {remaining > 0 ? (
             <AppText tone="muted">{t('auth.resendCountdown', { count: remaining })}</AppText>
-          ) : <AuthMessage message={t('auth.resendAvailable')} tone="muted" />}
-          <Button label={resendLabel} variant="secondary" disabled={remaining > 0 || isLoading} onPress={resend} />
+          ) : (
+            <AuthMessage message={t('auth.resendAvailable')} tone="muted" />
+          )}
+          <Button
+            label={resendLabel}
+            variant="secondary"
+            disabled={remaining > 0 || isLoading}
+            onPress={resend}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const useStyles = makeStyles((t) => ({
-  container: { flex: 1, backgroundColor: t.colors.bg },
-  content: { flexGrow: 1, padding: t.space.l, gap: t.space.m },
-  header: { gap: t.space.s, marginBottom: t.space.m },
-  back: { minWidth: t.size.touch },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: t.size.screenPadding, paddingTop: t.space.s, paddingBottom: t.space.l, gap: t.space.m },
+  header: { gap: t.space.s, marginBottom: t.space.s },
+  otpContainer: { position: 'relative' },
+  hiddenInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 64,
+    opacity: 0.01,
+  },
 }))
