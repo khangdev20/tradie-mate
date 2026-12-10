@@ -25,6 +25,15 @@ export async function readPaymentStatus(invoiceId: string, profileId?: string) {
   return response.data.results.find(result => result.invoiceId === invoiceId)?.status
 }
 
+/** App-open sweep of open payments. Never throws, but a failure is logged, not swallowed. */
+export async function reconcileOpenPayments(): Promise<void> {
+  try {
+    await api.post('/payments/reconcile', {})
+  } catch (error) {
+    console.warn('Payment reconcile on app open failed:', error)
+  }
+}
+
 export async function collectTerminalPayment(
   terminal: ReturnType<typeof Terminal.useStripeTerminal>,
   invoiceId: string,

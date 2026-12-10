@@ -27,6 +27,7 @@ import { SyncIndicator } from '../../components/shared/SyncIndicator'
 import { ActionSheet } from '../../components/shared/ActionSheet'
 import { format, isToday } from 'date-fns'
 import api from '../../services/apiService'
+import { formatNextUp } from '../../utils/when'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useAuthStore } from '../../store/auth.store'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
@@ -230,11 +231,11 @@ export function DashboardScreen({ navigation }: any) {
                 padding="lg"
                 style={styles.nextJobCard}
                 onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: stats.next_job?.id } })}
-                accessibilityLabel={`Next job ${stats.next_job.title}`}
+                accessibilityLabel={`Next job ${stats.next_job.title}, ${formatNextUp(new Date(stats.next_job.scheduledAt))}`}
               >
                 <View style={styles.cardHeaderRow}>
                   <AppText variant="bodyStrong" tone="accent">
-                    {format(new Date(stats.next_job.scheduledAt), 'HH:mm')}
+                    {formatNextUp(new Date(stats.next_job.scheduledAt))}
                   </AppText>
                   <StatusText label={statusLabel(stats.next_job.status)} tone={getStatusTone(stats.next_job.status)} size="sm" />
                 </View>

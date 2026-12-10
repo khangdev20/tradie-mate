@@ -3,6 +3,7 @@ import { TokenStorage } from '../../src/services/tokenStorage'
 
 const mockPost = jest.fn()
 const mockGet = jest.fn()
+const mockDelete = jest.fn()
 
 jest.mock('../../src/services/apiService', () => {
   class ApiError extends Error {
@@ -19,7 +20,11 @@ jest.mock('../../src/services/apiService', () => {
   return {
     __esModule: true,
     ApiError,
-    default: { post: (...args: unknown[]) => mockPost(...args), get: (...args: unknown[]) => mockGet(...args) },
+    default: {
+      post: (...args: unknown[]) => mockPost(...args),
+      get: (...args: unknown[]) => mockGet(...args),
+      delete: (...args: unknown[]) => mockDelete(...args),
+    },
   }
 })
 
@@ -29,6 +34,7 @@ describe('auth store (ADR-0020)', () => {
   beforeEach(async () => {
     mockPost.mockReset()
     mockGet.mockReset().mockResolvedValue({})
+    mockDelete.mockReset().mockResolvedValue({})
     await TokenStorage.clearSession()
     useAuthStore.setState({ isAuthenticated: false, tradieId: null, activeProvider: null, error: null })
   })
@@ -73,5 +79,31 @@ describe('auth store (ADR-0020)', () => {
     await expect(useAuthStore.getState().resetPassword('old', 'abcdefg1')).rejects.toThrow('RESET_TOKEN_INVALID')
     mockPost.mockRejectedValueOnce(new Error('offline'))
     await expect(useAuthStore.getState().forgotPassword('a@b.co')).rejects.toThrow('offline')
+  })
+
+  describe('logout removes this device push token', () => {
+    const signIn = async () => {
+      mockPost.mockResolvedValueOnce(session)
+      await useAuthStore.getState().registerWithEmail({ name: 'D', email: 'd@example.com', phone: '0412345678', password: 'abcdefg1' })
+      mockPost.mockResolvedValue({})
+    }
+
+    it('deletes the FCM token while the session is still valid', async () => {
+      await signIn()
+      await useAuthStore.getState().logout()
+      expect(mockDelete).toHaveBeenCalledWith('/devices/fcm-token', { data: { token: 'test-fcm-token-1234567890' } })
+      const deleteOrder = mockDelete.mock.invocationCallOrder[0]
+      const logoutOrder = mockPost.mock.invocationCallOrder[mockPost.mock.calls.findIndex(([url]) => url === '/auth/logout')]
+      expect(deleteOrder).toBeLessThan(logoutOrder)
+    })
+
+    it('still signs out when removing the token fails', async () => {
+      await signIn()
+      mockDelete.mockRejectedValueOnce(new Error('Network Error'))
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      await useAuthStore.getState().logout()
+      expect(useAuthStore.getState().isAuthenticated).toBe(false)
+      warn.mockRestore()
+    })
   })
 })

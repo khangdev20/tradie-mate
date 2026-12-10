@@ -17,8 +17,8 @@ import { useAuthStore } from '../store/auth.store'
 import { useAutoSync } from '../hooks/useAutoSync'
 import { useOfflineQueueStore } from '../hooks/useOfflineQueue'
 import { trackEvent } from '../services/analytics'
-import api from '../services/apiService'
 import { TokenStorage } from '../services/tokenStorage'
+import { reconcileOpenPayments } from '../services/stripeTerminal'
 import { AppConfig } from '../constants/config'
 import { makeStyles, ThemeProvider } from '@tradiemate/ui-native'
 import { AuthMessage } from '../screens/auth/AuthMessage'
@@ -83,7 +83,7 @@ function AppContent() {
     const state = useAuthStore.getState()
     state.refreshProfileContext().then(() => {
       if (token && TokenStorage.getAccessToken() === token && useAuthStore.getState().profileContextCurrent) {
-        return api.post('/payments/reconcile', {}).catch(() => {})
+        return reconcileOpenPayments()
       }
     })
   }, [isAuthenticated])

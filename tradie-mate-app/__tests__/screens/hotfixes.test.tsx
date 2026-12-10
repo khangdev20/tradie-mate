@@ -249,6 +249,23 @@ describe('statuses are written as words', () => {
     expect(hasText(r, 'On the way')).toBe(true)
   })
 
+  it('Dashboard Next Up shows the day when the job is not today', async () => {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    tomorrow.setHours(9, 0, 0, 0)
+    serve({
+      '/tradies/dashboard': {
+        jobs_today: 0,
+        pending_invoices: 0,
+        estimated_revenue_today_cents: 0,
+        next_job: job({ status: 'PENDING', scheduledAt: tomorrow.toISOString() }),
+      },
+    })
+    const r = await render(<DashboardScreen navigation={navigation} />)
+    expect(texts(r)).toContain('Tomorrow 09:00')
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Next job Fix leaking tap, Tomorrow 09:00').length).toBeGreaterThan(0)
+  })
+
   it('JobDetail header', async () => {
     serve({ '/jobs/j1': job() })
     const r = await render(<JobDetailScreen navigation={navigation} route={{ params: { jobId: 'j1' } }} />)

@@ -21,3 +21,11 @@ export function formatDuration(minutes: number): string {
   const rest = minutes % 60
   return [hours ? `${hours} hr` : '', rest ? `${rest} min` : ''].filter(Boolean).join(' ')
 }
+
+/** Next Up card: "16:30" today, "Tomorrow 09:00", "Fri 18 Dec 09:00" later. */
+export function formatNextUp(date: Date, now: Date = new Date()): string {
+  const time = format(date, 'HH:mm')
+  if (isSameDay(date, now)) return time
+  if (isSameDay(date, addDays(now, 1))) return `Tomorrow ${time}`
+  return `${format(date, 'EEE d MMM')} ${time}`
+}
