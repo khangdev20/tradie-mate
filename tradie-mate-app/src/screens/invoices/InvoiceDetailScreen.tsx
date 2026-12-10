@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Alert, Linking, View } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import { AccessibilityInfo, Alert, Linking, View } from 'react-native'
 import { format } from 'date-fns'
 import {
   AppText,
@@ -17,6 +17,8 @@ import {
 } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
+import { useNetworkState } from '../../hooks/useNetworkState'
+import { ActionSheet } from '../../components/shared/ActionSheet'
 import { statusLabel } from '../../utils/statusLabel'
 import { formatAUD } from '../../utils/gst'
 
@@ -43,22 +45,56 @@ export const INVOICE_STATUS_TONES: Record<InvoiceSummary['status'], StatusTone> 
 
 const day = (iso: string) => format(new Date(iso), 'd MMM yyyy')
 
+type ManualMethod = 'CASH' | 'BANK_TRANSFER'
+const METHOD_WORDS: Record<ManualMethod, string> = { CASH: 'cash', BANK_TRANSFER: 'bank transfer' }
+
 export function InvoiceDetailScreen({ navigation, route }: any) {
   const styles = useStyles()
   const { queue } = useOfflineQueue()
   const [invoice, setInvoice] = useState<InvoiceSummary>(route.params.invoice)
   const [openingPdf, setOpeningPdf] = useState(false)
+  const [choosingMethod, setChoosingMethod] = useState(false)
+  const [markingPaid, setMarkingPaid] = useState(false)
+  const { isConnected } = useNetworkState()
+  const offline = isConnected === false
+
+  const refresh = useCallback(async () => {
+    const res = (await api.get('/invoices').catch(() => undefined)) as any
+    const fresh = res?.data?.invoices?.find((item: InvoiceSummary) => item.id === route.params.invoice.id)
+    if (fresh) setInvoice(fresh)
+  }, [route.params.invoice.id])
 
   // The payment screen sits above this one: read the status again when we come back.
-  useEffect(
-    () =>
-      navigation.addListener('focus', async () => {
-        const res = (await api.get('/invoices').catch(() => undefined)) as any
-        const fresh = res?.data?.invoices?.find((item: InvoiceSummary) => item.id === route.params.invoice.id)
-        if (fresh) setInvoice(fresh)
-      }),
-    [navigation, route.params.invoice.id],
-  )
+  useEffect(() => navigation.addListener('focus', refresh), [navigation, refresh])
+
+  const markPaid = async (method: ManualMethod) => {
+    setMarkingPaid(true)
+    try {
+      const res = (await api.patch(`/invoices/${invoice.id}/paid`, { paymentMethod: method })) as any
+      setInvoice((current) => ({ ...current, status: res.data.status }))
+      if (res.data.alreadyPaid) Alert.alert('Already paid', 'This invoice was already paid.')
+      else AccessibilityInfo.announceForAccessibility(`${invoice.invoiceNumber} marked as paid.`)
+      await refresh()
+    } catch (err: any) {
+      const msg = err?.message || 'Please try again.'
+      AccessibilityInfo.announceForAccessibility(`Couldn’t mark as paid. ${msg}`)
+      Alert.alert('Couldn’t mark as paid', msg)
+    } finally {
+      setMarkingPaid(false)
+    }
+  }
+
+  const confirmMarkPaid = (method: ManualMethod) => {
+    setChoosingMethod(false)
+    Alert.alert(
+      'Mark as paid?',
+      `Mark ${invoice.invoiceNumber} (${formatAUD(invoice.totalCents)}) as paid by ${METHOD_WORDS[method]}? You can’t undo this in the app.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Mark as paid', onPress: () => markPaid(method) },
+      ],
+    )
+  }
 
   const viewPdf = async () => {
     setOpeningPdf(true)
@@ -103,6 +139,23 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
             />
           ) : null}
           <Button label="View PDF" size="lg" variant="secondary" loading={openingPdf} onPress={viewPdf} />
+          {unpaid && !cashQueued ? (
+            <Button
+              label="Mark as paid"
+              variant="text"
+              size="md"
+              accessibilityLabel={`Mark ${invoice.invoiceNumber} as paid`}
+              accessibilityHint={offline ? 'Connect to record a payment' : 'Records cash or a bank transfer'}
+              disabled={offline}
+              loading={markingPaid}
+              onPress={() => setChoosingMethod(true)}
+            />
+          ) : null}
+          {unpaid && !cashQueued && offline ? (
+            <AppText variant="caption" tone="muted" align="center">
+              Connect to record a payment
+            </AppText>
+          ) : null}
         </ScreenFooter>
       }
     >
@@ -121,6 +174,15 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
           </View>
         ))}
       </ListGroup>
+      <ActionSheet
+        visible={choosingMethod}
+        title="How was it paid?"
+        options={[
+          { label: 'Cash', onPress: () => confirmMarkPaid('CASH') },
+          { label: 'Bank transfer', onPress: () => confirmMarkPaid('BANK_TRANSFER') },
+        ]}
+        onClose={() => setChoosingMethod(false)}
+      />
     </Screen>
   )
 }
