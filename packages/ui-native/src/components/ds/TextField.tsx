@@ -165,7 +165,8 @@ const useStyles = makeStyles((t) => ({
   input: {
     flex: 1,
     minWidth: 0,
-    paddingVertical: 0,
+    minHeight: t.size.touch,
+    paddingVertical: 10,
     fontSize: 17,
     fontWeight: '500',
     color: t.colors.text,
