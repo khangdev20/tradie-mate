@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
+  AccessibilityInfo,
   View,
   Text,
   ScrollView,
@@ -9,10 +10,21 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native'
+import { format } from 'date-fns'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
-import { NavHeader } from '@tradiemate/ui-native'
+import { useActiveRole } from '../../hooks/useActiveRole'
+import { formatAUD } from '../../utils/gst'
+import {
+  AppText,
+  Button,
+  ListGroup,
+  ListRow,
+  NavHeader,
+  StatusText,
+  type StatusTone,
+} from '@tradiemate/ui-native'
 
 type Period = 'week' | 'month' | 'year'
 
@@ -25,26 +37,71 @@ interface EarningsData {
   chartData: { label: string; amount: number }[]
 }
 
+interface PayoutItem {
+  id: string
+  amountCents: number
+  currency?: string
+  status: string
+  createdAt: string
+  expectedArrivalAt?: string | null
+  paidAt?: string | null
+}
+
+const PAYOUT_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  pending: { label: 'Pending', tone: 'warning' },
+  processing: { label: 'Processing', tone: 'warning' },
+  paid: { label: 'Paid', tone: 'positive' },
+  failed: { label: 'Failed', tone: 'danger' },
+}
+
+const payoutStatus = (raw: string): { label: string; tone: StatusTone } =>
+  PAYOUT_STATUS[raw.toLowerCase()] ?? { label: raw, tone: 'neutral' }
+
+const day = (iso: string) => format(new Date(iso), 'd MMM yyyy')
+
 function formatCents(cents: number): string {
-  return `$${(cents / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return formatAUD(cents)
 }
 
 export function EarningsScreen({ navigation }: any) {
+  const role = useActiveRole()
+  const ownerAllowed = role === 'owner' || role === null
   const [period, setPeriod] = useState<Period>('month')
   const [data, setData] = useState<EarningsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [payoutLoading, setPayoutLoading] = useState(false)
+  const [payouts, setPayouts] = useState<PayoutItem[]>([])
+  const [payoutsState, setPayoutsState] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
 
   const fetchStats = useCallback(async (p: Period) => {
     try {
       const res = await api.get(`/earnings/stats?period=${p}`)
       setData(res.data)
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.error?.message || 'Failed to load earnings.')
+      Alert.alert('Error', err?.message || err?.response?.data?.error?.message || 'Failed to load earnings.')
     } finally {
       setLoading(false)
       setRefreshing(false)
+    }
+  }, [])
+
+  const fetchPayouts = useCallback(async (announceOnError = false) => {
+    setPayoutsState('loading')
+    try {
+      const res = (await api.get('/earnings/payouts')) as any
+      const list = Array.isArray(res?.data?.payouts) ? res.data.payouts : []
+      setPayouts(list)
+      setPayoutsState('ready')
+    } catch (err: any) {
+      if (err?.status === 403) {
+        setPayoutsState('forbidden')
+      } else {
+        setPayoutsState('error')
+        if (announceOnError) {
+          AccessibilityInfo.announceForAccessibility('Couldn’t load payouts.')
+        }
+      }
     }
   }, [])
 
@@ -52,10 +109,15 @@ export function EarningsScreen({ navigation }: any) {
     fetchStats(period)
   }, [period, fetchStats])
 
+  useEffect(() => {
+    if (ownerAllowed) fetchPayouts()
+  }, [ownerAllowed, fetchPayouts])
+
   const onRefresh = useCallback(() => {
     setRefreshing(true)
     fetchStats(period)
-  }, [period, fetchStats])
+    if (ownerAllowed) fetchPayouts()
+  }, [period, fetchStats, ownerAllowed, fetchPayouts])
 
   const requestPayout = useCallback(async () => {
     Alert.alert(
@@ -73,8 +135,9 @@ export function EarningsScreen({ navigation }: any) {
               const payout = res.data
               Alert.alert('Payout Requested', `${formatCents(payout.amount)} payout is processing.`)
               fetchStats(period)
+              if (ownerAllowed) fetchPayouts()
             } catch (err: any) {
-              Alert.alert('Payout Failed', err?.response?.data?.error?.message || 'Failed to request payout.')
+              Alert.alert('Payout Failed', err?.message || err?.response?.data?.error?.message || 'Failed to request payout.')
             } finally {
               setPayoutLoading(false)
             }
@@ -82,7 +145,7 @@ export function EarningsScreen({ navigation }: any) {
         },
       ]
     )
-  }, [period, fetchStats])
+  }, [period, fetchStats, ownerAllowed, fetchPayouts])
 
   const PERIOD_LABELS: Record<Period, string> = {
     week: 'This Week',
@@ -115,7 +178,7 @@ export function EarningsScreen({ navigation }: any) {
       {header}
       <ScrollView
         style={styles.container}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
       >
 
@@ -194,25 +257,96 @@ export function EarningsScreen({ navigation }: any) {
           </View>
         )}
 
-        {/* Payout Button */}
-        <View style={styles.payoutSection}>
-          <TouchableOpacity
-            style={[styles.payoutButton, payoutLoading && styles.payoutButtonDisabled]}
-            onPress={requestPayout}
-            disabled={payoutLoading}
-            activeOpacity={0.85}
-          >
-            {payoutLoading ? (
-              <ActivityIndicator size="small" color={Colors.white} />
+        {/* Payout Button (owner only) */}
+        {ownerAllowed && (
+          <View style={styles.payoutSection}>
+            <TouchableOpacity
+              style={[styles.payoutButton, payoutLoading && styles.payoutButtonDisabled]}
+              onPress={requestPayout}
+              disabled={payoutLoading}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Request Early Payout"
+            >
+              {payoutLoading ? (
+                <ActivityIndicator size="small" color={Colors.white} />
+              ) : (
+                <>
+                  <MaterialCommunityIcons name="bank-transfer-out" size={20} color={Colors.white} />
+                  <Text style={styles.payoutButtonText}>Request Early Payout</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            <Text style={styles.payoutHint}>Instant transfer. Fees may apply.</Text>
+          </View>
+        )}
+
+        {/* Payout History (owner only, ADR-0050 item 7) */}
+        {ownerAllowed && (
+          <View style={styles.payoutHistorySection}>
+            <AppText variant="bodyStrong" accessibilityRole="header">
+              Payouts
+            </AppText>
+            {payoutsState === 'loading' ? (
+              <View style={styles.payoutMessageCard}>
+                <ActivityIndicator accessibilityLabel="Loading payouts" color={Colors.cta} />
+              </View>
+            ) : payoutsState === 'forbidden' ? (
+              <View style={styles.payoutMessageCard}>
+                <AppText variant="body" tone="muted">
+                  Only the business owner can view payouts.
+                </AppText>
+              </View>
+            ) : payoutsState === 'error' ? (
+              <View style={styles.payoutMessageCard}>
+                <AppText variant="body" tone="muted">
+                  Couldn’t load payouts. Check your connection and try again.
+                </AppText>
+                <Button
+                  label="Try again"
+                  variant="secondary"
+                  size="md"
+                  accessibilityLabel="Try again loading payouts"
+                  onPress={() => fetchPayouts(true)}
+                />
+              </View>
+            ) : payouts.length === 0 ? (
+              <View style={styles.payoutMessageCard}>
+                <AppText variant="body" tone="muted">
+                  No payouts yet
+                </AppText>
+              </View>
             ) : (
-              <>
-                <MaterialCommunityIcons name="bank-transfer-out" size={20} color={Colors.white} />
-                <Text style={styles.payoutButtonText}>Request Early Payout</Text>
-              </>
+              <ListGroup>
+                {payouts.map((item, i) => {
+                  const status = payoutStatus(item.status)
+                  const amount = formatCents(item.amountCents)
+                  const created = day(item.createdAt)
+                  const timing = item.paidAt
+                    ? `Paid ${day(item.paidAt)}`
+                    : item.expectedArrivalAt
+                      ? `Arrives ${day(item.expectedArrivalAt)}`
+                      : null
+                  const subtitle = [created, timing].filter(Boolean).join(' · ')
+                  return (
+                    <View
+                      key={item.id}
+                      accessible
+                      accessibilityLabel={`${amount}, ${status.label}, ${subtitle}`}
+                    >
+                      <ListRow
+                        title={amount}
+                        subtitle={subtitle}
+                        trailing={<StatusText label={status.label} tone={status.tone} />}
+                        divider={i < payouts.length - 1}
+                      />
+                    </View>
+                  )
+                })}
+              </ListGroup>
             )}
-          </TouchableOpacity>
-          <Text style={styles.payoutHint}>Instant transfer. Fees may apply.</Text>
-        </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   )
@@ -222,6 +356,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  scrollContent: {
+    paddingBottom: 40,
   },
   centered: {
     flex: 1,
@@ -360,5 +497,19 @@ const styles = StyleSheet.create({
   payoutHint: {
     fontSize: 12,
     color: Colors.textMuted,
+  },
+  payoutHistorySection: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    gap: 10,
+  },
+  payoutMessageCard: {
+    backgroundColor: Colors.elevated,
+    borderRadius: 12,
+    borderWidth: 0.5,
+    borderColor: Colors.border,
+    padding: 16,
+    gap: 12,
+    alignItems: 'flex-start',
   },
 })
