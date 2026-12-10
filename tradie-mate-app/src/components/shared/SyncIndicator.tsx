@@ -1,9 +1,7 @@
 import React from 'react'
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { Pressable, View } from 'react-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
+import { AppText, makeStyles, useTheme } from '@tradiemate/ui-native'
 
 interface SyncIndicatorProps {
   status: 'online' | 'syncing' | 'offline'
@@ -12,11 +10,14 @@ interface SyncIndicatorProps {
 }
 
 export function SyncIndicator({ status, queuedCount = 0, onPress }: SyncIndicatorProps) {
+  const styles = useStyles()
+  const { colors } = useTheme()
+
   const iconName =
     status === 'online' ? 'wifi' : status === 'syncing' ? 'sync' : 'wifi-off'
 
   const iconColor =
-    status === 'online' ? Colors.success : Colors.warning
+    status === 'online' ? colors.positiveDot : colors.warnDot
 
   const label =
     status === 'online'
@@ -31,35 +32,42 @@ export function SyncIndicator({ status, queuedCount = 0, onPress }: SyncIndicato
 
   const content = (
     <View style={styles.container}>
-      <MaterialCommunityIcons name={iconName} size={16} color={iconColor} />
-      <Text style={styles.text}>{label}</Text>
+      <MaterialCommunityIcons name={iconName} size={15} color={iconColor} />
+      <AppText variant="micro">{label}</AppText>
     </View>
   )
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button">
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Sync status: ${label}`}
+        style={({ pressed }) => [styles.touch, pressed && styles.pressed]}
+      >
         {content}
-      </TouchableOpacity>
+      </Pressable>
     )
   }
 
   return content
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
+  touch: {
+    minHeight: t.size.touch,
+    justifyContent: 'center',
+  },
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.pill,
-    gap: Spacing.xs,
+    backgroundColor: t.colors.fill,
+    paddingHorizontal: t.space.sm,
+    paddingVertical: t.space.xs,
+    borderRadius: t.radius.pill,
+    gap: t.space.xs,
   },
-  text: {
-    fontSize: Typography.sizes.micro,
-    color: Colors.textPrimary,
-    fontWeight: Typography.weights.medium,
+  pressed: {
+    opacity: 0.7,
   },
-})
+}))

@@ -20,7 +20,7 @@ import { trackEvent } from '../services/analytics'
 import { TokenStorage } from '../services/tokenStorage'
 import { reconcileOpenPayments } from '../services/stripeTerminal'
 import { AppConfig } from '../constants/config'
-import { makeStyles, ThemeProvider } from '@tradiemate/ui-native'
+import { makeStyles, ThemeProvider, useTheme } from '@tradiemate/ui-native'
 import { AuthMessage } from '../screens/auth/AuthMessage'
 import { Button } from '@tradiemate/ui-native'
 // WatermelonDB is disabled for login testing due to RN 0.85 incompatibility. Re-enable after upgrading.
@@ -42,6 +42,7 @@ if (AppConfig.sentryDsn) {
 
 function AppContent() {
   useAutoSync()
+  const { scheme } = useTheme()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const activeProfileId = useAuthStore((state) => state.profileContext?.activeProfile.id)
   const previousProfile = React.useRef(activeProfileId)
@@ -99,7 +100,7 @@ function AppContent() {
 
   return (
     <>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <ProfileStatus />
       <RootNavigator />
     </>
@@ -148,8 +149,7 @@ function App() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <I18nextProvider i18n={i18n}>
-            {/* Pinned to light until every screen uses components/ds; then switch to 'system'. */}
-            <ThemeProvider scheme="light">
+            <ThemeProvider>
               <AppContent />
             </ThemeProvider>
           </I18nextProvider>
