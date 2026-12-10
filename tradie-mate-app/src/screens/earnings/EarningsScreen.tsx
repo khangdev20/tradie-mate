@@ -12,6 +12,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 type Period = 'week' | 'month' | 'year'
 
@@ -28,7 +29,7 @@ function formatCents(cents: number): string {
   return `$${(cents / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-export function EarningsScreen() {
+export function EarningsScreen({ navigation }: any) {
   const [period, setPeriod] = useState<Period>('month')
   const [data, setData] = useState<EarningsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -38,7 +39,7 @@ export function EarningsScreen() {
   const fetchStats = useCallback(async (p: Period) => {
     try {
       const res = await api.get(`/earnings/stats?period=${p}`)
-      setData(res.data?.data)
+      setData(res.data)
     } catch (err: any) {
       Alert.alert('Error', err?.response?.data?.error?.message || 'Failed to load earnings.')
     } finally {
@@ -69,7 +70,7 @@ export function EarningsScreen() {
             try {
               setPayoutLoading(true)
               const res = await api.post('/earnings/payouts')
-              const payout = res.data?.data
+              const payout = res.data
               Alert.alert('Payout Requested', `${formatCents(payout.amount)} payout is processing.`)
               fetchStats(period)
             } catch (err: any) {
@@ -89,10 +90,20 @@ export function EarningsScreen() {
     year: 'This Year',
   }
 
+  const header = (
+    <NavHeader
+      title="Earnings"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.cta} />
+        </View>
       </View>
     )
   }
@@ -100,104 +111,110 @@ export function EarningsScreen() {
   const chartMax = data ? Math.max(...data.chartData.map((d) => d.amount), 1) : 1
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Earnings</Text>
-      </View>
+    <View style={styles.container}>
+      {header}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
+      >
 
-      {/* Period Selector */}
-      <View style={styles.periodSelector}>
-        {(['week', 'month', 'year'] as Period[]).map((p) => (
-          <TouchableOpacity
-            key={p}
-            style={[styles.periodTab, period === p && styles.periodTabActive]}
-            onPress={() => setPeriod(p)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.periodTabText, period === p && styles.periodTabTextActive]}>
-              {PERIOD_LABELS[p]}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+        {/* Period Selector */}
+        <View style={styles.periodSelector}>
+          {(['week', 'month', 'year'] as Period[]).map((p) => (
+            <TouchableOpacity
+              key={p}
+              style={[styles.periodTab, period === p && styles.periodTabActive]}
+              onPress={() => setPeriod(p)}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.periodTabText, period === p && styles.periodTabTextActive]}>
+                {PERIOD_LABELS[p]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      {/* Stats Cards */}
-      <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>TOTAL EARNED</Text>
-          <Text style={styles.statValue}>{formatCents(data?.totalEarned ?? 0)}</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>JOBS COMPLETED</Text>
-          <Text style={styles.statValue}>{data?.jobsCount ?? 0}</Text>
-        </View>
-      </View>
-      <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <Text style={styles.statLabel}>AVG JOB VALUE</Text>
-          <Text style={styles.statValue}>{formatCents(data?.avgJobValue ?? 0)}</Text>
-        </View>
-        <View style={[styles.statCard, styles.pendingCard]}>
-          <Text style={[styles.statLabel, { color: Colors.warning }]}>PENDING PAYOUT</Text>
-          <Text style={[styles.statValue, { color: Colors.warning }]}>
-            {formatCents(data?.pendingPayout ?? 0)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Bar Chart */}
-      {data && data.chartData.length > 0 && (
-        <View style={styles.chartCard}>
-          <Text style={styles.chartTitle}>Revenue Overview</Text>
-          <View style={styles.chart}>
-            {data.chartData.slice(0, 14).map((item, index) => {
-              const heightPercent = chartMax > 0 ? (item.amount / chartMax) * 100 : 0
-              return (
-                <View key={index} style={styles.barWrapper}>
-                  <View style={styles.barTrack}>
-                    <View
-                      style={[
-                        styles.bar,
-                        { height: `${Math.max(heightPercent, 2)}%` as any },
-                        item.amount === 0 && styles.barEmpty,
-                      ]}
-                    />
-                  </View>
-                  <Text style={styles.barLabel} numberOfLines={1}>
-                    {item.label}
-                  </Text>
-                </View>
-              )
-            })}
+        {/* Stats Cards */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>TOTAL EARNED</Text>
+            <Text style={styles.statValue}>{formatCents(data?.totalEarned ?? 0)}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>JOBS COMPLETED</Text>
+            <Text style={styles.statValue}>{data?.jobsCount ?? 0}</Text>
           </View>
         </View>
-      )}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>AVG JOB VALUE</Text>
+            <Text style={styles.statValue}>{formatCents(data?.avgJobValue ?? 0)}</Text>
+          </View>
+          <View style={[styles.statCard, styles.pendingCard]}>
+            <Text style={[styles.statLabel, { color: Colors.warning }]}>PENDING PAYOUT</Text>
+            <Text style={[styles.statValue, { color: Colors.warning }]}>
+              {formatCents(data?.pendingPayout ?? 0)}
+            </Text>
+          </View>
+        </View>
 
-      {/* Payout Button */}
-      <View style={styles.payoutSection}>
-        <TouchableOpacity
-          style={[styles.payoutButton, payoutLoading && styles.payoutButtonDisabled]}
-          onPress={requestPayout}
-          disabled={payoutLoading}
-          activeOpacity={0.85}
-        >
-          {payoutLoading ? (
-            <ActivityIndicator size="small" color={Colors.white} />
-          ) : (
-            <>
-              <MaterialCommunityIcons name="bank-transfer-out" size={20} color={Colors.white} />
-              <Text style={styles.payoutButtonText}>Request Early Payout</Text>
-            </>
-          )}
-        </TouchableOpacity>
-        <Text style={styles.payoutHint}>Instant transfer. Fees may apply.</Text>
-      </View>
-    </ScrollView>
+        {/* Bar Chart */}
+        {data && data.chartData.length > 0 && (
+          <View style={styles.chartCard}>
+            <Text style={styles.chartTitle}>Revenue Overview</Text>
+            <View style={styles.chart}>
+              {data.chartData.map((item, index) => {
+                const heightPercent = chartMax > 0 ? (item.amount / chartMax) * 100 : 0
+                const crowded = data.chartData.length > 14
+                const labelled = !crowded || index === 0 || (index + 1) % 5 === 0
+                return (
+                  <View
+                    key={index}
+                    style={styles.barWrapper}
+                    accessible
+                    accessibilityLabel={`${item.label}, ${formatCents(item.amount)}`}
+                  >
+                    <View style={styles.barTrack}>
+                      <View
+                        style={[
+                          styles.bar,
+                          { height: `${Math.max(heightPercent, 2)}%` as any },
+                          item.amount === 0 && styles.barEmpty,
+                        ]}
+                      />
+                    </View>
+                    <Text style={[styles.barLabel, crowded && styles.barLabelWide]} numberOfLines={1}>
+                      {labelled ? item.label : ' '}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+        )}
+
+        {/* Payout Button */}
+        <View style={styles.payoutSection}>
+          <TouchableOpacity
+            style={[styles.payoutButton, payoutLoading && styles.payoutButtonDisabled]}
+            onPress={requestPayout}
+            disabled={payoutLoading}
+            activeOpacity={0.85}
+          >
+            {payoutLoading ? (
+              <ActivityIndicator size="small" color={Colors.white} />
+            ) : (
+              <>
+                <MaterialCommunityIcons name="bank-transfer-out" size={20} color={Colors.white} />
+                <Text style={styles.payoutButtonText}>Request Early Payout</Text>
+              </>
+            )}
+          </TouchableOpacity>
+          <Text style={styles.payoutHint}>Instant transfer. Fees may apply.</Text>
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -211,19 +228,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 16,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
   },
   periodSelector: {
     flexDirection: 'row',
@@ -325,6 +329,10 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 4,
     textAlign: 'center',
+  },
+  // Wider than its bar so two digits are not cut off.
+  barLabelWide: {
+    width: 18,
   },
   payoutSection: {
     margin: 16,

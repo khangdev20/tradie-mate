@@ -171,8 +171,8 @@ describe('migrated screens render in light and dark', () => {
             <JobDetailScreen route={{ params: { jobId: 'j1' } }} navigation={navigation} />
           </ThemeProvider>,
         )
-        expect(hasText(r, 'Job Details')).toBe(true)
-        expect(hasText(r, 'Call Client')).toBe(true)
+        expect(hasText(r, 'Fix leaking tap')).toBe(true)
+        expect(hasText(r, 'Call')).toBe(true)
       })
 
       it('NewJob', async () => {

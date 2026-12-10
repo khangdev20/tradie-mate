@@ -11,6 +11,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 interface Notification {
   id: string
@@ -44,7 +45,7 @@ function getRelativeTime(dateStr: string): string {
   return `${days}d ago`
 }
 
-export function NotificationsScreen() {
+export function NotificationsScreen({ navigation }: any) {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -54,7 +55,7 @@ export function NotificationsScreen() {
     try {
       setError(null)
       const res = await api.get('/notifications')
-      setNotifications(res.data?.data?.notifications ?? [])
+      setNotifications(res.data?.notifications ?? [])
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Failed to load notifications.')
     } finally {
@@ -94,25 +95,29 @@ export function NotificationsScreen() {
 
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
+  const header = (
+    <NavHeader
+      title="Notifications"
+      onLeadingPress={() => navigation.goBack()}
+      actionLabel={unreadCount > 0 ? 'Mark all read' : undefined}
+      onActionPress={markAllRead}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.cta} />
+        </View>
       </View>
     )
   }
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        {unreadCount > 0 && (
-          <TouchableOpacity style={styles.markAllButton} onPress={markAllRead}>
-            <Text style={styles.markAllText}>Mark all read</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {header}
 
       {/* Error */}
       {error && (
@@ -178,31 +183,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  markAllButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  markAllText: {
-    fontSize: 14,
-    color: Colors.cta,
-    fontWeight: '500',
   },
   errorBanner: {
     flexDirection: 'row',

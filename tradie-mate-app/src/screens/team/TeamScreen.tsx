@@ -14,6 +14,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 interface TeamMember {
   memberId: string
@@ -45,7 +46,7 @@ const TRADE_TYPE_LABELS: Record<string, string> = {
   OTHER: 'Tradie',
 }
 
-export function TeamScreen() {
+export function TeamScreen({ navigation }: any) {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -56,7 +57,7 @@ export function TeamScreen() {
   const fetchMembers = useCallback(async () => {
     try {
       const res = await api.get('/admin/members')
-      setMembers(res.data?.data?.members ?? [])
+      setMembers(res.data?.members ?? [])
     } catch (err: any) {
       Alert.alert('Error', err?.response?.data?.error?.message || 'Failed to load team members.')
     } finally {
@@ -93,27 +94,29 @@ export function TeamScreen() {
     }
   }, [phone, fetchMembers])
 
+  const header = (
+    <NavHeader
+      title="Team"
+      onLeadingPress={() => navigation.goBack()}
+      actionLabel="Invite"
+      onActionPress={() => setInviteModal(true)}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.cta} />
+        </View>
       </View>
     )
   }
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Team</Text>
-        <TouchableOpacity
-          style={styles.inviteButton}
-          onPress={() => setInviteModal(true)}
-        >
-          <MaterialCommunityIcons name="account-plus" size={18} color={Colors.white} />
-          <Text style={styles.inviteButtonText}>Invite</Text>
-        </TouchableOpacity>
-      </View>
+      {header}
 
       {/* Member List */}
       <FlatList
@@ -222,37 +225,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  inviteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.cta,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    minHeight: 44,
-  },
-  inviteButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.white,
   },
   emptyContainer: { flex: 1 },
   emptyState: {

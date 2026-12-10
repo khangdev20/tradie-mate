@@ -223,3 +223,10 @@ jest.mock('@nozbe/watermelondb/decorators', () => ({
   text: () => () => {},
   date: () => () => {},
 }))
+
+// Native date/time picker: render a host element that tests can drive.
+jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: 'DateTimePicker',
+  DateTimePickerAndroid: { open: jest.fn() },
+}))

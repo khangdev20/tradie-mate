@@ -12,6 +12,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 interface Supplier {
   id: string
@@ -31,7 +32,7 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1)}km`
 }
 
-export function SuppliesScreen() {
+export function SuppliesScreen({ navigation }: any) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [loading, setLoading] = useState(false)
   const [locationLoading, setLocationLoading] = useState(false)
@@ -50,7 +51,7 @@ export function SuppliesScreen() {
         ...(query ? { query } : {}),
       })
       const res = await api.get(`/supplies/search?${params.toString()}`)
-      setSuppliers(res.data?.data?.suppliers ?? [])
+      setSuppliers(res.data?.suppliers ?? [])
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Failed to search for suppliers.')
     } finally {
@@ -97,21 +98,25 @@ export function SuppliesScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Nearby Supplies</Text>
-        <TouchableOpacity
-          style={styles.refreshButton}
-          onPress={getUserLocation}
-          disabled={locationLoading || loading}
-        >
-          <MaterialCommunityIcons
-            name="refresh"
-            size={20}
-            color={locationLoading || loading ? Colors.textSubtle : Colors.cta}
-          />
-        </TouchableOpacity>
-      </View>
+      <NavHeader
+        title="Nearby Supplies"
+        onLeadingPress={() => navigation.goBack()}
+        right={
+          <TouchableOpacity
+            style={styles.refreshButton}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh"
+            onPress={getUserLocation}
+            disabled={locationLoading || loading}
+          >
+            <MaterialCommunityIcons
+              name="refresh"
+              size={20}
+              color={locationLoading || loading ? Colors.textSubtle : Colors.cta}
+            />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Status */}
       {(locationLoading || loading) && (
@@ -218,22 +223,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
   },
   refreshButton: {
     width: 44,

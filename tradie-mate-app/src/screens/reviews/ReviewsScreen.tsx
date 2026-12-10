@@ -14,6 +14,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 interface Review {
   id: string
@@ -51,7 +52,7 @@ function getRelativeTime(dateStr: string): string {
   return months === 1 ? '1 month ago' : `${months} months ago`
 }
 
-export function ReviewsScreen() {
+export function ReviewsScreen({ navigation }: any) {
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -62,7 +63,7 @@ export function ReviewsScreen() {
   const fetchReviews = useCallback(async () => {
     try {
       const res = await api.get('/reviews')
-      setReviews(res.data?.data?.reviews ?? [])
+      setReviews(res.data?.reviews ?? [])
     } catch (err: any) {
       Alert.alert('Error', err?.response?.data?.error?.message || 'Failed to load reviews.')
     } finally {
@@ -105,26 +106,35 @@ export function ReviewsScreen() {
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0
 
+  const header = (
+    <NavHeader
+      title="Reviews"
+      onLeadingPress={() => navigation.goBack()}
+      right={
+        reviews.length > 0 ? (
+          <View style={styles.ratingBadge}>
+            <MaterialCommunityIcons name="star" size={14} color={Colors.warning} />
+            <Text style={styles.ratingBadgeText}>{avgRating.toFixed(1)}</Text>
+          </View>
+        ) : undefined
+      }
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.cta} />
+        </View>
       </View>
     )
   }
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Reviews</Text>
-        {reviews.length > 0 && (
-          <View style={styles.ratingBadge}>
-            <MaterialCommunityIcons name="star" size={14} color={Colors.warning} />
-            <Text style={styles.ratingBadgeText}>{avgRating.toFixed(1)}</Text>
-          </View>
-        )}
-      </View>
+      {header}
 
       {/* Summary */}
       {reviews.length > 0 && (
@@ -265,22 +275,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
   },
   ratingBadge: {
     flexDirection: 'row',

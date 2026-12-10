@@ -12,6 +12,7 @@ import {
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { NavHeader } from '@tradiemate/ui-native'
 
 interface TradeDocument {
   id: string
@@ -57,7 +58,7 @@ const REQUIRED_DOC_TYPES = [
   'POLICE_CHECK',
 ] as const
 
-export function DocumentsScreen() {
+export function DocumentsScreen({ navigation }: any) {
   const [documents, setDocuments] = useState<TradeDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -104,10 +105,20 @@ export function DocumentsScreen() {
   const getDocumentForType = (docType: string) =>
     documents.find((d) => d.docType === docType)
 
+  const header = (
+    <NavHeader
+      title="Documents"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.cta} />
+        </View>
       </View>
     )
   }
@@ -116,95 +127,94 @@ export function DocumentsScreen() {
   const progressPercent = Math.round((verifiedCount / REQUIRED_DOC_TYPES.length) * 100)
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Documents</Text>
+    <View style={styles.container}>
+      {header}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
+      >
         <Text style={styles.headerSubtitle}>Verify your credentials to unlock all features.</Text>
-      </View>
 
-      {/* Progress Bar */}
-      <View style={styles.progressCard}>
-        <View style={styles.progressHeader}>
-          <Text style={styles.progressLabel}>Verification Progress</Text>
-          <Text style={styles.progressPercent}>{progressPercent}%</Text>
+        {/* Progress Bar */}
+        <View style={styles.progressCard}>
+          <View style={styles.progressHeader}>
+            <Text style={styles.progressLabel}>Verification Progress</Text>
+            <Text style={styles.progressPercent}>{progressPercent}%</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progressPercent}%` as any }]} />
+          </View>
+          <Text style={styles.progressSubtext}>
+            {verifiedCount} of {REQUIRED_DOC_TYPES.length} required documents verified
+          </Text>
         </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progressPercent}%` as any }]} />
-        </View>
-        <Text style={styles.progressSubtext}>
-          {verifiedCount} of {REQUIRED_DOC_TYPES.length} required documents verified
-        </Text>
-      </View>
 
-      {/* Document Cards */}
-      <View style={styles.documentsSection}>
-        {REQUIRED_DOC_TYPES.map((docType) => {
-          const doc = getDocumentForType(docType)
-          const statusConfig = doc ? STATUS_CONFIG[doc.status] : null
-          const icon = DOC_TYPE_ICONS[docType]
-          const label = DOC_TYPE_LABELS[docType]
+        {/* Document Cards */}
+        <View style={styles.documentsSection}>
+          {REQUIRED_DOC_TYPES.map((docType) => {
+            const doc = getDocumentForType(docType)
+            const statusConfig = doc ? STATUS_CONFIG[doc.status] : null
+            const icon = DOC_TYPE_ICONS[docType]
+            const label = DOC_TYPE_LABELS[docType]
 
-          return (
-            <View key={docType} style={styles.documentCard}>
-              <View style={styles.documentLeft}>
-                <View style={styles.docIconWrapper}>
-                  <MaterialCommunityIcons name={icon} size={24} color={Colors.cta} />
-                </View>
-                <View style={styles.docInfo}>
-                  <Text style={styles.docLabel}>{label}</Text>
-                  {doc ? (
-                    <View style={styles.statusRow}>
-                      <MaterialCommunityIcons
-                        name={statusConfig!.icon}
-                        size={14}
-                        color={statusConfig!.color}
-                      />
-                      <Text style={[styles.statusText, { color: statusConfig!.color }]}>
-                        {statusConfig!.label}
+            return (
+              <View key={docType} style={styles.documentCard}>
+                <View style={styles.documentLeft}>
+                  <View style={styles.docIconWrapper}>
+                    <MaterialCommunityIcons name={icon} size={24} color={Colors.cta} />
+                  </View>
+                  <View style={styles.docInfo}>
+                    <Text style={styles.docLabel}>{label}</Text>
+                    {doc ? (
+                      <View style={styles.statusRow}>
+                        <MaterialCommunityIcons
+                          name={statusConfig!.icon}
+                          size={14}
+                          color={statusConfig!.color}
+                        />
+                        <Text style={[styles.statusText, { color: statusConfig!.color }]}>
+                          {statusConfig!.label}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.docMissing}>Not uploaded</Text>
+                    )}
+                    {doc?.expiresAt && (
+                      <Text style={styles.expiryText}>
+                        Expires {new Date(doc.expiresAt).toLocaleDateString('en-AU')}
                       </Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.docMissing}>Not uploaded</Text>
-                  )}
-                  {doc?.expiresAt && (
-                    <Text style={styles.expiryText}>
-                      Expires {new Date(doc.expiresAt).toLocaleDateString('en-AU')}
-                    </Text>
-                  )}
+                    )}
+                  </View>
                 </View>
+
+                <TouchableOpacity
+                  style={styles.uploadButton}
+                  onPress={() => handleUpload(docType)}
+                  activeOpacity={0.7}
+                >
+                  <MaterialCommunityIcons
+                    name={doc ? 'refresh' : 'upload-outline'}
+                    size={18}
+                    color={Colors.cta}
+                  />
+                  <Text style={styles.uploadButtonText}>{doc ? 'Replace' : 'Upload'}</Text>
+                </TouchableOpacity>
               </View>
+            )
+          })}
+        </View>
 
-              <TouchableOpacity
-                style={styles.uploadButton}
-                onPress={() => handleUpload(docType)}
-                activeOpacity={0.7}
-              >
-                <MaterialCommunityIcons
-                  name={doc ? 'refresh' : 'upload-outline'}
-                  size={18}
-                  color={Colors.cta}
-                />
-                <Text style={styles.uploadButtonText}>{doc ? 'Replace' : 'Upload'}</Text>
-              </TouchableOpacity>
-            </View>
-          )
-        })}
-      </View>
-
-      {/* Additional info */}
-      <View style={styles.infoCard}>
-        <MaterialCommunityIcons name="information-outline" size={18} color={Colors.info} />
-        <Text style={styles.infoText}>
-          Documents are reviewed within 1-2 business days. Verified credentials unlock
-          enterprise dispatch.
-        </Text>
-      </View>
-    </ScrollView>
+        {/* Additional info */}
+        <View style={styles.infoCard}>
+          <MaterialCommunityIcons name="information-outline" size={18} color={Colors.info} />
+          <Text style={styles.infoText}>
+            Documents are reviewed within 1-2 business days. Verified credentials unlock
+            enterprise dispatch.
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -219,20 +229,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.background,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 16,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
   headerSubtitle: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
     fontSize: 13,
     color: Colors.textMuted,
     marginTop: 4,

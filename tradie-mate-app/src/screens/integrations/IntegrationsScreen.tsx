@@ -1,18 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   View,
-  SafeAreaView,
   ScrollView,
   ActivityIndicator,
   Alert,
   Linking,
 } from 'react-native'
-import { AppText, Button, StatusText, makeStyles, useTheme } from '@tradiemate/ui-native'
+import { AppText, Button, StatusText, makeStyles, useTheme, NavHeader } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import api from '../../services/apiService'
 import { trackEvent } from '../../services/analytics'
 
-export function IntegrationsScreen() {
+export function IntegrationsScreen({ navigation }: any) {
   const { getEntitlement } = useEntitlements()
   const { colors } = useTheme()
   const styles = useStyles()
@@ -63,19 +62,28 @@ export function IntegrationsScreen() {
     trackEvent('xero_disconnected')
   }
 
+  const header = (
+    <NavHeader
+      title="Integrations"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.accent} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
       </View>
     )
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      {header}
       <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title" style={styles.title}>Integrations</AppText>
-
         <View style={styles.card}>
           <View style={styles.row}>
             <AppText variant="bodyStrong">Xero Accounting</AppText>
@@ -99,7 +107,7 @@ export function IntegrationsScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -107,7 +115,6 @@ const useStyles = makeStyles((t) => ({
   container: { flex: 1, backgroundColor: t.colors.bg },
   content: { padding: t.space.ml },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: t.colors.bg },
-  title: { marginBottom: t.space.m },
   card: {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.control,

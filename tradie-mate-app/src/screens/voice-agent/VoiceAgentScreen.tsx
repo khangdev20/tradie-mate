@@ -1,19 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   View,
-  SafeAreaView,
   ScrollView,
   TextInput,
   Switch,
   ActivityIndicator,
   Alert,
 } from 'react-native'
-import { AppText, Button, makeStyles, useTheme } from '@tradiemate/ui-native'
+import { AppText, Button, makeStyles, useTheme, NavHeader } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import api from '../../services/apiService'
 import { trackEvent } from '../../services/analytics'
 
-export function VoiceAgentScreen() {
+export function VoiceAgentScreen({ navigation }: any) {
   const { getEntitlement } = useEntitlements()
   const { colors } = useTheme()
   const styles = useStyles()
@@ -60,18 +59,28 @@ export function VoiceAgentScreen() {
     }
   }
 
+  const header = (
+    <NavHeader
+      title="AI Voice Agent"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.accent} />
+      <View style={styles.container}>
+        {header}
+        <View style={styles.centered}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
       </View>
     )
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      {header}
       <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="title">AI Voice Agent</AppText>
         <AppText variant="body" tone="muted" style={styles.subtitle}>
           Configure Vapi to answer calls when you are on the tools. ACMA disclosure is required.
         </AppText>
@@ -109,7 +118,7 @@ export function VoiceAgentScreen() {
 
         <Button label="Save settings" onPress={save} loading={saving} style={styles.save} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
 

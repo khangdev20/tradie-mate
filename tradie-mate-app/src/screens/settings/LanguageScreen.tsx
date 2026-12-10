@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '../../constants/colors'
@@ -13,6 +12,7 @@ import { Typography } from '../../constants/typography'
 import { Spacing, Radius } from '../../constants/spacing'
 import { useLanguageStore } from '../../store/language.store'
 import { SupportedLocale } from '../../i18n/locale'
+import { NavHeader } from '@tradiemate/ui-native'
 
 const LANGUAGE_OPTIONS: Array<{
   value: SupportedLocale
@@ -29,13 +29,8 @@ export function LanguageScreen({ navigation }: any) {
   const resetLanguage = useLanguageStore((state) => state.resetLanguage)
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('language.title')}</Text>
-      </View>
+    <View style={styles.container}>
+      <NavHeader title={t('language.title')} onLeadingPress={() => navigation.goBack()} />
 
       <View style={styles.content}>
         {LANGUAGE_OPTIONS.map((option) => {
@@ -59,7 +54,7 @@ export function LanguageScreen({ navigation }: any) {
           <MaterialCommunityIcons name="cellphone" size={20} color={Colors.textMuted} />
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -67,26 +62,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    marginLeft: Spacing.sm,
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
   },
   content: {
     padding: Spacing.lg,

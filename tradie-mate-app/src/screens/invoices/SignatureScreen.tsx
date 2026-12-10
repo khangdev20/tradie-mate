@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   Alert,
   AccessibilityInfo,
@@ -18,6 +17,7 @@ import api from '../../services/apiService'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { saveOfflineSignature } from '../../offline/repositories/invoiceRepository'
+import { NavHeader } from '@tradiemate/ui-native'
 
 export function SignatureScreen({ route, navigation }: any) {
   const { invoiceId, amountCents = 15840 } = route.params
@@ -96,14 +96,8 @@ export function SignatureScreen({ route, navigation }: any) {
   `
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Customer Signature</Text>
-        <View style={{ width: 44 }} />
-      </View>
+    <View style={styles.container}>
+      <NavHeader title="Customer Signature" onLeadingPress={() => navigation.goBack()} />
 
       <View style={styles.content}>
         <Text style={styles.instructions}>
@@ -147,7 +141,7 @@ export function SignatureScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -155,26 +149,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: Spacing.lg,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 0.5,
-    borderColor: Colors.border,
-  },
-  backButton: {
-    padding: Spacing.xs,
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: Typography.sizes.heading,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textPrimary,
   },
   content: {
     flex: 1,

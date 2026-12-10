@@ -1,5 +1,6 @@
 // src/app/navigation/types.ts
 import type { NavigatorScreenParams } from '@react-navigation/native'
+import type { InvoiceSummary } from '../../screens/invoices/InvoiceDetailScreen'
 
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList> | undefined
@@ -48,6 +49,7 @@ export type JobsStackParamList = {
 
 export type InvoicesStackParamList = {
   InvoiceList: undefined
+  InvoiceDetail: { invoice: InvoiceSummary }
   InvoiceBuilder: { jobId: string }
   Signature: { invoiceId: string; amountCents: number }
   Payment: { invoiceId: string; amountCents: number }

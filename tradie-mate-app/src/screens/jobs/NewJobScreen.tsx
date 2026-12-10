@@ -6,6 +6,8 @@ import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { trackEvent } from '../../services/analytics'
 import api from '../../services/apiService'
+import { DateTimeField } from '../../components/shared/DateTimeField'
+import { nextHalfHour } from '../../utils/when'
 
 export function NewJobScreen({ navigation }: any) {
   const { isLimitReached } = useEntitlements()
@@ -16,7 +18,7 @@ export function NewJobScreen({ navigation }: any) {
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [scheduledAt, setScheduledAt] = useState(new Date().toISOString())
+  const [scheduledAt, setScheduledAt] = useState(() => nextHalfHour())
   const [durationMin, setDurationMin] = useState('60')
   const [loading, setLoading] = useState(false)
 
@@ -44,7 +46,7 @@ export function NewJobScreen({ navigation }: any) {
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       address: address.trim(),
-      scheduledAt,
+      scheduledAt: scheduledAt.toISOString(),
       estimatedDurationMin: parseInt(durationMin, 10) || 60,
       source: 'MANUAL',
     }
@@ -168,14 +170,7 @@ export function NewJobScreen({ navigation }: any) {
           containerStyle={{ marginBottom: 16 }}
         />
 
-        <TextField
-          label="Scheduled Date / Time"
-          placeholder="YYYY-MM-DD HH:MM"
-          value={scheduledAt}
-          onChangeText={setScheduledAt}
-          hint="Format: ISO Date String"
-          containerStyle={{ marginBottom: 16 }}
-        />
+        <DateTimeField label="When" value={scheduledAt} onChange={setScheduledAt} />
 
         <TextField
           label="Est. Duration (minutes)"

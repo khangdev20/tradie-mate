@@ -41,10 +41,7 @@ export function InvoiceScreen({ route, navigation }: any) {
   const { isConnected } = useNetworkState()
   const { triggerLight } = useHaptics()
 
-  const [items, setItems] = useState<LineItem[]>([
-    { id: '1', description: 'Labour 1hr', qty: 1, priceCents: 9500 },
-    { id: '2', description: 'Tap washer', qty: 2, priceCents: 800 },
-  ])
+  const [items, setItems] = useState<LineItem[]>([])
 
   const [customDesc, setCustomDesc] = useState('')
   const [customPrice, setCustomPrice] = useState('')
@@ -242,7 +239,6 @@ export function InvoiceScreen({ route, navigation }: any) {
       <Card tone="surface" padding="lg" style={styles.summaryContainer}>
         <KeyValue label="Subtotal" value={formatAUD(subtotal)} />
         <KeyValue label="GST (10%)" value={formatAUD(gst)} />
-        <AppText variant="caption" tone="warning" style={styles.gstTag}>GST FREE FOR APPRENTICES?</AppText>
         <KeyValue label="TOTAL" value={formatAUD(total)} strong valueTone="accent" divider={false} />
       </Card>
     </Screen>
@@ -306,8 +302,5 @@ const useStyles = makeStyles((t) => ({
   },
   summaryContainer: {
     marginBottom: t.space.l,
-  },
-  gstTag: {
-    marginBottom: t.space.s,
   },
 }))

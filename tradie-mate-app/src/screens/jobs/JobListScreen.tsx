@@ -14,10 +14,11 @@ import {
   AppText,
 } from '@tradiemate/ui-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { format, isToday, isTomorrow } from 'date-fns'
+import { format, isToday, isTomorrow, isPast } from 'date-fns'
 import api from '../../services/apiService'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { saveLocalJobs, getLocalJobs } from '../../offline/repositories/jobRepository'
+import { statusLabel } from '../../utils/statusLabel'
 
 const STATUS_FILTERS = ['ALL', 'UPCOMING', 'COMMUTING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
 
@@ -104,6 +105,7 @@ export function JobListScreen({ navigation }: any) {
       Today: [],
       Tomorrow: [],
       Upcoming: [],
+      Earlier: [],
     }
 
     jobList.forEach((job) => {
@@ -112,6 +114,8 @@ export function JobListScreen({ navigation }: any) {
         groups.Today.push(job)
       } else if (isTomorrow(scheduledDate)) {
         groups.Tomorrow.push(job)
+      } else if (isPast(scheduledDate)) {
+        groups.Earlier.push(job)
       } else {
         groups.Upcoming.push(job)
       }
@@ -121,6 +125,7 @@ export function JobListScreen({ navigation }: any) {
       { title: 'Today', data: groups.Today },
       { title: 'Tomorrow', data: groups.Tomorrow },
       { title: 'Upcoming', data: groups.Upcoming },
+      { title: 'Earlier', data: groups.Earlier },
     ].filter((g) => g.data.length > 0)
   }
 
@@ -161,7 +166,7 @@ export function JobListScreen({ navigation }: any) {
           renderItem={({ item }) => (
             <Chip
               role="radio"
-              label={item.charAt(0) + item.slice(1).toLowerCase()}
+              label={statusLabel(item)}
               selected={filter === item}
               onPress={() => setFilter(item)}
             />
@@ -216,7 +221,7 @@ export function JobListScreen({ navigation }: any) {
                     }
                     title={job.title}
                     subtitle={`${job.customerName || 'No Name'} · ${job.address}`}
-                    trailing={<StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />}
+                    trailing={<StatusText label={statusLabel(job.status)} tone={getStatusTone(job.status)} size="sm" />}
                     chevron
                     onPress={() => navigation.navigate('JobDetail', { jobId: job.id })}
                   />

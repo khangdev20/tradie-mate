@@ -9,31 +9,11 @@ import {
   StatusText,
   EmptyState,
   AppText,
-  type StatusTone,
 } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { format } from 'date-fns'
-
-interface Invoice {
-  id: string
-  invoiceNumber: string
-  status: 'DRAFT' | 'SENT' | 'PAID' | 'VOID' | 'OVERDUE'
-  totalCents: number
-  subtotalCents: number
-  gstCents: number
-  jobId: string | null
-  createdAt: string
-  dueAt: string | null
-  paidAt: string | null
-}
-
-const STATUS_TONES: Record<string, StatusTone> = {
-  PAID: 'positive',
-  SENT: 'warning',
-  DRAFT: 'neutral',
-  OVERDUE: 'danger',
-  VOID: 'neutral',
-}
+import { statusLabel } from '../../utils/statusLabel'
+import { INVOICE_STATUS_TONES, type InvoiceSummary as Invoice } from './InvoiceDetailScreen'
 
 function formatAUD(cents: number) {
   return new Intl.NumberFormat('en-AU', {
@@ -69,15 +49,23 @@ export function InvoiceListScreen({ navigation }: any) {
     loadInvoices()
   }, [loadInvoices])
 
+  // Statuses change on the payment screens, so read again on the way back (quietly).
+  useEffect(
+    () =>
+      navigation.addListener?.('focus', async () => {
+        const res = (await api.get('/invoices').catch(() => undefined)) as any
+        if (res?.success) setInvoices(res.data.invoices || [])
+      }),
+    [navigation],
+  )
+
   const onRefresh = () => {
     setRefreshing(true)
     loadInvoices()
   }
 
   const handlePressInvoice = (invoice: Invoice) => {
-    if (invoice.jobId) {
-      navigation.navigate('InvoiceDetail', { invoiceId: invoice.id })
-    }
+    navigation.navigate('InvoiceDetail', { invoice })
   }
 
   const renderInvoice = ({ item, index }: { item: Invoice; index: number }) => {
@@ -93,7 +81,7 @@ export function InvoiceListScreen({ navigation }: any) {
         trailing={
           <View style={styles.cardRight}>
             <AppText variant="bodyStrong">{formatAUD(item.totalCents)}</AppText>
-            <StatusText label={item.status} tone={STATUS_TONES[item.status] ?? 'neutral'} size="sm" />
+            <StatusText label={statusLabel(item.status)} tone={INVOICE_STATUS_TONES[item.status] ?? 'neutral'} size="sm" />
           </View>
         }
         chevron
@@ -107,7 +95,7 @@ export function InvoiceListScreen({ navigation }: any) {
     .reduce((sum, inv) => sum + inv.totalCents, 0)
 
   const totalPending = invoices
-    .filter(inv => inv.status === 'SENT' || inv.status === 'DRAFT')
+    .filter(inv => inv.status === 'SENT' || inv.status === 'DRAFT' || inv.status === 'OVERDUE')
     .reduce((sum, inv) => sum + inv.totalCents, 0)
 
   return (
@@ -163,6 +151,7 @@ const useStyles = makeStyles((t) => ({
   },
   summary: {
     marginBottom: t.space.sm,
+    paddingHorizontal: t.size.screenPadding,
   },
   loadingContainer: {
     flex: 1,

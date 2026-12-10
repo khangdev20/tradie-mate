@@ -1,9 +1,7 @@
 import React from 'react'
 import {
   View,
-  SafeAreaView,
   ScrollView,
-  TouchableOpacity,
   Alert,
 } from 'react-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
@@ -14,6 +12,7 @@ import {
   Icon,
   makeStyles,
   useTheme,
+  NavHeader,
 } from '@tradiemate/ui-native'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
@@ -51,18 +50,8 @@ export function SyncHealthScreen({ navigation }: any) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Icon name="arrowLeft" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <AppText variant="navTitle" style={styles.headerTitle}>Sync Health</AppText>
-      </View>
+    <View style={styles.container}>
+      <NavHeader title="Sync Health" onLeadingPress={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.statusCard}>
@@ -112,7 +101,7 @@ export function SyncHealthScreen({ navigation }: any) {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -120,23 +109,6 @@ const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
     backgroundColor: t.colors.bg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: t.space.l,
-    backgroundColor: t.colors.surface,
-    borderBottomWidth: 1,
-    borderColor: t.colors.hairline,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    marginLeft: t.space.sm,
   },
   content: {
     padding: t.space.l,

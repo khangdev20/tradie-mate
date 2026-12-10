@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Linking, TextInput, Alert, ActivityIndicator } from 'react-native'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { View, Linking, TextInput, Alert, ActivityIndicator, Image, KeyboardAvoidingView, Platform } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   useTheme,
   makeStyles,
   Screen,
   NavHeader,
-  Card,
+  ScreenFooter,
   Button,
   SectionLabel,
   StatusText,
@@ -20,11 +21,14 @@ import { useNetworkState } from '../../hooks/useNetworkState'
 import { startTracking, stopTracking, getCurrentPosition } from '../../services/location'
 import { useHaptics } from '@tradiemate/ui-native'
 import { trackEvent } from '../../services/analytics'
+import { statusLabel } from '../../utils/statusLabel'
+import { formatDuration, formatWhen } from '../../utils/when'
 
 export function JobDetailScreen({ route, navigation }: any) {
   const { jobId } = route.params
   const { colors } = useTheme()
   const styles = useStyles()
+  const insets = useSafeAreaInsets()
   const { isConnected } = useNetworkState()
   const { addToQueue, queue } = useOfflineQueue()
   const { triggerLight, triggerSuccess } = useHaptics()
@@ -33,7 +37,6 @@ export function JobDetailScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(false)
   const [notes, setNotes] = useState('')
   const [notesSaving, setNotesSaving] = useState(false)
-  const [photos] = useState<string[]>([])
   const notesSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Map Routing parameters
@@ -41,6 +44,14 @@ export function JobDetailScreen({ route, navigation }: any) {
   const [routePolyline, setRoutePolyline] = useState<string | null>(null)
   const [etaMins, setEtaMins] = useState<number | null>(null)
   const [etaStatus, setEtaStatus] = useState<'LIVE' | 'STALE' | 'NO SIGNAL' | 'ROUTE UNAVAILABLE'>('LIVE')
+
+  const destinationCoords = useMemo(() => {
+    const latitude = parseFloat(job?.lat)
+    const longitude = parseFloat(job?.lng)
+    // The API saves 0,0 when it could not find the address, so that is "no location" too
+    const found = Number.isFinite(latitude) && Number.isFinite(longitude) && (latitude !== 0 || longitude !== 0)
+    return found ? { latitude, longitude } : null
+  }, [job?.lat, job?.lng])
 
   const loadJob = useCallback(async () => {
     try {
@@ -57,11 +68,6 @@ export function JobDetailScreen({ route, navigation }: any) {
       if (res && res.success) {
         setJob(res.data)
         setNotes(res.data.notes || '')
-
-        // Set fallback coordinates until GPS resolves
-        const destLat = parseFloat(res.data.lat) || -27.4698
-        const destLng = parseFloat(res.data.lng) || 153.0251
-        setTradieCoords((prev) => prev ?? { latitude: destLat + 0.015, longitude: destLng - 0.015 })
       }
     } catch (error) {
       console.warn('Failed to load job details:', error)
@@ -114,16 +120,18 @@ export function JobDetailScreen({ route, navigation }: any) {
 
   // Map directions lookup
   useEffect(() => {
-    if (!job || !tradieCoords) return
+    // Only a real position and a real job location can give a commute time
+    if (!tradieCoords) return
+    if (!destinationCoords) {
+      if (job) setEtaStatus('ROUTE UNAVAILABLE')
+      return
+    }
 
     const fetchRoute = async () => {
       try {
-        const destLat = parseFloat(job.lat) || -33.8915
-        const destLng = parseFloat(job.lng) || 151.2503
-
         const res = await api.post('/maps/route', {
           origin: { latitude: tradieCoords.latitude, longitude: tradieCoords.longitude },
-          destination: { latitude: destLat, longitude: destLng },
+          destination: destinationCoords,
         }) as any
 
         if (res && res.success) {
@@ -142,7 +150,7 @@ export function JobDetailScreen({ route, navigation }: any) {
     } else {
       setEtaStatus('NO SIGNAL')
     }
-  }, [job, tradieCoords, isConnected])
+  }, [job, tradieCoords, destinationCoords, isConnected])
 
   const handleStatusTransition = async (newStatus: string) => {
     if (!job) return
@@ -237,9 +245,11 @@ export function JobDetailScreen({ route, navigation }: any) {
 
   const { text: slideText, action: slideAction } = getSlideTextAndAction()
 
+  const plainHeader = <NavHeader title="Job" onLeadingPress={() => navigation.goBack()} />
+
   if (loading) {
     return (
-      <Screen>
+      <Screen header={plainHeader}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.accent} />
         </View>
@@ -249,7 +259,7 @@ export function JobDetailScreen({ route, navigation }: any) {
 
   if (!job) {
     return (
-      <Screen>
+      <Screen header={plainHeader}>
         <View style={styles.center}>
           <AppText tone="muted">Unable to load job details.</AppText>
         </View>
@@ -258,171 +268,137 @@ export function JobDetailScreen({ route, navigation }: any) {
   }
 
   const hasUnsyncedStatus = queue.some(item => item.action === 'UPDATE_STATUS' && item.payload.jobId === jobId)
+  const photos: string[] = job.photos ?? []
+  const timing = [
+    job.scheduledAt ? formatWhen(new Date(job.scheduledAt)) : '',
+    job.estimatedDurationMin ? formatDuration(job.estimatedDurationMin) : '',
+  ].filter(Boolean).join(' · ')
+
+  const primaryAction = slideText ? (
+    <SlideAction label={slideText} onComplete={slideAction} />
+  ) : job.status === 'COMPLETED' ? (
+    <Button label="Generate Invoice" size="lg" onPress={() => navigation.navigate('Invoice', { jobId: job.id })} />
+  ) : null
 
   return (
-    <Screen
-      scroll
-      header={
-        <NavHeader
-          title="Job Details"
-          onLeadingPress={() => navigation.goBack()}
-          right={
-            <View style={styles.badgeRow}>
-              {hasUnsyncedStatus && (
-                <View style={styles.unsyncedIcon}>
-                  <Icon name="wifiOff" size={16} color={colors.warnText} />
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
+      <Screen
+        scroll
+        contentStyle={[styles.content, !primaryAction && { paddingBottom: insets.bottom + 24 }]}
+        header={
+          <NavHeader
+            title="Job"
+            onLeadingPress={() => navigation.goBack()}
+            right={
+              hasUnsyncedStatus ? (
+                <View style={styles.unsyncedIcon} accessible accessibilityLabel="Status change waiting to sync">
+                  <Icon name="wifiOff" size={20} color={colors.warnText} />
                 </View>
-              )}
-              <StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />
-            </View>
-          }
-        />
-      }
-    >
-      {/* Client details card */}
-      <Card tone="surface" padding="lg" style={styles.clientCard}>
-        <AppText variant="caption" tone="muted" style={styles.clientLabel}>CUSTOMER</AppText>
-        <AppText variant="navTitle" style={styles.clientName}>{job.customerName || 'No customer name'}</AppText>
-        <AppText variant="label" tone="muted" style={styles.clientPhone}>{job.customerPhone || 'No contact phone'}</AppText>
+              ) : undefined
+            }
+          />
+        }
+        footer={primaryAction ? <ScreenFooter divider>{primaryAction}</ScreenFooter> : undefined}
+      >
+        <View style={styles.summary}>
+          <View style={styles.statusRow}>
+            <StatusText label={statusLabel(job.status)} tone={getStatusTone(job.status)} size="sm" />
+            {timing ? <AppText variant="label" tone="muted" style={styles.timing}>{timing}</AppText> : null}
+          </View>
+          <AppText variant="title" accessibilityRole="header">{job.title}</AppText>
+          <AppText tone="muted">{job.address}</AppText>
+          <AppText tone="muted">{job.customerName || 'No customer name'}</AppText>
+        </View>
 
         <View style={styles.contactButtons}>
           <Button
-            label="Call Client"
+            label="Call"
             icon="phone"
             variant="secondary"
-            size="md"
+            size="lg"
             style={styles.contactButton}
-            onPress={() => {
-              if (job.customerPhone) Linking.openURL(`tel:${job.customerPhone}`)
-            }}
+            disabled={!job.customerPhone}
+            onPress={() => Linking.openURL(`tel:${job.customerPhone}`)}
           />
           <Button
-            label="SMS Client"
+            label="Message"
             icon="message"
             variant="secondary"
-            size="md"
+            size="lg"
             style={styles.contactButton}
-            onPress={() => {
-              if (job.customerPhone) Linking.openURL(`sms:${job.customerPhone}`)
-            }}
+            disabled={!job.customerPhone}
+            onPress={() => Linking.openURL(`sms:${job.customerPhone}`)}
           />
         </View>
-      </Card>
 
-      {/* Maps panel */}
-      <View style={styles.section}>
-        <SectionLabel label="Job Location" style={styles.sectionLabel} />
-        <AppText variant="label" tone="muted" style={styles.addressText}>{job.address}</AppText>
         <TradieMapView
           tradieCoords={tradieCoords}
-          destinationCoords={{ latitude: parseFloat(job.lat) || -33.8915, longitude: parseFloat(job.lng) || 151.2503 }}
+          destinationCoords={destinationCoords}
           polyline={routePolyline}
           etaMins={etaMins}
           etaStatus={etaStatus}
         />
-      </View>
 
-      {/* Job Notes */}
-      <View style={styles.section}>
-        <View style={styles.notesHeader}>
-          <SectionLabel label="Job Notes" />
-          {notesSaving && (
-            <AppText variant="caption" tone="muted" style={styles.savingText}>Saving...</AppText>
-          )}
-        </View>
-        <TextInput
-          style={styles.notesInput}
-          multiline
-          placeholder="Add specific job issues, requirements, or list materials used..."
-          value={notes}
-          onChangeText={handleNotesChange}
-          onEndEditing={saveNotes}
-          placeholderTextColor={colors.textSubtle}
-          accessibilityLabel="Job notes"
-        />
-      </View>
-
-      {/* Photos grid */}
-      <View style={styles.section}>
-        <View style={styles.photoHeaderRow}>
-          <SectionLabel label="Photos" />
-          <Button label="Add Photo" icon="camera" variant="text" size="sm" />
-        </View>
-
-        <View style={styles.photoGrid}>
-          {photos.length === 0 ? (
-            <Card tone="fill" padding="md" style={styles.noPhotosBox}>
-              <AppText variant="label" tone="muted" align="center">No photos attached to job yet</AppText>
-            </Card>
-          ) : (
-            photos.map((uri, idx) => (
-              <View key={idx} style={styles.photoItem} />
-            ))
-          )}
-        </View>
-      </View>
-
-      {/* Slide Action Confirmation footer */}
-      {slideText ? (
-        <View style={styles.sliderContainer}>
-          <SlideAction label={slideText} onComplete={slideAction} />
-        </View>
-      ) : job.status === 'COMPLETED' ? (
-        <Card tone="ctaTint" padding="lg" style={styles.completedBox}>
-          <Icon name="checkCircle" size={32} color={colors.positiveDot} />
-          <AppText variant="bodyStrong" tone="accent" style={styles.completedText}>Job Finished & Completed</AppText>
-          <Button
-            label="Generate Invoice"
-            size="md"
-            onPress={() => navigation.navigate('Invoice', { jobId: job.id })}
+        <View>
+          <View style={styles.notesHeader}>
+            <SectionLabel label="Notes" />
+            {notesSaving && (
+              <AppText variant="caption" tone="muted" style={styles.savingText}>Saving...</AppText>
+            )}
+          </View>
+          <TextInput
+            style={styles.notesInput}
+            multiline
+            placeholder="Add specific job issues, requirements, or list materials used..."
+            value={notes}
+            onChangeText={handleNotesChange}
+            onEndEditing={saveNotes}
+            placeholderTextColor={colors.textSubtle}
+            accessibilityLabel="Job notes"
           />
-        </Card>
-      ) : null}
-    </Screen>
+        </View>
+
+        {photos.length > 0 ? (
+          <View>
+            <SectionLabel label="Photos" style={styles.sectionLabel} />
+            <View style={styles.photoGrid}>
+              {photos.map((uri, i) => (
+                <Image
+                  key={uri}
+                  source={{ uri }}
+                  style={styles.photoItem}
+                  accessible
+                  accessibilityLabel={`Job photo ${i + 1} of ${photos.length}`}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </Screen>
+    </KeyboardAvoidingView>
   )
 }
 
 const useStyles = makeStyles((t) => ({
+  flex: { flex: 1 },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  content: { paddingTop: t.space.m, paddingBottom: t.space.l, gap: t.space.l },
   unsyncedIcon: {
-    marginRight: 8,
+    width: t.size.touch,
+    height: t.size.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  clientCard: {
-    marginBottom: t.space.l,
-  },
-  clientLabel: {
-    letterSpacing: 1,
-    marginBottom: t.space.xs,
-  },
-  clientName: {
-    marginBottom: 4,
-  },
-  clientPhone: {
-    marginBottom: t.space.m,
-  },
-  contactButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: t.space.s,
-  },
-  contactButton: {
-    flex: 0.48,
-  },
-  section: {
-    marginBottom: t.space.l,
-  },
+  summary: { gap: t.space.xs },
+  statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space.s },
+  timing: { flexShrink: 1 },
+  contactButtons: { flexDirection: 'row', gap: t.space.sm },
+  contactButton: { flex: 1 },
   sectionLabel: {
-    marginBottom: t.space.s,
-  },
-  addressText: {
     marginBottom: t.space.s,
   },
   notesHeader: {
@@ -443,38 +419,15 @@ const useStyles = makeStyles((t) => ({
     fontSize: 14,
     color: t.colors.text,
   },
-  photoHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: t.space.s,
-  },
   photoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-  },
-  noPhotosBox: {
-    width: '100%',
-    minHeight: 80,
-    justifyContent: 'center',
+    gap: t.space.sm,
   },
   photoItem: {
     width: 80,
     height: 80,
     borderRadius: t.radius.control,
     backgroundColor: t.colors.fill,
-    marginRight: t.space.sm,
-  },
-  sliderContainer: {
-    marginVertical: t.space.l,
-  },
-  completedBox: {
-    alignItems: 'center',
-    marginVertical: t.space.l,
-    gap: t.space.sm,
-  },
-  completedText: {
-    marginTop: t.space.s,
-    marginBottom: t.space.m,
   },
 }))
