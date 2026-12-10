@@ -7,7 +7,6 @@ import {
   DashboardTable,
   DashInput,
   StatusDot,
-  TornPanel,
   Button,
   ButtonLink,
   StatusText,
@@ -50,22 +49,22 @@ export function DomainSetup() {
   const intentKey = useRef("");
 
   if (session.role !== "owner") {
-    return <div className="mt-6"><ForbiddenState message="Only the owner can manage domains." /></div>;
+    return <div><ForbiddenState message="Only the owner can manage domains." /></div>;
   }
   if (sites.isLoading || domains.isLoading) {
-    return <div className="mt-6"><LoadingState label="Loading domains" /></div>;
+    return <div><LoadingState label="Loading domains" /></div>;
   }
   if (sites.error) {
-    return <div className="mt-6"><ErrorState message={sites.error.message} onRetry={() => sites.refetch()} /></div>;
+    return <div><ErrorState message={sites.error.message} onRetry={() => sites.refetch()} /></div>;
   }
   if (domains.error) {
     if (domains.error instanceof PanelApiError && domains.error.code === "PLAN_MISSING") {
-      return <div className="mt-6"><PlanMissingState plan="website" /></div>;
+      return <div><PlanMissingState plan="website" /></div>;
     }
-    return <div className="mt-6"><ErrorState message={domains.error.message} onRetry={() => domains.refetch()} /></div>;
+    return <div><ErrorState message={domains.error.message} onRetry={() => domains.refetch()} /></div>;
   }
   if (!siteId) {
-    return <div className="mt-6"><ErrorState message="Create a site first, then add a domain." /></div>;
+    return <div><ErrorState message="Create a site first, then add a domain." /></div>;
   }
 
   const items = (domains.data?.items ?? []).filter((d) => d.status !== "removed");
@@ -100,14 +99,14 @@ export function DomainSetup() {
   const busy = create.isPending || verify.isPending || setPrimary.isPending || remove.isPending;
 
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(180px,270px)_minmax(0,700px)]">
-      <ol aria-label="Domain setup steps" className="space-y-2">
+    <div className="grid items-start gap-4 lg:grid-cols-[200px_minmax(0,700px)]">
+      <ol aria-label="Domain setup steps" className="text-[13px]">
         {steps.map((label, index) => {
           const done = index < stepIndex || selected?.status === "active";
           const current = index === stepIndex && selected?.status !== "active";
           return (
-            <li key={label} aria-current={current ? "step" : undefined} className={cn("flex min-h-11 items-center gap-3", current ? "font-semibold" : "text-tm-muted")}>
-              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border text-[12px]", done ? "border-tm-cta bg-tm-cta text-tm-surface" : "border-tm-hairline-strong")}>{index + 1}</span>
+            <li key={label} aria-current={current ? "step" : undefined} className={cn("flex min-h-8 items-center gap-2", current ? "font-semibold" : "text-tm-muted")}>
+              <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border text-[11px]", done ? "border-tm-cta bg-tm-cta text-tm-surface" : "border-tm-hairline-strong")}>{index + 1}</span>
               {label}{done ? <span className="sr-only">, complete</span> : null}
             </li>
           );
@@ -115,11 +114,11 @@ export function DomainSetup() {
       </ol>
       <div className="min-w-0">
         {items.length === 0 ? (
-          <DashCard className="p-6 sm:p-8">
+          <DashCard>
             <CardHeading lead="You need to own it already. Most tradies buy one from a domain provider such as VentraIP or GoDaddy.">What is your web address?</CardHeading>
-            <form className="mt-5" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
+            <form className="mt-4" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
               <DashInput label="Domain" value={hostname} required autoComplete="off" onChange={(event) => setHostname(event.target.value)} />
-              <div className="mt-5 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button><ButtonLink href="/dashboard" variant="secondary">Back to overview</ButtonLink></div>
+              <div className="mt-4 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button><ButtonLink href="/dashboard" variant="secondary">Back to overview</ButtonLink></div>
             </form>
             {create.error && <p role="alert" className="mt-4 text-[13px] text-tm-danger-text">{create.error.message}</p>}
           </DashCard>
@@ -143,7 +142,7 @@ export function DomainSetup() {
                     <StatusDot tone={STATUS_TONE[selected.status]} />{STATUS_TEXT[selected.status]}
                   </span>
                 </div>
-                <div className="mt-6">
+                <div className="mt-4">
                   <DashboardTable label="DNS records" columns={["Type", "Name", "Value", "Copy"].map((header) => ({ header }))}
                     rows={selected.dnsRecords.map((r) => [r.type, r.name, <code key="value">{r.value}</code>,
                       <Button key="copy" size="sm" variant="outline" aria-label={`Copy ${r.type} record`} onClick={() => void copy(r.name, r.value)}>
@@ -151,7 +150,7 @@ export function DomainSetup() {
                       </Button>])} />
                 </div>
                 {selected.status === "error" && (
-                  <p role="alert" className="mt-5 rounded-[12px] bg-tm-domain-warn-bg px-[18px] py-4 text-[14px] leading-[21px] text-tm-os-team-warn-text">
+                  <p role="alert" className="mt-4 rounded-tm-os-card bg-tm-domain-warn-bg px-3.5 py-3 text-[13px] leading-[19px] text-tm-os-team-warn-text">
                     <strong className="font-semibold">We can&apos;t verify this domain yet.</strong> {selected.errorCode ?? "Check the records and try again."} DNS changes can take up to a few hours.
                   </p>
                 )}
@@ -172,19 +171,18 @@ export function DomainSetup() {
                   <Button variant="secondary" disabled={busy} onClick={() => open({ kind: "remove", domainId: selected.id })}>Remove</Button>
                 </div>
                 {selected.status === "active" && (
-                  <TornPanel className="mt-5">
+                  <div className="mt-4 border-t border-tm-os-line pt-3">
                     <StatusText>DOMAIN LIVE</StatusText>
-                    <h2 className="my-3 text-2xl font-semibold">{selected.hostname}</h2>
-                    <p className="mt-3 text-tm-muted">The old TradieMate address now sends people to your domain.</p>
-                  </TornPanel>
+                    <p className="mt-1 text-[13px] text-tm-muted">The old TradieMate address now sends people to your domain.</p>
+                  </div>
                 )}
               </DashCard>
             ) : (
-              <DashCard className="p-6 sm:p-8">
+              <DashCard>
                 <CardHeading lead="You need to own it already.">Add another domain</CardHeading>
-                <form className="mt-5" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
+                <form className="mt-4" onSubmit={(event) => { event.preventDefault(); open({ kind: "create", hostname }); }}>
                   <DashInput label="Domain" value={hostname} required autoComplete="off" onChange={(event) => setHostname(event.target.value)} />
-                  <div className="mt-5 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button></div>
+                  <div className="mt-4 flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Continue</Button></div>
                 </form>
                 {create.error && <p role="alert" className="mt-4 text-[13px] text-tm-danger-text">{create.error.message}</p>}
               </DashCard>

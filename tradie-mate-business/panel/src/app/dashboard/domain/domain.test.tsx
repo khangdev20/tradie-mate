@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { isOsPanelRoute } from '@tradiemate/ui'
 import { DomainSetup } from './DomainSetup'
 
 const state = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'manager' }))
@@ -47,6 +48,10 @@ function renderPage() {
 afterEach(() => { vi.unstubAllGlobals(); state.role = 'owner' })
 
 describe('Domain setup (real flow)', () => {
+  it('uses the compact control-panel shell like the other sidebar screens (ADR-0048)', () => {
+    expect(isOsPanelRoute('/dashboard/domain')).toBe(true)
+  })
+
   it('forbidden for manager', async () => {
     state.role = 'manager'
     mockFetch({ items: [] })
@@ -78,6 +83,7 @@ describe('Domain setup (real flow)', () => {
     mockFetch({ items: [domain('active')] })
     renderPage()
     await waitFor(() => expect(screen.getByText('DOMAIN LIVE')).toBeTruthy())
+    expect(screen.getAllByRole('heading', { name: 'davesplumbing.com.au' })).toHaveLength(1)
   })
 
   it('verify rate-limit shows retry time', async () => {
