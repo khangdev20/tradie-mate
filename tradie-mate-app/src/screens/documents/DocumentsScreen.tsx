@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
+  AccessibilityInfo,
   View,
   Text,
   ScrollView,
@@ -9,9 +10,11 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native'
+import { pick, types, errorCodes, isErrorWithCode } from '@react-native-documents/picker'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Colors } from '../../constants/colors'
 import api from '../../services/apiService'
+import { useNetworkState } from '../../hooks/useNetworkState'
 import { NavHeader } from '@tradiemate/ui-native'
 
 interface TradeDocument {
@@ -58,17 +61,55 @@ const REQUIRED_DOC_TYPES = [
   'POLICE_CHECK',
 ] as const
 
+const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+
+const MSG_TOO_LARGE = 'File is too large. Choose a file under 20 MB.'
+const MSG_WRONG_TYPE = 'Unsupported file type. Choose a JPEG, PNG, WEBP, or PDF file.'
+const MSG_STORAGE_UNAVAILABLE = 'Upload isn’t available right now. Try again later.'
+
+function inferMimeFromName(name?: string | null): string | null {
+  const lower = (name ?? '').toLowerCase()
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  if (lower.endsWith('.pdf')) return 'application/pdf'
+  return null
+}
+
+function defaultFileName(docType: string, mimeType: string): string {
+  const ext =
+    mimeType === 'application/pdf'
+      ? 'pdf'
+      : mimeType === 'image/png'
+        ? 'png'
+        : mimeType === 'image/webp'
+          ? 'webp'
+          : 'jpg'
+  return `${docType.toLowerCase()}.${ext}`
+}
+
+function uploadErrorMessage(err: any): string {
+  if (err?.status === 413 || err?.code === 'FILE_TOO_LARGE') return MSG_TOO_LARGE
+  if (err?.status === 415 || err?.code === 'UNSUPPORTED_MEDIA_TYPE') return MSG_WRONG_TYPE
+  if (err?.status === 502 || err?.code === 'STORAGE_ERROR') return MSG_STORAGE_UNAVAILABLE
+  return err?.message || 'Couldn’t upload the document. Please try again.'
+}
+
 export function DocumentsScreen({ navigation }: any) {
   const [documents, setDocuments] = useState<TradeDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [uploadingType, setUploadingType] = useState<string | null>(null)
+  const { isConnected } = useNetworkState()
+  const offline = isConnected === false
 
   const fetchDocuments = useCallback(async () => {
     try {
-      const res = await api.get('/documents') as any
+      const res = (await api.get('/documents')) as any
       setDocuments(res?.data?.documents ?? [])
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.error?.message || 'Failed to load documents.')
+      Alert.alert('Error', err?.message || err?.response?.data?.error?.message || 'Failed to load documents.')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -84,23 +125,57 @@ export function DocumentsScreen({ navigation }: any) {
     fetchDocuments()
   }, [fetchDocuments])
 
-  const handleUpload = useCallback(async (docType: string) => {
-    Alert.alert(
-      `Upload ${DOC_TYPE_LABELS[docType]}`,
-      'Choose a photo or PDF from your device.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Choose File',
-          onPress: async () => {
-            // File selection is disabled (document-picker was removed for login testing).
-            // Restore file selection after switching to @react-native-documents/picker.
-            Alert.alert('Tạm tắt', 'Chọn tệp đang tạm tắt trong bản build test.')
-          },
-        },
-      ],
-    )
+  const reportUploadError = useCallback((message: string) => {
+    AccessibilityInfo.announceForAccessibility(`Upload failed. ${message}`)
+    Alert.alert('Upload failed', message)
   }, [])
+
+  const handleUpload = useCallback(
+    async (docType: string) => {
+      if (offline || uploadingType) return
+      try {
+        const [picked] = await pick({
+          type: [types.pdf, types.images],
+          mode: 'import',
+        })
+        if (!picked) return
+
+        if (typeof picked.size === 'number' && picked.size > MAX_FILE_SIZE_BYTES) {
+          reportUploadError(MSG_TOO_LARGE)
+          return
+        }
+
+        const mimeType = picked.type || inferMimeFromName(picked.name)
+        if (!mimeType || !ALLOWED_MIMES.has(mimeType)) {
+          reportUploadError(MSG_WRONG_TYPE)
+          return
+        }
+
+        const formData = new FormData()
+        formData.append('documentType', docType)
+        formData.append('file', {
+          uri: picked.uri,
+          name: picked.name || defaultFileName(docType, mimeType),
+          type: mimeType,
+        } as any)
+
+        setUploadingType(docType)
+        await api.post('/documents/upload', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        await fetchDocuments()
+        AccessibilityInfo.announceForAccessibility(`${DOC_TYPE_LABELS[docType] ?? 'Document'} uploaded.`)
+      } catch (err: any) {
+        if (isErrorWithCode(err) && err.code === errorCodes.OPERATION_CANCELED) {
+          return
+        }
+        reportUploadError(uploadErrorMessage(err))
+      } finally {
+        setUploadingType(null)
+      }
+    },
+    [offline, uploadingType, fetchDocuments, reportUploadError],
+  )
 
   const getDocumentForType = (docType: string) =>
     documents.find((d) => d.docType === docType)
@@ -131,15 +206,22 @@ export function DocumentsScreen({ navigation }: any) {
       {header}
       <ScrollView
         style={styles.container}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />}
       >
         <Text style={styles.headerSubtitle}>Verify your credentials to unlock all features.</Text>
 
+        {offline && (
+          <View style={styles.offlineCard}>
+            <MaterialCommunityIcons name="wifi-off" size={18} color={Colors.textMuted} />
+            <Text style={styles.offlineText}>Connect to upload documents.</Text>
+          </View>
+        )}
+
         {/* Progress Bar */}
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressLabel}>Verification Progress</Text>
+            <Text style={styles.progressLabel} accessibilityRole="header">Verification Progress</Text>
             <Text style={styles.progressPercent}>{progressPercent}%</Text>
           </View>
           <View style={styles.progressTrack}>
@@ -189,16 +271,27 @@ export function DocumentsScreen({ navigation }: any) {
                 </View>
 
                 <TouchableOpacity
-                  style={styles.uploadButton}
+                  style={[styles.uploadButton, (offline || uploadingType !== null) && styles.uploadButtonDisabled]}
                   onPress={() => handleUpload(docType)}
+                  disabled={offline || uploadingType !== null}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${doc ? 'Replace' : 'Upload'} ${label}`}
+                  accessibilityHint={offline ? 'Connect to upload' : 'Choose a JPEG, PNG, WEBP, or PDF up to 20 MB'}
+                  accessibilityState={{ disabled: offline || uploadingType !== null, busy: uploadingType === docType }}
                 >
-                  <MaterialCommunityIcons
-                    name={doc ? 'refresh' : 'upload-outline'}
-                    size={18}
-                    color={Colors.cta}
-                  />
-                  <Text style={styles.uploadButtonText}>{doc ? 'Replace' : 'Upload'}</Text>
+                  {uploadingType === docType ? (
+                    <ActivityIndicator size="small" color={Colors.cta} />
+                  ) : (
+                    <>
+                      <MaterialCommunityIcons
+                        name={doc ? 'refresh' : 'upload-outline'}
+                        size={18}
+                        color={Colors.cta}
+                      />
+                      <Text style={styles.uploadButtonText}>{doc ? 'Replace' : 'Upload'}</Text>
+                    </>
+                  )}
                 </TouchableOpacity>
               </View>
             )
@@ -222,6 +315,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  offlineCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: Colors.elevated,
+    borderRadius: 10,
+    borderWidth: 0.5,
+    borderColor: Colors.border,
+  },
+  offlineText: {
+    fontSize: 13,
+    color: Colors.textMuted,
   },
   centered: {
     flex: 1,
@@ -332,6 +445,7 @@ const styles = StyleSheet.create({
   uploadButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -339,6 +453,10 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: Colors.cta,
     minHeight: 44,
+    minWidth: 44,
+  },
+  uploadButtonDisabled: {
+    opacity: 0.45,
   },
   uploadButtonText: {
     fontSize: 13,
