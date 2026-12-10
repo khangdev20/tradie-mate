@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AppCard, AppButton, EmptyState, StatusBadge } from "@tradiemate/ui";
 import { Icon } from "@/components/icons";
-import { apiPost } from "@/lib/api";
 
 type DispatchJob = {
   id: string;
@@ -38,11 +37,6 @@ export function EnterprisePortalPage() {
       return json.data as { jobs: DispatchJob[] };
     },
     enabled: false,
-  });
-
-  const dispatch = useMutation({
-    mutationFn: (jobId: string) =>
-      apiPost(`/enterprise/jobs/${jobId}/dispatch`, { tradieId: "auto" }),
   });
 
   const jobs = data?.jobs ?? [];
@@ -113,16 +107,9 @@ export function EnterprisePortalPage() {
                     {job.propertyAddress}
                   </p>
                   <p className="text-caption text-stone mt-1">
-                    Scheduled {new Date(job.scheduledAt).toLocaleString("en-AU")}
+                    Dispatched {new Date(job.scheduledAt).toLocaleString("en-AU")}
                   </p>
                 </div>
-                <AppButton
-                  size="sm"
-                  onClick={() => dispatch.mutate(job.id)}
-                  disabled={dispatch.isPending}
-                >
-                  Dispatch
-                </AppButton>
               </div>
             </AppCard>
           ))}

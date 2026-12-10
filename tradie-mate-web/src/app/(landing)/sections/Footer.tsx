@@ -10,7 +10,7 @@ export function Footer() {
         <div className={s.muted} style={{ fontSize: '14px', marginTop: '4px' }}>TradieMate is a software platform. Tradies are independent businesses.</div>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '28px' }}>
-        <div className={s.flinks}><Link href='/marketplace'>Find a tradie</Link><Link href='#'>Privacy</Link><Link href='#'>Terms</Link><Link href='#'>Contact</Link></div>
+        <div className={s.flinks}><Link href='#'>Privacy</Link><Link href='#'>Terms</Link><Link href='#'>Contact</Link></div>
         <div className={s.muted} style={{ fontSize: '14px' }}>Made in Brisbane</div>
       </div>
     </div>
