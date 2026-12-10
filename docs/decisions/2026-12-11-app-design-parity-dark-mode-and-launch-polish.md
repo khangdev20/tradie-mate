@@ -171,14 +171,14 @@ Build order (one commit or small group per slice, TDD red→green, full checks +
 ---
 
 ## 4. Verification Plan
-- [ ] Per slice (TDD): write failing tests first, implement minimal changes, run:
-  - `tradie-mate-app`: `npm run type-check`, `npm run lint` (0 errors), `npm test -- --runInBand`
-  - `packages/ui-native`: `npx jest` (including `contrast.test.ts` and `parity.test.ts`) whenever any shared component/token changes
-  - `tradie-mate-api`: `npm run type-check`, `npm test` (confirm no regression; plus new tests if Slice 7 is approved)
-- [ ] Release build on iPhone 17 simulator (`AE561EA7-2AED-499B-8063-3278D51BE8A3`) + read-only Maestro flow capturing **both Light and Dark** screenshots for every modified screen, compared side-by-side against rendered `docs/design/*.dc.html` boards (zero real writes on shared Neon data).
-- [ ] Update `docs/design/app-wired-vs-design-audit.md` matrix so every in-scope board reflects its final verified status (`khớp` or documented gap).
-- [ ] N/A Playwright Web (unless Slice 7 approves a public web quote-accept page, in which case Playwright Accessibility Tree snapshot will be required).
-- [ ] VoiceOver on physical iPhone & Android: tracked as unverified unless explicitly tested on device.
+- [x] Per slice (TDD): write failing tests first, implement minimal changes, run:
+  - `tradie-mate-app`: `npm run type-check` PASS, `npm run lint` (0 errors, 27 warnings), `npm test -- --runInBand` (32/32 suites, 281/281 tests PASS)
+  - `packages/ui-native`: `npx jest` (43/43 suites, 395/395 tests PASS including `contrast.test.ts` and `parity.test.ts`)
+  - `tradie-mate-api`: `npm run type-check` PASS, `npm test` (41 passed | 13 skipped DB integration, 210 passed | 61 skipped)
+- [x] Release build on iPhone 17 simulator (`AE561EA7-2AED-499B-8063-3278D51BE8A3`) + read-only Maestro flow capturing **both Light and Dark** screenshots for 20 live screens, compared side-by-side against rendered `docs/design/*.dc.html` boards (zero real writes on shared Neon data; simulator reset to Light).
+- [x] Update `docs/design/app-wired-vs-design-audit.md` matrix so every in-scope board reflects its final verified status (`khớp` or documented gap).
+- [x] N/A Playwright Web (Option A approved; Slice 7 deferred to separate ADR).
+- [ ] VoiceOver on physical iPhone & Android: tracked as unverified (no physical device / Android emulator tested).
 
 ---
 
