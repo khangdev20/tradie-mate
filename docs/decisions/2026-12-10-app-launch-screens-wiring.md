@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date created:** 2026-12-10
-- **Status:** `STATUS: PENDING_HUMAN_APPROVAL`
+- **Status:** `STATUS: APPROVED`
 - **Scope of impact:** `tradie-mate-app` (screens, navigation, i18n, one native dependency for item 6) · `tradie-mate-api` (none planned) · `tradie-mate-web` (record only, §6)
 - **Related spec:** `docs/specs/2026-12-05-b8-launch-slices-1-2-trust-and-expenses-tax.md`
 - **Related:** ADR-0015 (scope freeze, B3/B4/B8, §4), ADR-0047 (expenses + tax report, approved), ADR-0049 (app design parity), ADR-0003 (Marketplace removal), Auth step 1 hardening (`2026-11-30-auth-step-1-hardening.md`), `docs/TradieMate — Feature Guide and Product Specification.md` (Group C)
@@ -131,10 +131,10 @@ Order: **Expenses → Tax report → Mark paid → Payout history → Documents 
 ---
 
 ## 5. Human Sign-off
-- **Decision:** `PENDING_HUMAN_APPROVAL`
-- **Approver:** `<Name / Handle>`
-- **Date approved:** `<YYYY-MM-DD>`
-- **Notes / Attached conditions:** `<None / Details of requested changes>`
+- **Decision:** `APPROVED`
+- **Approver:** `Khang Vo`
+- **Date approved:** `2026-12-10`
+- **Notes / Attached conditions:** Approved as written. Build order: Expenses → Tax report → Mark paid → payout history → documents upload; one commit (or small group) per item. Items 3, 5, 8 and 9 stay out.
 
 ---
 
