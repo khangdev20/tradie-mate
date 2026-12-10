@@ -19,6 +19,9 @@ export async function mapRoutes(fastify: FastifyInstance) {
     }
 
     const geocode = await MapboxService.geocodeAddress(address)
+    if (!geocode) {
+      throw new AppError('No map match for this address.', 404, 'GEOCODE_NOT_FOUND')
+    }
 
     return {
       success: true,
@@ -46,6 +49,9 @@ export async function mapRoutes(fastify: FastifyInstance) {
     }
 
     const route = await MapboxService.getDrivingRoute(origin, destination, profile)
+    if (!route) {
+      throw new AppError('Route is unavailable right now.', 503, 'ROUTE_UNAVAILABLE')
+    }
 
     return {
       success: true,
