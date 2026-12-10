@@ -59,6 +59,7 @@ export type InvoicesStackParamList = {
 
 export type ProfileStackParamList = {
   ProfileMain: undefined
+  BillingPlan: undefined
   SyncHealth: undefined
   Earnings: undefined
   Team: undefined

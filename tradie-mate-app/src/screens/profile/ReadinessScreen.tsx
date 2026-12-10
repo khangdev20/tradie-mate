@@ -1,70 +1,175 @@
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, RefreshControl, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Banner, Button, Card, ListGroup, ListRow, NavHeader, ProgressSegments, Screen, ScreenFooter, StatusText } from '@tradiemate/ui-native'
-import { makeStyles } from '@tradiemate/ui-native'
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  ListGroup,
+  ListRow,
+  NavHeader,
+  ProgressSegments,
+  Screen,
+  ScreenFooter,
+  StatusText,
+  makeStyles,
+  useTheme,
+} from '@tradiemate/ui-native'
+import api from '../../services/apiService'
+import {
+  buildReadinessChecklist,
+  type OnboardingStatusPayload,
+  type ReadinessItem,
+  type TradeDocumentPayload,
+} from '../../utils/readiness'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Readiness'>
 
-const CHECKLIST = [
-  { name: 'ABN', detail: '51 824 753 556', status: 'Checked', state: 'positive' },
-  { name: 'GST', detail: 'Registered · 10% on invoices', status: 'Done', state: 'positive' },
-  { name: 'Plumbing licence', detail: 'QBCC · to 14 Aug 2027', status: 'Checked', state: 'positive' },
-  { name: 'Public liability', detail: '$5M · to 2 Mar 2027', status: 'Checked', state: 'positive' },
-  { name: 'White Card', detail: 'to 7 Dec 2026', status: '14 days left', state: 'warning' },
-  { name: 'Police check', detail: 'Expired 30 Sep 2026', status: 'Expired', state: 'danger' },
-  { name: 'Payout account', detail: 'Where customer payments go', status: 'To do', state: 'todo' },
-] as const
-const PROGRESS = CHECKLIST.map((item) => item.state)
-const READY = `${PROGRESS.filter((state) => state === 'positive').length} of ${CHECKLIST.length} ready`
-
 export function ReadinessScreen({ navigation }: Props) {
   const styles = useStyles()
-  const [preview, setPreview] = useState('')
-  const previewPoliceCheck = () => setPreview('Police check upload preview')
-  const actions = {
-    positive: undefined,
-    warning: () => setPreview('White Card upload preview'),
-    danger: previewPoliceCheck,
-    todo: () => navigation.navigate('PayoutSetup'),
+  const { colors } = useTheme()
+  const [items, setItems] = useState<ReadinessItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadReadiness = useCallback(async () => {
+    try {
+      setError(null)
+      const [statusRes, docsRes] = await Promise.all([
+        api.get('/onboarding/status') as Promise<{ data?: OnboardingStatusPayload }>,
+        api.get('/documents') as Promise<{ data?: { documents?: TradeDocumentPayload[] } }>,
+      ])
+      const onboarding = statusRes?.data ?? null
+      const docs = docsRes?.data?.documents ?? []
+      setItems(buildReadinessChecklist(onboarding, docs))
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load readiness checklist.')
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadReadiness()
+  }, [loadReadiness])
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true)
+    loadReadiness()
+  }, [loadReadiness])
+
+  const readyCount = items.filter((item) => item.state === 'positive').length
+  const totalCount = items.length
+  const readyText = totalCount > 0 ? `${readyCount} of ${totalCount} ready` : 'Checking status'
+  const progress = items.map((item) => item.state)
+
+  const urgentItem =
+    items.find((item) => item.state === 'danger') ??
+    items.find((item) => item.state === 'todo' && item.route === 'Documents') ??
+    items.find((item) => item.state === 'warning' && item.route === 'Documents')
+
+  const header = <NavHeader title="Ready for jobs" onLeadingPress={navigation.goBack} />
+
+  if (loading) {
+    return (
+      <Screen scroll={false} header={header}>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      </Screen>
+    )
   }
 
   return (
     <Screen
       scroll
       contentStyle={styles.content}
-      header={<NavHeader title="Ready for jobs" onLeadingPress={navigation.goBack} />}
+      header={header}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+      }
       footer={
         <ScreenFooter divider>
-          {preview ? <Banner tone="neutral" title={preview} /> : null}
-          <Button label="Upload police check" accessibilityHint="Previews uploading a document" onPress={previewPoliceCheck} />
+          {urgentItem ? (
+            <Button
+              label={`Upload ${urgentItem.name.toLowerCase()}`}
+              onPress={() => navigation.navigate('Documents')}
+            />
+          ) : (
+            <Button
+              label="Manage payouts"
+              variant="secondary"
+              onPress={() => navigation.navigate('PayoutSetup')}
+            />
+          )}
         </ScreenFooter>
       }
     >
-      <Card tone="soft" style={styles.checklist}>
-        <AppText variant="label" tone="muted">Your checklist</AppText>
-        <AppText variant="hero" importantForAccessibility="no" accessibilityElementsHidden>{READY}</AppText>
-        <ProgressSegments items={PROGRESS} accessibilityLabel={READY} />
-        <AppText variant="label" tone="danger">New jobs are paused until the police check is current.</AppText>
-      </Card>
-      <ListGroup topDivider={false}>
-        {CHECKLIST.map((item, index) => (
-          <ListRow
-            key={item.name}
-            title={item.name}
-            subtitle={item.detail}
-            value={item.status}
-            trailing={<StatusText label={item.status} tone={item.state === 'todo' ? 'neutral' : item.state} />}
-            divider={index < CHECKLIST.length - 1}
-            onPress={actions[item.state]}
-          />
-        ))}
-      </ListGroup>
+      {error ? (
+        <Banner tone="danger" title={error} onPress={loadReadiness} accessibilityHint="Tap to retry" />
+      ) : null}
+
+      {items.length > 0 ? (
+        <>
+          <Card tone="soft" style={styles.checklist}>
+            <AppText variant="label" tone="muted">
+              Your checklist
+            </AppText>
+            <AppText variant="hero" importantForAccessibility="no" accessibilityElementsHidden>
+              {readyText}
+            </AppText>
+            <ProgressSegments items={progress} accessibilityLabel={readyText} />
+            {urgentItem ? (
+              <AppText variant="label" tone={urgentItem.state === 'danger' ? 'danger' : 'muted'}>
+                {urgentItem.state === 'danger'
+                  ? `Renew your ${urgentItem.name.toLowerCase()} to stay ready for jobs.`
+                  : `Upload your ${urgentItem.name.toLowerCase()} to complete your profile.`}
+              </AppText>
+            ) : (
+              <AppText variant="label" tone="muted">
+                All required trade checks are up to date.
+              </AppText>
+            )}
+          </Card>
+
+          <ListGroup topDivider={false}>
+            {items.map((item, index) => (
+              <ListRow
+                key={item.key}
+                title={item.name}
+                subtitle={item.detail}
+                trailing={
+                  <StatusText
+                    label={item.status}
+                    tone={item.state === 'todo' ? 'neutral' : item.state}
+                  />
+                }
+                divider={index < items.length - 1}
+                onPress={item.route ? () => navigation.navigate(item.route!) : undefined}
+              />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
     </Screen>
   )
 }
 
 const useStyles = makeStyles((t) => ({
-  content: { gap: t.space.m, paddingVertical: t.space.ml },
-  checklist: { gap: t.space.s },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    gap: t.space.m,
+    paddingVertical: t.space.ml,
+  },
+  checklist: {
+    gap: t.space.s,
+  },
 }))

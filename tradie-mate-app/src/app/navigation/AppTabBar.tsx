@@ -23,7 +23,7 @@ const NEEDS_BOTTOM_SPACE = new Set([
   'Notifications', 'Calendar', 'QuickJob', 'Signature', 'Knockoff', 'Quote',
   'SyncHealth', 'Earnings', 'Team', 'Documents', 'Customers', 'CustomerDetail', 'Reviews',
   'Supplies', 'Integrations', 'VoiceAgent', 'Language', 'Expenses', 'AddExpense', 'TaxReport',
-  'DesignCatalog',
+  'BillingPlan', 'DesignCatalog',
 ])
 
 function HomeIndicatorSpace() {
