@@ -293,6 +293,9 @@
 /* ── Touch: 44px targets on coarse pointers and mobile widths ── */
 @media (pointer: coarse), (max-width: 767px) {
   .tm-os .tm-btn,
+  /* Match the specificity of the compact rules above, or they win on touch. */
+  .tm-os .tm-btn[data-size="sm"],
+  .tm-os .tm-toolbar .tm-btn,
   .tm-os .tm-icon-btn,
   .tm-os .tm-seg-btn,
   .tm-os .tm-chip,

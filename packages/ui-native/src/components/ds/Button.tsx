@@ -15,6 +15,8 @@ export interface ButtonProps {
   /** lg = 56 (screen CTA), md = 52 (inside a card), sm = 44 (inline) */
   size?: ButtonSize
   icon?: IconName
+  /** Icon in a circle at the far end, with the label at the start (the sign-in board's button) */
+  trailingIcon?: IconName
   fullWidth?: boolean
   loading?: boolean
   disabled?: boolean
@@ -35,6 +37,7 @@ export function Button({
   variant = 'primary',
   size = 'lg',
   icon,
+  trailingIcon,
   fullWidth = variant !== 'text',
   loading = false,
   disabled = false,
@@ -81,11 +84,16 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={styles.content}>
+        <View style={[styles.content, trailingIcon && styles.spread]}>
           {icon ? <Icon name={icon} size={18} color={fg} strokeWidth={2} /> : null}
           <AppText variant={textVariant} weight="500" style={{ color: fg }} numberOfLines={1}>
             {label}
           </AppText>
+          {trailingIcon ? (
+            <View style={styles.trailing}>
+              <Icon name={trailingIcon} size={18} color={fg} strokeWidth={2} />
+            </View>
+          ) : null}
         </View>
       )}
     </Pressable>
@@ -106,4 +114,13 @@ const useStyles = makeStyles((t) => ({
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', gap: t.space.s },
+  spread: { alignSelf: 'stretch', justifyContent: 'space-between' },
+  trailing: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }))
