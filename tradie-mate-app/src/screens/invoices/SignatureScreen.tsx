@@ -1,29 +1,47 @@
-import React, { useRef, useState } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  AccessibilityInfo,
-  ActivityIndicator,
-} from 'react-native'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing, Radius } from '../../constants/spacing'
+import React, { useMemo, useRef, useState } from 'react'
+import { AccessibilityInfo, Alert, Pressable, View } from 'react-native'
 import SignatureCanvas from 'react-native-signature-canvas'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
+import {
+  AppText,
+  Button,
+  NavHeader,
+  Screen,
+  makeStyles,
+  useTheme,
+} from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { saveOfflineSignature } from '../../offline/repositories/invoiceRepository'
-import { NavHeader } from '@tradiemate/ui-native'
+
+interface SignatureLineItem {
+  description: string
+  amountCents: number
+}
+
+function formatAud(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`
+}
 
 export function SignatureScreen({ route, navigation }: any) {
-  const { invoiceId, amountCents = 15840 } = route.params
+  const styles = useStyles()
+  const { colors } = useTheme()
+  const {
+    invoiceId,
+    amountCents = 0,
+    customerName,
+    jobTitle,
+    items,
+  } = (route?.params ?? {}) as {
+    invoiceId: string
+    amountCents?: number
+    customerName?: string
+    jobTitle?: string
+    items?: SignatureLineItem[]
+  }
   const { isConnected } = useNetworkState()
   const { addToQueue } = useOfflineQueue()
-  
+
   const canvasRef = useRef<any>(null)
   const [loading, setLoading] = useState(false)
   const [hasSigned, setHasSigned] = useState(false)
@@ -38,7 +56,6 @@ export function SignatureScreen({ route, navigation }: any) {
   }
 
   const handleConfirm = () => {
-    // We request the base64 data from the signature canvas component
     canvasRef.current?.readSignature()
   }
 
@@ -51,10 +68,9 @@ export function SignatureScreen({ route, navigation }: any) {
     const payload = {
       invoiceId,
       signatureData: signature,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }
 
-    // Offline Queue
     if (!isConnected) {
       await saveOfflineSignature(invoiceId, signature)
       if (!addToQueue('SAVE_SIGNATURE', payload)) {
@@ -65,143 +81,192 @@ export function SignatureScreen({ route, navigation }: any) {
         'Offline Signature',
         'Signature queued for sync. You can record cash offline.',
         [
-          { 
-            text: 'OK', 
-            onPress: () => navigation.navigate('Payment', { invoiceId, amountCents }) 
-          }
-        ]
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('Payment', { invoiceId, amountCents }),
+          },
+        ],
       )
       return
     }
 
     try {
       setLoading(true)
-      const res = await api.patch(`/invoices/${invoiceId}/signature`, payload) as any
+      const res = (await api.patch(`/invoices/${invoiceId}/signature`, payload)) as any
       if (res && res.success) {
         AccessibilityInfo.announceForAccessibility('Signature saved')
         navigation.navigate('Payment', { invoiceId, amountCents })
       }
     } catch (err: any) {
-      Alert.alert('Save Failed', err.message || 'Unable to update signature.')
+      Alert.alert('Save Failed', err?.message || 'Unable to update signature.')
     } finally {
       setLoading(false)
     }
   }
 
-  // Signature canvas styling
-  const style = `
-    .m-signature-pad { border: none; box-shadow: none; margin: 0; background-color: #FAFAF8; }
-    .m-signature-pad--body { border: 1px dashed #E8E6E0; border-radius: 8px; }
-    .m-signature-pad--footer { display: none; }
-  `
+  const webStyle = useMemo(
+    () => `
+      html, body { margin: 0; padding: 0; background-color: ${colors.surface}; }
+      .m-signature-pad { border: none; box-shadow: none; margin: 0; background-color: ${colors.surface}; height: 100%; }
+      .m-signature-pad--body { border: none; background-color: ${colors.surface}; height: 100%; }
+      .m-signature-pad--body canvas { border-radius: 20px; }
+      .m-signature-pad--footer { display: none; }
+    `,
+    [colors.surface],
+  )
 
   return (
-    <View style={styles.container}>
-      <NavHeader title="Customer Signature" onLeadingPress={() => navigation.goBack()} />
-
+    <Screen
+      scroll={false}
+      header={
+        <NavHeader
+          title="Customer Signature"
+          divider={false}
+          onLeadingPress={() => navigation.goBack()}
+        />
+      }
+      footer={
+        <View style={styles.footer}>
+          <Button
+            label="Done"
+            onPress={handleConfirm}
+            disabled={!hasSigned || loading}
+            loading={loading}
+          />
+        </View>
+      }
+    >
       <View style={styles.content}>
-        <Text style={styles.instructions}>
-          Please have the customer sign inside the box below to authorize payment.
-        </Text>
+        <View style={styles.summary}>
+          <AppText variant="label" tone="muted">
+            {customerName ? `${customerName} agrees to pay for` : 'Customer agrees to pay for'}
+          </AppText>
+          <View style={styles.summaryHead}>
+            <AppText variant="subtitle" style={styles.jobTitle} numberOfLines={2}>
+              {jobTitle || 'Invoice payment'}
+            </AppText>
+            <AppText variant="stat" tabular>
+              {formatAud(amountCents)}
+            </AppText>
+          </View>
+          {Array.isArray(items) && items.length > 0 ? (
+            <View style={styles.lineItems}>
+              {items.map((item, idx) => (
+                <View key={`${item.description}-${idx}`} style={styles.lineRow}>
+                  <AppText variant="label" tone="muted" style={styles.lineDesc}>
+                    {item.description}
+                  </AppText>
+                  <AppText variant="label" tone="muted" tabular>
+                    {formatAud(item.amountCents)}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
 
-        <View style={styles.canvasContainer}>
+        <View style={styles.padCard}>
           <SignatureCanvas
             ref={canvasRef}
             onOK={handleOK}
             onEnd={handleEnd}
-            descriptionText="Customer Sign Off"
+            penColor={colors.ink}
+            backgroundColor={colors.surface}
+            descriptionText="Sign above the line"
             clearText="Clear"
-            confirmText="Save"
-            webStyle={style}
+            confirmText="Done"
+            webStyle={webStyle}
           />
-        </View>
-
-        <View style={styles.actionRow}>
-          <TouchableOpacity 
-            style={[styles.btn, styles.clearBtn]}
+          <View style={styles.baselineWrap} pointerEvents="none">
+            <View style={styles.baseline} />
+            <AppText variant="caption" tone="subtle" style={styles.hint}>
+              Sign above the line
+            </AppText>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear signature"
             onPress={handleClear}
+            style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
           >
-            <MaterialCommunityIcons name="refresh" size={18} color={Colors.textPrimary} />
-            <Text style={styles.clearBtnText}>Clear Pad</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.btn, styles.confirmBtn, !hasSigned && styles.disabledBtn]}
-            onPress={handleConfirm}
-            disabled={!hasSigned || loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={Colors.white} />
-            ) : (
-              <>
-                <MaterialCommunityIcons name="check" size={18} color={Colors.white} />
-                <Text style={styles.confirmBtnText}>Save & Proceed</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            <AppText variant="bodySm" weight="500">
+              Clear
+            </AppText>
+          </Pressable>
         </View>
       </View>
-    </View>
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const useStyles = makeStyles((t) => ({
   content: {
     flex: 1,
-    padding: Spacing.lg,
+    paddingTop: t.space.xs,
+    paddingBottom: t.space.m,
+  },
+  summary: {
+    marginBottom: t.space.m,
+  },
+  summaryHead: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: t.space.sm,
+    marginTop: t.space.xs,
   },
-  instructions: {
-    fontSize: Typography.sizes.body,
-    color: Colors.textMuted,
-    lineHeight: 20,
-    marginBottom: Spacing.md,
-    textAlign: 'center',
-  },
-  canvasContainer: {
+  jobTitle: {
     flex: 1,
-    height: 300,
-    borderRadius: Radius.element,
-    overflow: 'hidden',
-    marginBottom: Spacing.lg,
   },
-  actionRow: {
+  lineItems: {
+    marginTop: t.space.s,
+    gap: 2,
+  },
+  lineRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: Spacing.md,
+    gap: t.space.s,
   },
-  btn: {
-    flex: 0.48,
-    height: 48,
-    borderRadius: Radius.element,
-    flexDirection: 'row',
+  lineDesc: {
+    flex: 1,
+  },
+  padCard: {
+    position: 'relative',
+    flex: 1,
+    minHeight: 280,
+    borderRadius: t.radius.panel,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.hairline,
+    overflow: 'hidden',
+  },
+  baselineWrap: {
+    position: 'absolute',
+    left: t.space.l,
+    right: t.space.l,
+    bottom: t.space.ml,
+  },
+  baseline: {
+    height: 1,
+    backgroundColor: t.colors.hairlineStrong,
+    marginBottom: t.space.sm,
+  },
+  hint: {},
+  clearBtn: {
+    position: 'absolute',
+    right: t.space.s,
+    top: t.space.s,
+    minHeight: t.size.touch,
+    paddingHorizontal: t.space.m,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearBtn: {
-    backgroundColor: Colors.white,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
+  pressed: {
+    opacity: 0.6,
   },
-  confirmBtn: {
-    backgroundColor: Colors.cta,
+  footer: {
+    paddingHorizontal: t.size.screenPadding,
+    paddingBottom: t.space.l,
+    paddingTop: t.space.s,
   },
-  disabledBtn: {
-    opacity: 0.5,
-    backgroundColor: Colors.surface,
-  },
-  clearBtnText: {
-    color: Colors.textPrimary,
-    fontWeight: Typography.weights.medium,
-    marginLeft: 6,
-  },
-  confirmBtnText: {
-    color: Colors.white,
-    fontWeight: Typography.weights.medium,
-    marginLeft: 6,
-  },
-})
+}))
