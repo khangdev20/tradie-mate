@@ -27,7 +27,8 @@ interface TradeDocument {
   status: 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'EXPIRING_SOON' | 'EXPIRED' | 'REJECTED'
   expiresAt?: string
   verifiedAt?: string
-  storageUrl?: string
+  hasFile?: boolean
+  filePath?: string | null
   createdAt: string
 }
 

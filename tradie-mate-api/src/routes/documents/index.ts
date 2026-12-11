@@ -3,16 +3,19 @@ import { requireAuth } from '../../middleware/auth.middleware'
 import { db } from '../../config/db'
 import { tradeDocuments } from '../../db/schema/documents'
 import { redisConnection } from '../../config/redis'
-import { env } from '../../config/env'
-import { uploadToS3, getPresignedUploadUrl, headObjectSize } from '../../services/s3.service'
-import { r2PublicUrl } from '../../config/r2'
+import {
+  uploadToS3,
+  getPresignedUploadUrl,
+  headObjectSize,
+  getObjectBuffer,
+} from '../../services/s3.service'
+import { normalizeR2Key } from '../../config/r2'
 import { AppError } from '../../utils/errors'
 import path from 'path'
 import crypto from 'crypto'
 import { Queue } from 'bullmq'
 import { eq } from 'drizzle-orm'
 
-// Allowed document types matching the enum
 const VALID_DOC_TYPES = [
   'TRADE_LICENCE',
   'PUBLIC_LIABILITY_INSURANCE',
@@ -24,50 +27,59 @@ const VALID_DOC_TYPES = [
 
 type DocType = typeof VALID_DOC_TYPES[number]
 
-// Max file size: 20 MB
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024
+
+function sanitizeDocumentRow(doc: typeof tradeDocuments.$inferSelect) {
+  const hasFile = Boolean(doc.storagePath || normalizeR2Key(doc.storageUrl))
+  return {
+    id: doc.id,
+    tradieId: doc.tradieId,
+    docType: doc.docType,
+    status: doc.status,
+    issuingAuthority: doc.issuingAuthority,
+    docNumber: doc.docNumber,
+    issuedAt: doc.issuedAt,
+    expiresAt: doc.expiresAt,
+    mimeType: doc.mimeType,
+    fileSizeBytes: doc.fileSizeBytes,
+    verifiedAt: doc.verifiedAt,
+    rejectionReason: doc.rejectionReason,
+    hasFile,
+    filePath: hasFile ? `/api/v1/documents/${doc.id}/file` : null,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  }
+}
 
 export async function documentRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuth)
 
   /**
-   * POST /api/v1/documents/upload  (LEGACY / fallback)
-   * Legacy upload path: App -> API -> R2. Kept for backward compatibility.
-   * The recommended flow uses presign + :id/complete to upload directly to R2.
-   *
-   * Content-Type: multipart/form-data
-   * Fields: file (binary), documentType (one of VALID_DOC_TYPES)
+   * POST /api/v1/documents/upload
+   * Direct multipart upload: App -> API -> Private R2 (ADR-0054).
    */
   fastify.post('/upload', async (request: FastifyRequest, reply) => {
     const tradieId = request.tradie.id
 
-    // Parse multipart form
     const data = await request.file()
     if (!data) {
       throw new AppError('No file uploaded.', 400, 'MISSING_FILE')
     }
 
-    // Validate documentType field
     const documentType = (data.fields?.documentType as any)?.value as DocType
     if (!documentType || !VALID_DOC_TYPES.includes(documentType)) {
       throw new AppError(
         `documentType must be one of: ${VALID_DOC_TYPES.join(', ')}`,
         400,
-        'INVALID_DOCUMENT_TYPE'
+        'INVALID_DOCUMENT_TYPE',
       )
     }
 
-    // Check MIME type
-    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-    if (!allowedMimes.includes(data.mimetype)) {
-      throw new AppError(
-        'File must be JPEG, PNG, WEBP, or PDF.',
-        415,
-        'UNSUPPORTED_MEDIA_TYPE'
-      )
+    if (!ALLOWED_MIMES.has(data.mimetype)) {
+      throw new AppError('File must be JPEG, PNG, WEBP, or PDF.', 415, 'UNSUPPORTED_MEDIA_TYPE')
     }
 
-    // Read file buffer with size cap
     const chunks: Buffer[] = []
     let totalSize = 0
     for await (const chunk of data.file) {
@@ -83,24 +95,21 @@ export async function documentRoutes(fastify: FastifyInstance) {
     const ext = path.extname(data.filename || '').toLowerCase() || mimeToExt(data.mimetype)
     const storagePath = `documents/${tradieId}/${documentType}/${crypto.randomUUID()}${ext}`
 
-    let storageUrl = ''
-
-    // Upload to Cloudflare R2 (S3-compatible) object storage
     try {
-      storageUrl = await uploadToS3(storagePath, fileBuffer, data.mimetype)
+      await uploadToS3(storagePath, fileBuffer, data.mimetype)
     } catch (storageErr) {
+      if (storageErr instanceof AppError) throw storageErr
       fastify.log.error({ storageErr, storagePath }, 'R2 Storage upload failed')
       throw new AppError('File storage failed. Please try again.', 502, 'STORAGE_ERROR')
     }
 
-    // Create DB record with PENDING status
     const [doc] = await db
       .insert(tradeDocuments)
       .values({
         tradieId,
         docType: documentType,
         status: 'PENDING',
-        storageUrl,
+        storageUrl: null,
         storagePath,
         mimeType: data.mimetype,
         fileSizeBytes,
@@ -109,13 +118,13 @@ export async function documentRoutes(fastify: FastifyInstance) {
       })
       .returning()
 
-    // Queue async OCR/verification (best-effort)
     try {
       const ocrQueue = new Queue('document-ocr', { connection: redisConnection })
-      await ocrQueue.add('verify', { documentId: doc.id, tradieId, storageUrl, documentType }, {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-      })
+      await ocrQueue.add(
+        'verify',
+        { documentId: doc.id, tradieId, storagePath, documentType },
+        { attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+      )
     } catch (queueErr) {
       fastify.log.warn({ queueErr, docId: doc.id }, 'OCR queue not available — document will remain PENDING')
     }
@@ -125,18 +134,15 @@ export async function documentRoutes(fastify: FastifyInstance) {
       data: {
         documentId: doc.id,
         status: doc.status,
-        fileUrl: storageUrl,
+        filePath: `/api/v1/documents/${doc.id}/file`,
       },
     })
   })
 
   /**
    * POST /api/v1/documents/presign
-   * Step 1 of the presigned URL flow: return a URL for the client to PUT the file directly to R2.
-   * Create the database record in PENDING status.
-   *
-   * Body JSON: { documentType, mimeType, fileSize? }
-   * Returns: { documentId, uploadUrl, storagePath, expiresIn }
+   * Step 1 of direct-to-R2 upload: returns a short-lived presigned PUT URL (300s)
+   * targeting the private R2 bucket.
    */
   fastify.post('/presign', async (request: FastifyRequest, reply) => {
     const tradieId = request.tradie.id
@@ -154,8 +160,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
       )
     }
 
-    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-    if (!mimeType || !allowedMimes.includes(mimeType)) {
+    if (!mimeType || !ALLOWED_MIMES.has(mimeType)) {
       throw new AppError('File must be JPEG, PNG, WEBP, or PDF.', 415, 'UNSUPPORTED_MEDIA_TYPE')
     }
 
@@ -170,6 +175,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
     try {
       uploadUrl = await getPresignedUploadUrl(storagePath, mimeType, 300)
     } catch (err) {
+      if (err instanceof AppError) throw err
       fastify.log.error({ err, storagePath }, 'R2 presign failed')
       throw new AppError('Could not create upload URL. Please try again.', 502, 'STORAGE_ERROR')
     }
@@ -180,7 +186,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
         tradieId,
         docType: documentType,
         status: 'PENDING',
-        storageUrl: r2PublicUrl(storagePath),
+        storageUrl: null,
         storagePath,
         mimeType,
         fileSizeBytes: typeof fileSize === 'number' ? fileSize : 0,
@@ -191,14 +197,13 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
     return reply.status(201).send({
       success: true,
-      data: { documentId: doc.id, uploadUrl, storagePath, expiresIn: 300 },
+      data: { documentId: doc.id, uploadUrl, expiresIn: 300 },
     })
   })
 
   /**
    * POST /api/v1/documents/:id/complete
-   * Step 3: the client calls this after the PUT to R2. The API confirms the file exists,
-   * updates its size, and queues OCR.
+   * Step 3: confirms the object exists in private R2, updates size, queues OCR.
    */
   fastify.post('/:id/complete', async (request: FastifyRequest<{ Params: { id: string } }>, reply) => {
     const tradieId = request.tradie.id
@@ -217,7 +222,6 @@ export async function documentRoutes(fastify: FastifyInstance) {
       throw new AppError('Document has no storage path.', 409, 'NO_STORAGE_PATH')
     }
 
-    // Verify the file was uploaded to R2.
     const size = await headObjectSize(doc.storagePath)
     if (size === null) {
       throw new AppError('Upload not found on storage. Please upload the file first.', 409, 'UPLOAD_NOT_FOUND')
@@ -231,12 +235,11 @@ export async function documentRoutes(fastify: FastifyInstance) {
       .set({ fileSizeBytes: size, updatedAt: new Date() })
       .where(eq(tradeDocuments.id, doc.id))
 
-    // Queue OCR on a best-effort basis.
     try {
       const ocrQueue = new Queue('document-ocr', { connection: redisConnection })
       await ocrQueue.add(
         'verify',
-        { documentId: doc.id, tradieId, storageUrl: doc.storageUrl, documentType: doc.docType },
+        { documentId: doc.id, tradieId, storagePath: doc.storagePath, documentType: doc.docType },
         { attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
       )
     } catch (queueErr) {
@@ -245,13 +248,64 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
     return reply.status(200).send({
       success: true,
-      data: { documentId: doc.id, status: doc.status, fileUrl: doc.storageUrl },
+      data: {
+        documentId: doc.id,
+        status: doc.status,
+        filePath: `/api/v1/documents/${doc.id}/file`,
+      },
     })
   })
 
   /**
+   * GET /api/v1/documents/:id/file
+   * Tier 1 Auth-Gated Proxy (ADR-0054): streams private document bytes only to the owner.
+   * Never issues a public or presigned GET URL.
+   */
+  fastify.get('/:id/file', async (request: FastifyRequest<{ Params: { id: string } }>, reply) => {
+    const tradieId = request.tradie.id
+    const { id } = request.params
+
+    const [doc] = await db
+      .select()
+      .from(tradeDocuments)
+      .where(eq(tradeDocuments.id, id))
+      .limit(1)
+
+    if (!doc || doc.tradieId !== tradieId) {
+      throw new AppError('Document not found.', 404, 'NOT_FOUND')
+    }
+
+    const key = normalizeR2Key(doc.storagePath) ?? normalizeR2Key(doc.storageUrl)
+    if (!key) {
+      throw new AppError('Document file is not available.', 404, 'FILE_NOT_FOUND')
+    }
+
+    const object = await getObjectBuffer(key)
+    const mime =
+      doc.mimeType && ALLOWED_MIMES.has(doc.mimeType)
+        ? doc.mimeType
+        : ALLOWED_MIMES.has(object.contentType)
+          ? object.contentType
+          : 'application/octet-stream'
+    const ext = mimeToExt(mime)
+    const safeFilename = `${doc.docType.toLowerCase()}${ext}`
+
+    request.log.info(
+      { event: 'document_file_accessed', documentId: doc.id, tradieId, requestId: request.id },
+      'Private document streamed to owner',
+    )
+
+    return reply
+      .header('Content-Type', mime)
+      .header('Cache-Control', 'private, no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Disposition', `inline; filename="${safeFilename}"`)
+      .send(object.buffer)
+  })
+
+  /**
    * GET /api/v1/documents
-   * List all documents for the authenticated tradie.
+   * List document metadata for the authenticated tradie (raw R2 URLs/paths & OCR payloads redacted).
    */
   fastify.get('/', async (request) => {
     const tradieId = request.tradie.id
@@ -264,12 +318,10 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
     return {
       success: true,
-      data: { documents: docs },
+      data: { documents: docs.map(sanitizeDocumentRow) },
     }
   })
 }
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
 
 function mimeToExt(mime: string): string {
   const map: Record<string, string> = {
