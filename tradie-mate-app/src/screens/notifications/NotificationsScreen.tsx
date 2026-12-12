@@ -1,15 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native'
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-} from 'react-native'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { Colors } from '../../constants/colors'
+  Banner,
+  EmptyState,
+  InboxItem,
+  NavHeader,
+  Screen,
+  SectionLabel,
+  makeStyles,
+  useTheme,
+} from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 
 interface Notification {
@@ -19,32 +19,36 @@ interface Notification {
   body: string
   isRead: boolean
   createdAt: string
-  data?: Record<string, any>
+  data?: Record<string, unknown>
 }
 
-const ICON_MAP: Record<string, { name: string; color: string }> = {
-  JOB_ASSIGNED:         { name: 'briefcase-plus', color: Colors.cta },
-  JOB_REMINDER:         { name: 'clock-alert-outline', color: Colors.warning },
-  PAYMENT_RECEIVED:     { name: 'cash-check', color: Colors.success },
-  NEW_REVIEW:           { name: 'star-circle', color: Colors.warning },
-  DOC_EXPIRING:         { name: 'file-alert-outline', color: Colors.warning },
-  DOC_EXPIRED:          { name: 'file-remove-outline', color: Colors.danger },
-  OFFLINE_SYNC_COMPLETE:{ name: 'sync', color: Colors.info },
-  CALL_JOB_CREATED:     { name: 'phone-incoming', color: Colors.cta },
+function isSameCalendarDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
 }
 
-function getRelativeTime(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const minutes = Math.floor(diff / 60000)
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
+function formatNotificationTime(dateStr: string, now: Date): string {
+  const date = new Date(dateStr)
+  if (Number.isNaN(date.getTime())) return ''
+  const diffMin = Math.floor((now.getTime() - date.getTime()) / 60000)
+  if (isSameCalendarDay(date, now)) {
+    if (diffMin < 1) return 'Just now'
+    if (diffMin < 60) return `${diffMin} min`
+    return date.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true })
+  }
+  const diffDays = Math.floor((now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000))
+  if (diffDays < 7) {
+    return date.toLocaleDateString('en-AU', { weekday: 'short' })
+  }
+  return date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 }
 
-export function NotificationsScreen() {
+export function NotificationsScreen({ navigation }: any) {
+  const styles = useStyles()
+  const { colors } = useTheme()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -54,9 +58,9 @@ export function NotificationsScreen() {
     try {
       setError(null)
       const res = await api.get('/notifications')
-      setNotifications(res.data?.data?.notifications ?? [])
+      setNotifications(res.data?.notifications ?? [])
     } catch (err: any) {
-      setError(err?.response?.data?.error?.message || 'Failed to load notifications.')
+      setError(err?.message || err?.response?.data?.error?.message || 'Failed to load notifications.')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -70,9 +74,7 @@ export function NotificationsScreen() {
   const markRead = useCallback(async (id: string) => {
     try {
       await api.patch(`/notifications/${id}/read`)
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      )
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)))
     } catch {
       // Non-critical
     }
@@ -94,203 +96,137 @@ export function NotificationsScreen() {
 
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
+  const { todayItems, earlierItems } = useMemo(() => {
+    const now = new Date()
+    const today: Notification[] = []
+    const earlier: Notification[] = []
+    for (const item of notifications) {
+      const created = new Date(item.createdAt)
+      if (!Number.isNaN(created.getTime()) && isSameCalendarDay(created, now)) {
+        today.push(item)
+      } else {
+        earlier.push(item)
+      }
+    }
+    return { todayItems: today, earlierItems: earlier }
+  }, [notifications])
+
+  const header = (
+    <NavHeader
+      title="Inbox"
+      divider={false}
+      onLeadingPress={() => navigation.goBack()}
+      actionLabel={unreadCount > 0 ? 'Mark all read' : undefined}
+      onActionPress={markAllRead}
+    />
+  )
+
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.cta} />
+      <Screen scroll={false} header={header}>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      </Screen>
+    )
+  }
+
+  const now = new Date()
+
+  const renderSection = (label: string, items: Notification[], isFirst: boolean) => {
+    if (items.length === 0) return null
+    return (
+      <View style={isFirst ? styles.firstSection : styles.section}>
+        <SectionLabel label={label} style={styles.sectionLabel} />
+        <View style={styles.sectionList}>
+          {items.map((item, idx) => {
+            const time = formatNotificationTime(item.createdAt, now)
+            const a11yLabel = `${!item.isRead ? 'Unread. ' : ''}${item.title}. ${item.body} ${time}`.trim()
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={a11yLabel}
+                accessibilityHint={!item.isRead ? 'Marks notification as read' : undefined}
+                onPress={() => {
+                  if (!item.isRead) {
+                    markRead(item.id)
+                  }
+                }}
+                style={({ pressed }) => [pressed && styles.pressed]}
+              >
+                <InboxItem
+                  title={item.title}
+                  body={item.body}
+                  time={time}
+                  unread={!item.isRead}
+                  divider={idx < items.length - 1}
+                />
+              </Pressable>
+            )
+          })}
+        </View>
       </View>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        {unreadCount > 0 && (
-          <TouchableOpacity style={styles.markAllButton} onPress={markAllRead}>
-            <Text style={styles.markAllText}>Mark all read</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* Error */}
-      {error && (
-        <View style={styles.errorBanner}>
-          <MaterialCommunityIcons name="alert-circle" size={16} color={Colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+    <Screen
+      header={header}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+      }
+    >
+      {error ? (
+        <View style={styles.bannerWrap}>
+          <Banner tone="danger" title={error} />
         </View>
-      )}
+      ) : null}
 
-      {/* List */}
-      <FlatList
-        data={notifications}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={notifications.length === 0 ? styles.emptyContainer : undefined}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cta} />
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="bell-off-outline" size={56} color={Colors.stoneLight} />
-            <Text style={styles.emptyTitle}>No Notifications</Text>
-            <Text style={styles.emptySubtitle}>You're all caught up.</Text>
-          </View>
-        }
-        renderItem={({ item }) => {
-          const iconConfig = ICON_MAP[item.type] ?? { name: 'bell-outline', color: Colors.textMuted }
-          return (
-            <TouchableOpacity
-              style={[styles.notificationItem, item.isRead && styles.readItem]}
-              activeOpacity={0.75}
-              onPress={() => markRead(item.id)}
-            >
-              <View style={[styles.iconWrapper, { backgroundColor: iconConfig.color + '18' }]}>
-                <MaterialCommunityIcons name={iconConfig.name} size={22} color={iconConfig.color} />
-              </View>
-              <View style={styles.notificationContent}>
-                <View style={styles.notificationHeader}>
-                  <Text style={[styles.notificationTitle, item.isRead && styles.readTitle]}>
-                    {item.title}
-                  </Text>
-                  {!item.isRead && <View style={styles.unreadDot} />}
-                </View>
-                <Text style={styles.notificationBody} numberOfLines={2}>
-                  {item.body}
-                </Text>
-                <Text style={styles.notificationTime}>{getRelativeTime(item.createdAt)}</Text>
-              </View>
-            </TouchableOpacity>
-          )
-        }}
-      />
-    </View>
+      {notifications.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          <EmptyState
+            icon="bell"
+            title="You're all caught up"
+            message="Job updates, payments, and reminders show up here."
+          />
+        </View>
+      ) : (
+        <>
+          {renderSection('Today', todayItems, true)}
+          {renderSection('Earlier', earlierItems, todayItems.length === 0)}
+        </>
+      )}
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const useStyles = makeStyles((t) => ({
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
+  bannerWrap: {
+    marginTop: t.space.sm,
   },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: Colors.textPrimary,
+  emptyWrap: {
+    paddingTop: t.space.xxl,
   },
-  markAllButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+  firstSection: {
+    marginTop: t.space.m,
   },
-  markAllText: {
-    fontSize: 14,
-    color: Colors.cta,
-    fontWeight: '500',
+  section: {
+    marginTop: t.space.s,
   },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    margin: 16,
-    padding: 12,
-    backgroundColor: Colors.dangerPale,
-    borderRadius: 8,
-    borderWidth: 0.5,
-    borderColor: Colors.dangerLight,
+  sectionLabel: {
+    marginBottom: t.space.s,
   },
-  errorText: {
-    fontSize: 13,
-    color: Colors.danger,
+  sectionList: {
+    borderTopWidth: 1,
+    borderTopColor: t.colors.hairline,
   },
-  emptyContainer: {
-    flex: 1,
+  pressed: {
+    opacity: 0.7,
   },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 80,
-    gap: 12,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: Colors.textMuted,
-  },
-  notificationItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: Colors.elevated,
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
-  },
-  readItem: {
-    backgroundColor: Colors.background,
-  },
-  iconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  notificationContent: {
-    flex: 1,
-    gap: 4,
-  },
-  notificationHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  notificationTitle: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  readTitle: {
-    fontWeight: '400',
-    color: Colors.textMuted,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.cta,
-  },
-  notificationBody: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    lineHeight: 18,
-  },
-  notificationTime: {
-    fontSize: 11,
-    color: Colors.textSubtle,
-    marginTop: 2,
-  },
-})
+}))

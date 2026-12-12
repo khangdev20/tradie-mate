@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
  * End-to-end smoke: public enquiry -> accept -> job in core -> reply -> GET /v1/customers.
- * Requires both APIs running with matching INTERNAL_SERVICE_TOKEN and local Postgres/Redis.
+ * Requires Core and the Business Panel server, plus a published fixture site.
  *
  * Usage:
- *   CORE_URL=http://127.0.0.1:3000 BUSINESS_URL=http://127.0.0.1:4100 \
- *   PANEL_COOKIE='...' EXPECTED_PROFILE_ID='...' ORG_ID='...' SITE_HOST='localhost' \
+ *   CORE_URL=http://localhost:3000 BUSINESS_URL=http://localhost:4200 \
+ *   PUBLIC_SITE_URL=https://fixture.tradiemate.site \
+ *   PANEL_COOKIE='...' EXPECTED_PROFILE_ID='...' ORG_ID='...' \
  *   node scripts/e2e-panel-core.mjs
  */
 const coreUrl = (process.env.CORE_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')
-const businessUrl = (process.env.BUSINESS_URL ?? 'http://127.0.0.1:4100').replace(/\/$/, '')
+const businessUrl = new URL(process.env.BUSINESS_URL ?? 'http://localhost:4200').origin
 const cookie = process.env.PANEL_COOKIE
 const profileId = process.env.EXPECTED_PROFILE_ID
-const siteHost = process.env.SITE_HOST ?? 'localhost'
+const publicSiteUrl = process.env.PUBLIC_SITE_URL
 const serviceToken = process.env.INTERNAL_SERVICE_TOKEN
 
 function fail(message) {
@@ -35,15 +36,19 @@ async function main() {
   if (!serviceToken) {
     fail('Set INTERNAL_SERVICE_TOKEN to query core for the created job')
   }
+  if (!publicSiteUrl) {
+    fail('Set PUBLIC_SITE_URL to the published fixture site origin')
+  }
+  const publicOrigin = new URL(publicSiteUrl).origin
 
   const healthBiz = await fetch(`${businessUrl}/health`)
   if (!healthBiz.ok) fail(`business /health ${healthBiz.status}`)
   const healthCore = await fetch(`${coreUrl}/health`)
   if (!healthCore.ok) fail(`core /health ${healthCore.status}`)
 
-  const enquiryRes = await fetch(`${businessUrl}/public/enquiries`, {
+  const enquiryRes = await fetch(`${publicOrigin}/public/enquiries`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', origin: `https://${siteHost}` },
+    headers: { 'content-type': 'application/json', origin: publicOrigin },
     body: JSON.stringify({
       name: 'E2E Customer',
       phone: '+61400009999',
@@ -58,7 +63,7 @@ async function main() {
 
   const headers = {
     cookie,
-    origin: process.env.PANEL_ORIGIN ?? 'http://localhost:4200',
+    origin: process.env.PANEL_ORIGIN ?? businessUrl,
     'x-expected-profile-id': profileId,
     'content-type': 'application/json',
     'idempotency-key': `e2e-accept-${enquiryId}`,

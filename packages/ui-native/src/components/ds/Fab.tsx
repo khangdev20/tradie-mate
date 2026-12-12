@@ -1,5 +1,5 @@
 import React from 'react'
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, type StyleProp, type View, type ViewStyle } from 'react-native'
 import { makeStyles, useTheme } from '../../theme'
 import { useHaptics } from '../../hooks/useHaptics'
 import { Icon, type IconName } from './Icon'
@@ -12,16 +12,21 @@ export interface FabProps {
   floating?: boolean
   style?: StyleProp<ViewStyle>
   testID?: string
+  /** Set when the button opens a sheet or menu, so screen readers hear its state */
+  expanded?: boolean
+  ref?: React.Ref<View>
 }
 
 /** 56px round primary action ("New job"). The only element allowed a shadow. */
-export function Fab({ accessibilityLabel, onPress, icon = 'plus', floating = true, style, testID }: FabProps) {
+export function Fab({ accessibilityLabel, onPress, icon = 'plus', floating = true, style, testID, expanded, ref }: FabProps) {
   const styles = useStyles()
   const { colors } = useTheme()
   const { triggerMedium } = useHaptics()
   return (
     <Pressable
+      ref={ref}
       testID={testID}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={() => {

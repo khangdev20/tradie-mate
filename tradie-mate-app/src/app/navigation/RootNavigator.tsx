@@ -1,12 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import { NavigationContainer } from '@react-navigation/native'
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../../store/auth.store'
-import { AppText } from '@tradiemate/ui-native'
-import { Button } from '@tradiemate/ui-native'
-import { makeStyles } from '@tradiemate/ui-native'
+import { AppText, Button, makeStyles, useTheme } from '@tradiemate/ui-native'
 import { AuthMessage } from '../../screens/auth/AuthMessage'
 import { AuthNavigator } from './AuthNavigator'
 import { AppNavigator } from './AppNavigator'
@@ -17,8 +15,26 @@ const RootStack = createNativeStackNavigator()
 export function RootNavigator() {
   const { t } = useTranslation('common')
   const styles = useStyles()
+  const { scheme, colors } = useTheme()
   const { isAuthenticated, tradieId, isOnboarded, restoreSession, authNavigationVersion } = useAuthStore()
   const [bootstrap, setBootstrap] = useState<'loading' | 'error' | 'ready'>('loading')
+
+  const navTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme
+    return {
+      ...(base ?? { fonts: DefaultTheme?.fonts }),
+      dark: scheme === 'dark',
+      colors: {
+        ...(base?.colors ?? {}),
+        primary: colors.accent,
+        background: colors.bg,
+        card: colors.bg,
+        text: colors.text,
+        border: colors.hairline,
+        notification: colors.dangerDot,
+      },
+    } as typeof DefaultTheme
+  }, [scheme, colors])
 
   const loadSession = useCallback(async () => {
     setBootstrap('loading')
@@ -51,7 +67,7 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer linking={linking} theme={navTheme}>
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated && tradieId && isOnboarded ? (
           <RootStack.Screen name="App" component={AppNavigator} />

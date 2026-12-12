@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { env } from '../config/env'
 import { AppError } from '../utils/errors'
-import { getR2Client, R2_BUCKET, r2PublicUrl } from '../config/r2'
+import { getR2Client, R2_BUCKET } from '../config/r2'
 
 function parseBase64Image(dataUrl: string): { buffer: Buffer; contentType: string } {
   const match = dataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/)
@@ -23,6 +23,9 @@ export class StorageService {
     return getR2Client() !== null
   }
 
+  /**
+   * Upload customer signature to private R2 and return the canonical object key (ADR-0054).
+   */
   static async uploadSignature(tradieId: string, invoiceId: string, signatureData: string): Promise<string> {
     if (!signatureData || signatureData.length < 100) {
       throw new AppError('Invalid signature data.', 400, 'INVALID_SIGNATURE')
@@ -37,7 +40,7 @@ export class StorageService {
       if (env.NODE_ENV === 'production') {
         throw new AppError('Signature storage is not configured.', 503, 'STORAGE_UNAVAILABLE')
       }
-      return r2PublicUrl(key)
+      return key
     }
 
     await client.send(
@@ -49,6 +52,6 @@ export class StorageService {
       }),
     )
 
-    return r2PublicUrl(key)
+    return key
   }
 }

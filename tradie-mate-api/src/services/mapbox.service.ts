@@ -1,7 +1,13 @@
 import { db } from '../config/db'
 import { geocodedAddresses, routeCache } from '../db/schema/location'
-import { eq, and, gt } from 'drizzle-orm'
-import { AppError } from '../utils/errors'
+import { eq, and, gt, isNull, ne, or } from 'drizzle-orm'
+
+/** providerPlaceId of rows cached by the old "Brisbane Central" fallback; never a real place. */
+const LEGACY_PLACEHOLDER_ID = 'mock_place_id'
+
+function mapboxToken() {
+  return process.env.MAPBOX_SECRET_TOKEN || process.env.MAPBOX_PUBLIC_TOKEN
+}
 
 export class MapboxService {
   private static getGeohash(lat: number, lng: number): string {
@@ -9,22 +15,26 @@ export class MapboxService {
     return `${lat.toFixed(4)},${lng.toFixed(4)}`
   }
 
+  /** A real Mapbox match, or null when there is no token, the call fails, or nothing matches. */
   static async geocodeAddress(address: string): Promise<{
     formattedAddress: string
     latitude: number
     longitude: number
     confidence: number
-  }> {
+  } | null> {
     const normalized = address.trim().toLowerCase()
 
-    // 1. Check cache first
+    // 1. Check cache first, skipping placeholders the old Brisbane fallback wrote
     const [cached] = await db
       .select()
       .from(geocodedAddresses)
-      .where(eq(geocodedAddresses.normalizedAddress, normalized))
+      .where(and(
+        eq(geocodedAddresses.normalizedAddress, normalized),
+        or(isNull(geocodedAddresses.providerPlaceId), ne(geocodedAddresses.providerPlaceId, LEGACY_PLACEHOLDER_ID)),
+      ))
       .limit(1)
 
-    if (cached) {
+    if (cached && cached.providerPlaceId !== LEGACY_PLACEHOLDER_ID) {
       return {
         formattedAddress: cached.formattedAddress,
         latitude: cached.latitudeMicro / 1000000,
@@ -33,37 +43,33 @@ export class MapboxService {
       }
     }
 
-    // 2. Cache miss -> Call Mapbox API or use local mock (Brisbane fallback)
-    const token = process.env.MAPBOX_SECRET_TOKEN || process.env.MAPBOX_PUBLIC_TOKEN
-    let result = {
-      formattedAddress: address,
-      latitude: -27.4698, // Brisbane Central fallback
-      longitude: 153.0251,
-      confidence: 100,
-      providerPlaceId: 'mock_place_id',
-    }
+    // 2. Cache miss -> Mapbox. No token or no answer means no location.
+    const token = mapboxToken()
+    if (!token) return null
 
-    if (token) {
-      try {
-        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
-          address
-        )}.json?access_token=${token}&country=AU`
-        const response = await fetch(url)
-        const data = await response.json()
-
-        if (data.features && data.features.length > 0) {
-          const first = data.features[0]
-          result = {
-            formattedAddress: first.place_name,
-            latitude: first.center[1],
-            longitude: first.center[0],
-            confidence: Math.round((first.relevance || 1) * 100),
-            providerPlaceId: first.id,
-          }
-        }
-      } catch (err) {
-        console.error('Mapbox geocoding call failed, using fallback:', err)
+    let first: { id: string; place_name: string; center: [number, number]; relevance?: number } | undefined
+    try {
+      const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
+        address
+      )}.json?access_token=${token}&country=AU`
+      const response = await fetch(url)
+      if (!response.ok) {
+        console.error(`Mapbox geocoding answered ${response.status}`)
+        return null
       }
+      const data = await response.json()
+      first = data.features?.[0]
+    } catch (err) {
+      console.error('Mapbox geocoding call failed:', err)
+      return null
+    }
+    if (!first) return null
+
+    const result = {
+      formattedAddress: first.place_name,
+      latitude: first.center[1],
+      longitude: first.center[0],
+      confidence: Math.round((first.relevance || 1) * 100),
     }
 
     // 3. Save to database cache
@@ -74,16 +80,11 @@ export class MapboxService {
       longitudeMicro: Math.round(result.longitude * 1000000),
       confidence: result.confidence,
       provider: 'MAPBOX',
-      providerPlaceId: result.providerPlaceId,
+      providerPlaceId: first.id,
       updatedAt: new Date(),
     })
 
-    return {
-      formattedAddress: result.formattedAddress,
-      latitude: result.latitude,
-      longitude: result.longitude,
-      confidence: result.confidence,
-    }
+    return result
   }
 
   static async getDrivingRoute(
@@ -119,38 +120,40 @@ export class MapboxService {
       }
     }
 
-    // 2. Cache miss -> Retrieve from Mapbox or mock routing line
-    const token = process.env.MAPBOX_SECRET_TOKEN || process.env.MAPBOX_PUBLIC_TOKEN
-    let route = {
-      distanceMeters: 4500,
-      durationSeconds: 600,
-      trafficDurationSeconds: 680,
-      polyline: '_p~iF~ps|U_ulLnnqC_ga|aC', // mock dummy polyline
-      providerPayload: {},
+    // 2. Cache miss -> Mapbox. No token or no answer means no route.
+    const token = mapboxToken()
+    if (!token) return null
+
+    let route: {
+      distanceMeters: number
+      durationSeconds: number
+      trafficDurationSeconds: number
+      polyline: string
+      providerPayload: unknown
     }
-
-    if (token) {
-      try {
-        const coordinates = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`
-        const url = `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordinates}?access_token=${token}&geometries=polyline`
-        const response = await fetch(url)
-        const data = await response.json()
-
-        if (data.routes && data.routes.length > 0) {
-          const primary = data.routes[0]
-          route = {
-            distanceMeters: Math.round(primary.distance),
-            durationSeconds: Math.round(primary.duration),
-            trafficDurationSeconds: primary.duration_typical
-              ? Math.round(primary.duration_typical)
-              : Math.round(primary.duration),
-            polyline: primary.geometry,
-            providerPayload: data,
-          }
-        }
-      } catch (err) {
-        console.error('Mapbox Directions call failed, using mock routing line:', err)
+    try {
+      const coordinates = `${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}`
+      const url = `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordinates}?access_token=${token}&geometries=polyline`
+      const response = await fetch(url)
+      if (!response.ok) {
+        console.error(`Mapbox Directions answered ${response.status}`)
+        return null
       }
+      const data = await response.json()
+      const primary = data.routes?.[0]
+      if (!primary) return null
+      route = {
+        distanceMeters: Math.round(primary.distance),
+        durationSeconds: Math.round(primary.duration),
+        trafficDurationSeconds: primary.duration_typical
+          ? Math.round(primary.duration_typical)
+          : Math.round(primary.duration),
+        polyline: primary.geometry,
+        providerPayload: data,
+      }
+    } catch (err) {
+      console.error('Mapbox Directions call failed:', err)
+      return null
     }
 
     // 3. Save to route cache with 5-minute expiration

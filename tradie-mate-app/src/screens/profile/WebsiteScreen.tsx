@@ -112,7 +112,7 @@ export function WebsiteScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((t) => ({
-  content: { paddingVertical: t.space.sm, gap: t.space.m },
+  content: { paddingTop: t.space.sm, paddingBottom: t.space.xl, gap: t.space.m },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs, marginLeft: -t.space.sm },
   intro: { gap: t.space.s },
   introText: { marginTop: -t.space.xs },

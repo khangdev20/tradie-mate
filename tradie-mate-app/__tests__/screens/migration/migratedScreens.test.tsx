@@ -161,7 +161,7 @@ describe('migrated screens render in light and dark', () => {
         const r = await render(
           <ThemeProvider scheme={scheme}><JobListScreen navigation={navigation} /></ThemeProvider>,
         )
-        expect(hasText(r, 'My Jobs')).toBe(true)
+        expect(hasText(r, 'Jobs')).toBe(true)
         expect(hasText(r, 'No jobs found')).toBe(true)
       })
 
@@ -171,8 +171,8 @@ describe('migrated screens render in light and dark', () => {
             <JobDetailScreen route={{ params: { jobId: 'j1' } }} navigation={navigation} />
           </ThemeProvider>,
         )
-        expect(hasText(r, 'Job Details')).toBe(true)
-        expect(hasText(r, 'Call Client')).toBe(true)
+        expect(hasText(r, 'Fix leaking tap')).toBe(true)
+        expect(hasText(r, 'Call')).toBe(true)
       })
 
       it('NewJob', async () => {
@@ -188,7 +188,7 @@ describe('migrated screens render in light and dark', () => {
           <ThemeProvider scheme={scheme}><InvoiceListScreen navigation={navigation} /></ThemeProvider>,
         )
         expect(hasText(r, 'Invoices')).toBe(true)
-        expect(hasText(r, 'Collected')).toBe(true)
+        expect(hasText(r, 'To collect')).toBe(true)
       })
 
       it('Invoice builder', async () => {

@@ -1,30 +1,31 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-} from 'react-native'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { ActivityIndicator, Alert, View } from 'react-native'
 import { Calendar } from 'react-native-calendars'
 import { format } from 'date-fns'
-import { Colors } from '../../constants/colors'
-import { Typography } from '../../constants/typography'
-import { Spacing } from '../../constants/spacing'
+import {
+  AppText,
+  EmptyState,
+  ListRow,
+  NavHeader,
+  Screen,
+  SectionLabel,
+  makeStyles,
+  useTheme,
+} from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { trackEvent } from '../../services/analytics'
+import { statusLabel } from '../../utils/statusLabel'
 
 export function CalendarScreen({ navigation }: any) {
+  const styles = useStyles()
+  const { colors, scheme } = useTheme()
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
 
   const loadJobs = useCallback(async () => {
     try {
-      const res = await api.get('/jobs') as any
+      const res = (await api.get('/jobs')) as any
       setJobs(res?.data?.jobs ?? res?.data ?? [])
     } catch {
       Alert.alert('Error', 'Failed to load schedule')
@@ -38,101 +39,123 @@ export function CalendarScreen({ navigation }: any) {
     trackEvent('calendar_viewed')
   }, [loadJobs])
 
-  const markedDates = jobs.reduce((acc: Record<string, any>, job) => {
-    if (!job.scheduledAt) return acc
-    const key = format(new Date(job.scheduledAt), 'yyyy-MM-dd')
-    acc[key] = { marked: true, dotColor: Colors.cta }
-    return acc
-  }, {})
+  const markedDates = useMemo(() => {
+    const marks = jobs.reduce((acc: Record<string, any>, job) => {
+      if (!job.scheduledAt) return acc
+      const key = format(new Date(job.scheduledAt), 'yyyy-MM-dd')
+      acc[key] = { marked: true, dotColor: colors.accent }
+      return acc
+    }, {})
 
-  if (markedDates[selectedDate]) {
-    markedDates[selectedDate] = { ...markedDates[selectedDate], selected: true, selectedColor: Colors.cta }
-  } else {
-    markedDates[selectedDate] = { selected: true, selectedColor: Colors.cta }
-  }
+    if (marks[selectedDate]) {
+      marks[selectedDate] = { ...marks[selectedDate], selected: true, selectedColor: colors.accent }
+    } else {
+      marks[selectedDate] = { selected: true, selectedColor: colors.accent }
+    }
+    return marks
+  }, [jobs, selectedDate, colors.accent])
 
-  const dayJobs = jobs.filter((j) => j.scheduledAt && format(new Date(j.scheduledAt), 'yyyy-MM-dd') === selectedDate)
+  const dayJobs = jobs.filter(
+    (j) => j.scheduledAt && format(new Date(j.scheduledAt), 'yyyy-MM-dd') === selectedDate,
+  )
 
-  const rescheduleJob = async (jobId: string, newDate: string) => {
-    const scheduledAt = new Date(`${newDate}T09:00:00`).toISOString()
-    await api.patch(`/jobs/${jobId}/reschedule`, { scheduledAt })
-    await loadJobs()
-    trackEvent('job_rescheduled', { jobId })
-  }
+  const header = (
+    <NavHeader
+      title="Schedule"
+      onLeadingPress={() => navigation.goBack()}
+    />
+  )
 
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={Colors.cta} size="large" />
-      </View>
+      <Screen scroll={false} header={header}>
+        <View style={styles.centered}>
+          <ActivityIndicator color={colors.accent} size="large" />
+        </View>
+      </Screen>
     )
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Schedule</Text>
+    <Screen header={header}>
+      <View style={styles.calendarCard}>
         <Calendar
+          key={scheme}
           markedDates={markedDates}
           onDayPress={(day) => setSelectedDate(day.dateString)}
           theme={{
-            selectedDayBackgroundColor: Colors.cta,
-            todayTextColor: Colors.cta,
-            arrowColor: Colors.cta,
+            backgroundColor: colors.fill,
+            calendarBackground: colors.fill,
+            textSectionTitleColor: colors.textMuted,
+            selectedDayBackgroundColor: colors.accent,
+            selectedDayTextColor: colors.onAccent,
+            todayTextColor: colors.accentText,
+            dayTextColor: colors.text,
+            textDisabledColor: colors.textSubtle,
+            monthTextColor: colors.text,
+            arrowColor: colors.accentText,
+            dotColor: colors.accent,
           }}
         />
+      </View>
 
-        <Text style={styles.sectionTitle}>
-          {format(new Date(selectedDate), 'EEEE d MMMM')}
-        </Text>
+      <SectionLabel label={format(new Date(selectedDate), 'EEEE d MMMM')} style={styles.sectionLabel} />
 
-        {dayJobs.length === 0 ? (
-          <Text style={styles.empty}>No jobs scheduled</Text>
-        ) : (
-          dayJobs.map((job) => (
-            <TouchableOpacity
+      {dayJobs.length === 0 ? (
+        <EmptyState
+          icon="calendar"
+          title="No jobs scheduled"
+          message="Tap another date to see scheduled work."
+        />
+      ) : (
+        <View style={styles.list}>
+          {dayJobs.map((job, idx) => (
+            <ListRow
               key={job.id}
-              style={styles.jobCard}
-              onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', params: { jobId: job.id } })}
-              onLongPress={() =>
-                Alert.alert('Reschedule', 'Move to tomorrow?', [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Tomorrow',
-                    onPress: () => {
-                      const tomorrow = new Date(selectedDate)
-                      tomorrow.setDate(tomorrow.getDate() + 1)
-                      rescheduleJob(job.id, format(tomorrow, 'yyyy-MM-dd'))
-                    },
-                  },
-                ])
+              title={job.title}
+              subtitle={`${statusLabel(job.status)} · ${job.address || 'No address'}`}
+              chevron
+              divider={idx < dayJobs.length - 1}
+              onPress={() =>
+                navigation.navigate('Jobs', {
+                  screen: 'JobDetail',
+                  initial: false,
+                  params: { jobId: job.id },
+                })
               }
-            >
-              <Text style={styles.jobTitle}>{job.title}</Text>
-              <Text style={styles.jobMeta}>{job.status} · {job.address || 'No address'}</Text>
-            </TouchableOpacity>
-          ))
-        )}
-      </ScrollView>
-    </SafeAreaView>
+            />
+          ))}
+          <AppText variant="caption" tone="subtle" style={styles.rescheduleHint}>
+            Open a job to edit its time or reschedule.
+          </AppText>
+        </View>
+      )}
+    </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: Spacing.lg, paddingBottom: 40 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: Typography.weights.semiBold, marginBottom: Spacing.md },
-  sectionTitle: { marginTop: Spacing.lg, marginBottom: Spacing.sm, fontWeight: '600' },
-  empty: { color: Colors.textMuted },
-  jobCard: {
-    backgroundColor: Colors.elevated,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
+const useStyles = makeStyles((t) => ({
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  jobTitle: { fontWeight: '600', color: Colors.textPrimary },
-  jobMeta: { color: Colors.textMuted, marginTop: 4, fontSize: 13 },
-})
+  calendarCard: {
+    marginTop: t.space.m,
+    borderRadius: t.radius.card,
+    backgroundColor: t.colors.fill,
+    overflow: 'hidden',
+    paddingVertical: t.space.s,
+  },
+  sectionLabel: {
+    marginTop: t.space.l,
+    marginBottom: t.space.s,
+  },
+  list: {
+    borderTopWidth: 1,
+    borderTopColor: t.colors.hairline,
+  },
+  rescheduleHint: {
+    marginTop: t.space.m,
+  },
+}))

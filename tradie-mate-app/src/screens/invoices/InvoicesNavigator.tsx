@@ -7,25 +7,20 @@ import { PaymentScreen } from './PaymentScreen'
 import { QuoteScreen } from './QuoteScreen'
 import { SnapDocketScreen } from './SnapDocketScreen'
 import type { InvoicesStackParamList } from '../../app/navigation/types'
-import { ThemeProvider } from '@tradiemate/ui-native'
+import { InvoiceDetailScreen } from './InvoiceDetailScreen'
 
 const Stack = createNativeStackNavigator<InvoicesStackParamList>()
-
-function renderPrototype({ children }: { children: React.ReactNode }) {
-  return <ThemeProvider>{children}</ThemeProvider>
-}
 
 export function InvoicesNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="InvoiceList" component={InvoiceListScreen} />
+      <Stack.Screen name="InvoiceDetail" component={InvoiceDetailScreen} />
       <Stack.Screen name="InvoiceBuilder" component={InvoiceScreen} />
       <Stack.Screen name="Signature" component={SignatureScreen} />
       <Stack.Screen name="Payment" component={PaymentScreen} />
-      <Stack.Group screenLayout={renderPrototype}>
-        <Stack.Screen name="Quote" component={QuoteScreen} />
-        <Stack.Screen name="SnapDocket" component={SnapDocketScreen} />
-      </Stack.Group>
+      <Stack.Screen name="Quote" component={QuoteScreen} />
+      <Stack.Screen name="SnapDocket" component={SnapDocketScreen} />
     </Stack.Navigator>
   )
 }

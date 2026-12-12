@@ -35,6 +35,8 @@ describe.each(SCHEMES)('Avatar (%s)', (scheme) => {
       const style = flat(node.props.style)
       expect(style.backgroundColor).toBe(p.avatarStrongBg)
       expect(style.width).toBe(size)
+      const label = screen.getByText('SK', { includeHiddenElements: true })
+      expect(flat(label.props.style).color).toBe(p.avatarStrongFg)
       unmount()
     }
   })

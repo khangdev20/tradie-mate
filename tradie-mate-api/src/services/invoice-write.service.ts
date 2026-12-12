@@ -120,16 +120,26 @@ export async function saveInvoiceSignature(orgId: string, invoiceId: string, sig
   const [invoice] = await db.select().from(invoices).where(ownership).limit(1)
   if (!invoice) throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
   if (invoice.signatureData === signature && invoice.signedAt) {
-    return { invoiceId, status: invoice.status, signedAt: invoice.signedAt, signatureUrl: invoice.signatureUrl }
+    return {
+      invoiceId,
+      status: invoice.status,
+      signedAt: invoice.signedAt,
+      hasSignature: true,
+      signaturePath: `/api/v1/invoices/${invoice.id}/signature/file`,
+    }
   }
   if (invoice.lockedAt) throw new AppError('This invoice is locked.', 409, 'INVOICE_LOCKED')
 
-  const signatureUrl = await StorageService.uploadSignature(invoice.tradieId, invoice.id, signature)
+  const signatureKey = await StorageService.uploadSignature(invoice.tradieId, invoice.id, signature)
   const signedAt = new Date()
   const [updated] = await db.update(invoices)
-    .set({ signatureData: signature, signatureUrl, signedAt, updatedAt: signedAt })
+    .set({ signatureData: signature, signatureUrl: signatureKey, signedAt, updatedAt: signedAt })
     .where(and(ownership, isNull(invoices.lockedAt)))
-    .returning({ invoiceId: invoices.id, status: invoices.status, signatureUrl: invoices.signatureUrl, signedAt: invoices.signedAt })
+    .returning({ invoiceId: invoices.id, status: invoices.status, signedAt: invoices.signedAt })
   if (!updated) throw new AppError('This invoice is locked.', 409, 'INVOICE_LOCKED')
-  return updated
+  return {
+    ...updated,
+    hasSignature: true,
+    signaturePath: `/api/v1/invoices/${updated.invoiceId}/signature/file`,
+  }
 }

@@ -5,6 +5,7 @@ import { i18n } from '../i18n'
 import { BiometricService } from '../services/biometrics'
 import { signInWithGoogle, signOutGoogle } from '../services/auth/googleAuth'
 import { signInWithApple } from '../services/auth/appleAuth'
+import { unregisterDeviceForPushNotifications } from '../services/notifications'
 
 type AuthProvider = 'phone' | 'google' | 'apple' | 'email'
 type ProfileNotice = 'changed' | 'writePaused'
@@ -439,6 +440,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     logout: async () => {
       if (TokenStorage.getAccessToken()) {
+        await unregisterDeviceForPushNotifications()
         await api.post('/auth/logout', {}).catch(() => {})
       }
       if (get().activeProvider === 'google') await signOutGoogle().catch(() => {})

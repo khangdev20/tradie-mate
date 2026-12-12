@@ -78,7 +78,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
               setFocused(false)
               onBlur?.(e)
             }}
-            style={styles.input}
+            style={[styles.input, input.multiline && styles.multilineInput]}
           />
           {trailing}
         </View>
@@ -165,10 +165,17 @@ const useStyles = makeStyles((t) => ({
   input: {
     flex: 1,
     minWidth: 0,
+    height: t.size.buttonMd,
     paddingVertical: 0,
     fontSize: 17,
     fontWeight: '500',
     color: t.colors.text,
+  },
+  multilineInput: {
+    height: undefined,
+    minHeight: 96,
+    paddingVertical: 12,
+    textAlignVertical: 'top',
   },
   country: {
     height: t.size.buttonLg,

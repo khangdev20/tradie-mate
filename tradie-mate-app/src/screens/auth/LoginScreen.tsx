@@ -12,6 +12,7 @@ import { AuthPreferences, type SignInTab } from '../../services/authPreferences'
 import { useAuthStore } from '../../store/auth.store'
 import { makeStyles, useTheme } from '@tradiemate/ui-native'
 import { AuthMessage } from './AuthMessage'
+import { SignInHero } from './SignInHero'
 import {
   continueOnboarding,
   isOffline,
@@ -157,182 +158,182 @@ export const LoginScreen = ({ navigation, route }: any) => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.brand}>
-            <AppText variant="navTitle" tone="accent">TradieMate</AppText>
-            <AppText variant="label" tone="muted">{t('auth.tagline')}</AppText>
-          </View>
-          <AppText variant="title" accessibilityRole="header">{t('auth.signInHeading')}</AppText>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" bounces={false}>
+          <SignInHero navigation={navigation} />
+          <View style={styles.sheet}>
 
-          {needsReauth ? <AuthMessage message={t('auth.sessionEnded')} /> : null}
+            {needsReauth ? <AuthMessage message={t('auth.sessionEnded')} /> : null}
 
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('auth.signInWith')} style={styles.toggle}>
-            {(['mobile', 'email'] as const).map((option) => {
-              const checked = tab === option
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="radio"
-                  accessibilityLabel={t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
-                  accessibilityState={{ checked }}
-                  disabled={busy}
-                  onPress={() => !checked && selectTab(option)}
-                  style={[styles.option, checked && styles.optionChecked]}
-                >
-                  <AppText variant="label" weight={checked ? '600' : '500'} tone={checked ? 'default' : 'muted'}>
-                    {t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
-                  </AppText>
-                </Pressable>
-              )
-            })}
-          </View>
-
-          {tab === 'mobile' ? (
-            <View style={styles.form}>
-              <PhoneField
-                ref={phoneRef}
-                label={t('auth.phoneLabel')}
-                accessibilityLabel={t('auth.phoneAccessibleLabel')}
-                placeholder="412 345 678"
-                autoComplete="tel-national"
-                textContentType="telephoneNumber"
-                value={phone}
-                error={phoneError}
-                hint={t('auth.mobileHint')}
-                returnKeyType="go"
-                onChangeText={(text) => {
-                  setPhone(normaliseMobileInput(text))
-                  setPhoneError('')
-                  setMessage('')
-                }}
-                onSubmitEditing={submitMobile}
-              />
-              {notice ? <AuthMessage message={notice} /> : null}
-              <Button
-                label={pending === 'mobile' ? t('auth.sendingCode') : t('auth.textMeCode')}
-                loading={pending === 'mobile'}
-                disabled={busy && pending !== 'mobile'}
-                onPress={submitMobile}
-              />
-            </View>
-          ) : (
-            <View style={styles.form}>
-              {locked && notice ? <AuthMessage message={notice} /> : null}
-              <TextField
-                ref={emailRef}
-                label={t('auth.emailLabel')}
-                keyboardType="email-address"
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username"
-                textContentType="username"
-                value={email}
-                error={emailError}
-                returnKeyType="next"
-                onChangeText={(text) => {
-                  setEmail(text)
-                  setEmailError('')
-                }}
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-              <TextField
-                ref={passwordRef}
-                label={t('auth.passwordLabel')}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="current-password"
-                textContentType="password"
-                editable={!locked}
-                value={password}
-                error={passwordError}
-                returnKeyType="go"
-                onChangeText={(text) => {
-                  setPassword(text)
-                  setPasswordError('')
-                }}
-                onSubmitEditing={submitEmail}
-                trailing={
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('auth.signInWith')} style={styles.toggle}>
+              {(['mobile', 'email'] as const).map((option) => {
+                const checked = tab === option
+                return (
                   <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
-                    onPress={() => setShowPassword((value) => !value)}
-                    style={styles.reveal}
+                    key={option}
+                    accessibilityRole="radio"
+                    accessibilityLabel={t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
+                    accessibilityState={{ checked }}
+                    disabled={busy}
+                    onPress={() => !checked && selectTab(option)}
+                    style={[styles.option, checked && styles.optionChecked]}
                   >
-                    <AppText variant="label" weight="500" tone="muted">
-                      {t(showPassword ? 'auth.hide' : 'auth.show')}
+                    <AppText variant="label" weight={checked ? '600' : '500'} tone={checked ? 'default' : 'muted'}>
+                      {t(option === 'mobile' ? 'auth.tabMobile' : 'auth.tabEmail')}
                     </AppText>
                   </Pressable>
-                }
-              />
-              <Button
-                label={t('auth.forgotPasswordLink')}
-                variant="text"
-                size="sm"
-                role="link"
-                onPress={() => navigation.navigate('ForgotPassword')}
-              />
-              {!locked && notice ? <AuthMessage message={notice} /> : null}
-              <Button
-                label={pending === 'email' ? t('auth.signingIn') : t('auth.signIn')}
-                loading={pending === 'email'}
-                disabled={locked || (busy && pending !== 'email')}
-                onPress={submitEmail}
-              />
+                )
+              })}
             </View>
-          )}
 
-          <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.rule} />
-            <AppText variant="label" tone="muted">{t('auth.orContinueWith')}</AppText>
-            <View style={styles.rule} />
-          </View>
-          <View style={styles.socials}>
-            {Platform.OS === 'ios' ? (
+            {tab === 'mobile' ? (
+              <View style={styles.form}>
+                <PhoneField
+                  ref={phoneRef}
+                  label={t('auth.phoneLabel')}
+                  accessibilityLabel={t('auth.phoneAccessibleLabel')}
+                  placeholder="412 345 678"
+                  autoComplete="tel-national"
+                  textContentType="telephoneNumber"
+                  value={phone}
+                  error={phoneError}
+                  hint={t('auth.mobileHint')}
+                  returnKeyType="go"
+                  onChangeText={(text) => {
+                    setPhone(normaliseMobileInput(text))
+                    setPhoneError('')
+                    setMessage('')
+                  }}
+                  onSubmitEditing={submitMobile}
+                />
+                {notice ? <AuthMessage message={notice} /> : null}
+                <Button
+                  label={pending === 'mobile' ? t('auth.sendingCode') : t('auth.textMeCode')}
+                  loading={pending === 'mobile'}
+                trailingIcon="arrowRight"
+                  disabled={busy && pending !== 'mobile'}
+                  onPress={submitMobile}
+                />
+              </View>
+            ) : (
+              <View style={styles.form}>
+                {locked && notice ? <AuthMessage message={notice} /> : null}
+                <TextField
+                  ref={emailRef}
+                  label={t('auth.emailLabel')}
+                  keyboardType="email-address"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username"
+                  textContentType="username"
+                  value={email}
+                  error={emailError}
+                  returnKeyType="next"
+                  onChangeText={(text) => {
+                    setEmail(text)
+                    setEmailError('')
+                  }}
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                />
+                <TextField
+                  ref={passwordRef}
+                  label={t('auth.passwordLabel')}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="current-password"
+                  textContentType="password"
+                  editable={!locked}
+                  value={password}
+                  error={passwordError}
+                  returnKeyType="go"
+                  onChangeText={(text) => {
+                    setPassword(text)
+                    setPasswordError('')
+                  }}
+                  onSubmitEditing={submitEmail}
+                  trailing={
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+                      onPress={() => setShowPassword((value) => !value)}
+                      style={styles.reveal}
+                    >
+                      <AppText variant="label" weight="500" tone="muted">
+                        {t(showPassword ? 'auth.hide' : 'auth.show')}
+                      </AppText>
+                    </Pressable>
+                  }
+                />
+                <Button
+                  label={t('auth.forgotPasswordLink')}
+                  variant="text"
+                  size="sm"
+                  role="link"
+                  onPress={() => navigation.navigate('ForgotPassword')}
+                />
+                {!locked && notice ? <AuthMessage message={notice} /> : null}
+                <Button
+                  label={pending === 'email' ? t('auth.signingIn') : t('auth.signIn')}
+                  loading={pending === 'email'}
+                trailingIcon="arrowRight"
+                  disabled={locked || (busy && pending !== 'email')}
+                  onPress={submitEmail}
+                />
+              </View>
+            )}
+
+            <View style={styles.divider} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={styles.rule} />
+              <AppText variant="label" tone="muted">{t('auth.orContinueWith')}</AppText>
+              <View style={styles.rule} />
+            </View>
+            <View style={styles.socials}>
+              {Platform.OS === 'ios' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('auth.continueApple')}
+                  disabled={busy}
+                  onPress={() => social(loginWithApple)}
+                  style={[styles.social, styles.apple, busy && styles.dim]}
+                >
+                  <AppleIcon size={20} color={colors.onInverse} />
+                  <AppText variant="button" tone="onInverse">{t('auth.continueApple')}</AppText>
+                </Pressable>
+              ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('auth.continueApple')}
+                accessibilityLabel={Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
                 disabled={busy}
-                onPress={() => social(loginWithApple)}
-                style={[styles.social, styles.apple, busy && styles.dim]}
+                onPress={() => social(loginWithGoogle)}
+                style={[styles.social, styles.google, busy && styles.dim]}
               >
-                <AppleIcon size={20} color={colors.onInverse} />
-                <AppText variant="button" tone="onInverse">{t('auth.continueApple')}</AppText>
+                <GoogleIcon size={20} />
+                <AppText variant="button">
+                  {Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
+                </AppText>
               </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
-              disabled={busy}
-              onPress={() => social(loginWithGoogle)}
-              style={[styles.social, styles.google, busy && styles.dim]}
-            >
-              <GoogleIcon size={20} />
-              <AppText variant="button">
-                {Platform.OS === 'ios' ? t('auth.continueGoogle') : t('auth.continueGoogleFull')}
-              </AppText>
-            </Pressable>
-          </View>
-
-          <View style={styles.footer}>
-            <AppText variant="caption" tone="muted" align="center">{t('auth.noCut')}</AppText>
-            <View style={styles.footerRow}>
-              <AppText variant="label" tone="muted">{t('auth.newHere')}</AppText>
-              <Button
-                label={t('auth.createAccount')}
-                variant="text"
-                size="sm"
-                role="link"
-                onPress={() => { clearMessages(); navigation.navigate('Register') }}
-              />
             </View>
-            <View style={styles.footerRow}>
-              <Button label={t('auth.terms')} variant="text" size="sm" role="link" onPress={() => openLegal('terms')} />
-              <AppText variant="label" tone="muted" importantForAccessibility="no">·</AppText>
-              <Button label={t('auth.privacy')} variant="text" size="sm" role="link" onPress={() => openLegal('privacy')} />
+
+            <View style={styles.footer}>
+              <AppText variant="caption" tone="muted" align="center">{t('auth.noCut')}</AppText>
+              <View style={styles.footerRow}>
+                <AppText variant="label" tone="muted">{t('auth.newHere')}</AppText>
+                <Button
+                  label={t('auth.createAccount')}
+                  variant="text"
+                  size="sm"
+                  role="link"
+                  onPress={() => { clearMessages(); navigation.navigate('Register') }}
+                />
+              </View>
+              <View style={styles.footerRow}>
+                <Button label={t('auth.terms')} variant="text" size="sm" role="link" onPress={() => openLegal('terms')} />
+                <AppText variant="label" tone="muted" importantForAccessibility="no">·</AppText>
+                <Button label={t('auth.privacy')} variant="text" size="sm" role="link" onPress={() => openLegal('privacy')} />
+              </View>
             </View>
           </View>
         </ScrollView>
@@ -343,8 +344,17 @@ export const LoginScreen = ({ navigation, route }: any) => {
 
 const useStyles = makeStyles((t) => ({
   container: { flex: 1, backgroundColor: t.colors.bg },
-  content: { flexGrow: 1, padding: t.space.l, gap: t.space.m },
-  brand: { gap: t.space.xxs, marginBottom: t.space.s },
+  scroll: { flexGrow: 1 },
+  // The form sits on a sheet that overlaps the green header.
+  sheet: {
+    flexGrow: 1,
+    marginTop: -t.space.l,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: t.colors.bg,
+    padding: t.space.l,
+    gap: t.space.m,
+  },
   toggle: {
     flexDirection: 'row',
     gap: t.space.xs,

@@ -56,7 +56,7 @@ export async function generateInvoicePdf(input: InvoicePdfInput): Promise<{ pdfU
   const pdfBuffer = await pdfPromise
 
   const storagePath = `invoices/${input.tradieId}/${input.invoiceId}.pdf`
-  const pdfUrl = await uploadToS3(storagePath, pdfBuffer, 'application/pdf')
+  await uploadToS3(storagePath, pdfBuffer, 'application/pdf')
 
-  return { pdfUrl, storagePath }
+  return { pdfUrl: storagePath, storagePath }
 }

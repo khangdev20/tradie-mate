@@ -7,8 +7,8 @@ export const dashboardWorkspace = {
   href: "/dashboard/settings",
 };
 
-/** Control-panel routes that use the OS shell (ADR-0033). Builder and
- *  customer-preview routes keep the comfortable shell. */
+/** Control-panel routes that use the OS shell (ADR-0033, Domain added by
+ *  ADR-0048). Builder and customer-preview routes keep the comfortable shell. */
 const OS_ROUTES = [
   "/dashboard/enquiries",
   "/dashboard/quotes",
@@ -17,6 +17,7 @@ const OS_ROUTES = [
   "/dashboard/payments",
   "/dashboard/reviews",
   "/dashboard/traffic",
+  "/dashboard/domain",
   "/dashboard/insights",
   "/dashboard/team",
   "/dashboard/reports",

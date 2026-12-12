@@ -10,8 +10,7 @@ const ENDPOINT =
 
 export const R2_BUCKET = process.env.R2_BUCKET || 'tradiemate-docs'
 
-// Public base for building object URLs (custom domain or <bucket>.<id>.r2.dev).
-// No trailing slash.
+// Deprecated for private objects (ADR-0054): kept only for dedicated public storefront assets.
 export const R2_PUBLIC_URL = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '')
 
 let client: S3Client | null = null
@@ -33,11 +32,9 @@ export function getR2Client(): S3Client | null {
   return client
 }
 
-// Build the public URL for a stored object key.
+// Build the public URL for explicitly public storefront assets only.
 export function r2PublicUrl(key: string): string {
   if (R2_PUBLIC_URL) return `${R2_PUBLIC_URL}/${key}`
-  // Fallback: the S3 API endpoint path form (not publicly servable without a
-  // public bucket/custom domain — set R2_PUBLIC_URL in production).
   if (ENDPOINT) return `${ENDPOINT}/${R2_BUCKET}/${key}`
   return `/${R2_BUCKET}/${key}`
 }
@@ -50,4 +47,34 @@ export function r2KeyFromUrl(storageUrl: string): string {
     path = path.slice(R2_BUCKET.length + 1)
   }
   return path
+}
+
+/**
+ * Resolve a stored R2 reference (canonical relative key or legacy http(s) R2 URL)
+ * into a validated object key. Returns null for empty values, file:// / local paths,
+ * or path traversal attempts.
+ */
+export function normalizeR2Key(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  let candidate: string
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      candidate = r2KeyFromUrl(trimmed)
+    } catch {
+      return null
+    }
+  } else if (trimmed.includes('://') || trimmed.startsWith('/')) {
+    // Reject file://, data:, and legacy relative filesystem paths like /docs/... or /tradiemate-docs/...
+    return null
+  } else {
+    candidate = trimmed
+  }
+
+  if (!candidate || candidate.startsWith('/') || candidate.includes('\\')) return null
+  const segments = candidate.split('/')
+  if (segments.some((seg) => !seg || seg === '.' || seg === '..')) return null
+  return candidate
 }

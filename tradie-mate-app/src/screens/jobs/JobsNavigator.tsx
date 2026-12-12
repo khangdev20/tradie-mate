@@ -10,13 +10,8 @@ import { InvoiceScreen } from '../invoices/InvoiceScreen'
 import { SignatureScreen } from '../invoices/SignatureScreen'
 import { PaymentScreen } from '../invoices/PaymentScreen'
 import { JobsStackParamList } from '../../app/navigation/types'
-import { ThemeProvider } from '@tradiemate/ui-native'
 
 const Stack = createNativeStackNavigator<JobsStackParamList>()
-
-function renderPrototype({ children }: { children: React.ReactNode }) {
-  return <ThemeProvider>{children}</ThemeProvider>
-}
 
 export function JobsNavigator() {
   return (
@@ -28,10 +23,8 @@ export function JobsNavigator() {
       <Stack.Screen name="Invoice" component={InvoiceScreen} />
       <Stack.Screen name="Signature" component={SignatureScreen} />
       <Stack.Screen name="Payment" component={PaymentScreen} />
-      <Stack.Group screenLayout={renderPrototype}>
-        <Stack.Screen name="Knockoff" component={KnockoffScreen} />
-        <Stack.Screen name="Deadlines" component={DeadlinesScreen} />
-      </Stack.Group>
+      <Stack.Screen name="Knockoff" component={KnockoffScreen} />
+      <Stack.Screen name="Deadlines" component={DeadlinesScreen} />
     </Stack.Navigator>
   )
 }

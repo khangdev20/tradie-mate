@@ -63,7 +63,7 @@ export class JobFromEnquiryService {
           description: input.message, address, suburb: input.suburb, photos: input.photoKeys,
           source: 'WEBSITE', urgency: 'FLEXIBLE', jobType: 'Website', status: 'UPCOMING',
           scheduledAt: new Date(), estimatedDurationMin: 60,
-          lat: String(point?.latitude ?? 0), lng: String(point?.longitude ?? 0),
+          lat: point ? String(point.latitude) : null, lng: point ? String(point.longitude) : null,
         }).returning({ id: jobs.id })
         await tx.update(customers).set({
           totalJobs: sql`${customers.totalJobs} + 1`, lastJobAt: new Date(), updatedAt: new Date(),

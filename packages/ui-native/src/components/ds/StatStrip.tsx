@@ -25,20 +25,22 @@ export function StatStrip({ items, order = 'valueFirst', style }: StatStripProps
           key={item.label}
           accessible
           accessibilityLabel={`${item.label}: ${item.value}`}
-          style={[styles.cell, i > 0 && styles.cellDivider]}
+          style={[styles.cell, i > 0 && styles.cellDivider, i < items.length - 1 && styles.cellBeforeDivider]}
         >
           {order === 'labelFirst' ? (
             <>
               <AppText variant="label" tone="muted">
                 {item.label}
               </AppText>
-              <AppText variant="stat" style={styles.valueBelow}>
+              <AppText variant="stat" style={styles.valueBelow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {item.value}
               </AppText>
             </>
           ) : (
             <>
-              <AppText variant="stat">{item.value}</AppText>
+              <AppText variant="stat" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {item.value}
+              </AppText>
               <AppText variant="caption" tone="muted">
                 {item.label}
               </AppText>
@@ -58,7 +60,9 @@ const useStyles = makeStyles((t) => ({
     borderBottomWidth: 1,
     borderColor: t.colors.hairline,
   },
-  cell: { flex: 1 },
+  // Columns grow from their content, so a long amount gets room and a lone count does not hog a third
+  cell: { flexGrow: 1, flexShrink: 1 },
+  cellBeforeDivider: { paddingRight: t.space.m },
   cellDivider: { borderLeftWidth: 1, borderLeftColor: t.colors.hairline, paddingLeft: t.space.m },
   valueBelow: { marginTop: 2 },
 }))

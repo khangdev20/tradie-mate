@@ -61,3 +61,13 @@ export async function registerDeviceForPushNotifications() {
     return { registered: false, reason: 'registration_failed' as const }
   }
 }
+
+/** Stop pushes to this device for the signed-out tradie. Never throws: logout must not be blocked. */
+export async function unregisterDeviceForPushNotifications() {
+  try {
+    const token = await messaging().getToken()
+    if (token) await api.delete('/devices/fcm-token', { data: { token } })
+  } catch (error) {
+    console.warn('Could not remove this device push token on logout:', error)
+  }
+}

@@ -12,6 +12,7 @@ import {
   AppText,
   Button,
   Icon,
+  NavHeader,
   StatusText,
   type StatusTone,
   makeStyles,
@@ -179,19 +180,28 @@ export function ProfileScreen({ navigation }: any) {
   const jobsPct = maxJobs > 0 ? Math.min(100, (currentJobs / maxJobs) * 100) : 0
   const invoicesPct = maxInvoices > 0 ? Math.min(100, (currentInvoices / maxInvoices) * 100) : 0
 
+  const canGoBack = typeof navigation?.canGoBack === 'function' ? navigation.canGoBack() : false
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <AppText variant="navTitle">Account & Plan</AppText>
-        <TouchableOpacity
-          style={styles.logoutBtn}
-          onPress={handleLogout}
-          accessibilityRole="button"
-          accessibilityLabel="Sign Out"
-        >
-          <AppText variant="label" tone="danger" weight="500">Sign Out</AppText>
-        </TouchableOpacity>
-      </View>
+      {canGoBack ? (
+        <NavHeader
+          title="Account & Plan"
+          onLeadingPress={() => navigation.goBack()}
+        />
+      ) : (
+        <View style={styles.header}>
+          <AppText variant="navTitle">Account & Plan</AppText>
+          <TouchableOpacity
+            style={styles.logoutBtn}
+            onPress={handleLogout}
+            accessibilityRole="button"
+            accessibilityLabel="Sign Out"
+          >
+            <AppText variant="label" tone="danger" weight="500">Sign Out</AppText>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
@@ -247,6 +257,7 @@ export function ProfileScreen({ navigation }: any) {
           <AppText variant="micro" tone="muted" style={styles.sectionTitle}>Features</AppText>
           {[
             { label: 'Earnings & Payouts', screen: 'Earnings', icon: 'cash-multiple' },
+            { label: 'Expenses', screen: 'Expenses', icon: 'receipt' },
             { label: 'Team Admin', screen: 'Team', icon: 'account-group' },
             { label: 'Documents', screen: 'Documents', icon: 'file-certificate' },
             { label: 'Customers', screen: 'Customers', icon: 'account-multiple-outline' },

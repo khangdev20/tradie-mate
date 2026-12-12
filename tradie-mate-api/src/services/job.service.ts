@@ -137,12 +137,15 @@ export class JobService {
       customerRecord = customer ?? null
     }
 
-    let lat = '0'
-    let lng = '0'
+    // No real match means no coordinates; never store a made-up point.
+    let lat: string | null = null
+    let lng: string | null = null
     try {
       const geocode = await MapboxService.geocodeAddress(input.address)
-      lat = geocode.latitude.toString()
-      lng = geocode.longitude.toString()
+      if (geocode) {
+        lat = geocode.latitude.toString()
+        lng = geocode.longitude.toString()
+      }
     } catch (err) {
       console.warn('Geocoding failed for job address:', err)
     }

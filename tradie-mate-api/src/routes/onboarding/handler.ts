@@ -166,15 +166,14 @@ export const uploadDocumentHandler = async (
     })
   }
 
-  let storageUrl: string | null = null
   let storagePath: string | null = null
 
-  // Upload to Cloudflare R2 (skip in dev if R2 not configured)
+  // Upload to Private Cloudflare R2 (ADR-0054; skip in dev if R2 not configured)
   if (getR2Client()) {
     const fileExt = mime === 'application/pdf' ? 'pdf' : mime.includes('png') ? 'png' : 'jpg'
     const key = `documents/${tradie.id}/${docTypeValue}/${randomUUID()}.${fileExt}`
 
-    storageUrl = await uploadToS3(key, fileBuffer, mime)
+    await uploadToS3(key, fileBuffer, mime)
     storagePath = key
   }
 
@@ -195,7 +194,7 @@ export const uploadDocumentHandler = async (
       .update(tradeDocuments)
       .set({
         status: 'PENDING',
-        storageUrl: storageUrl ?? undefined,
+        storageUrl: null,
         storagePath: storagePath ?? undefined,
         mimeType: mime,
         fileSizeBytes: fileBuffer.length,
@@ -212,7 +211,7 @@ export const uploadDocumentHandler = async (
         tradieId: tradie.id,
         docType: docTypeValue,
         status: 'PENDING',
-        storageUrl: storageUrl ?? undefined,
+        storageUrl: null,
         storagePath: storagePath ?? undefined,
         mimeType: mime,
         fileSizeBytes: fileBuffer.length,

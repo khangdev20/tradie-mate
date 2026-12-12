@@ -1,39 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import { View, FlatList, RefreshControl, ActivityIndicator } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { format } from 'date-fns'
 import {
-  useTheme,
-  makeStyles,
-  LargeTitle,
-  StatStrip,
-  ListRow,
-  StatusText,
-  EmptyState,
   AppText,
-  type StatusTone,
+  EmptyState,
+  LargeTitle,
+  ListRow,
+  SegmentedControl,
+  StatStrip,
+  StatusText,
+  makeStyles,
+  useTheme,
 } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
-import { format } from 'date-fns'
+import { statusLabel } from '../../utils/statusLabel'
+import { INVOICE_STATUS_TONES, type InvoiceSummary as Invoice } from './InvoiceDetailScreen'
 
-interface Invoice {
-  id: string
-  invoiceNumber: string
-  status: 'DRAFT' | 'SENT' | 'PAID' | 'VOID' | 'OVERDUE'
-  totalCents: number
-  subtotalCents: number
-  gstCents: number
-  jobId: string | null
-  createdAt: string
-  dueAt: string | null
-  paidAt: string | null
-}
+type InvoiceTab = 'unpaid' | 'paid' | 'drafts'
 
-const STATUS_TONES: Record<string, StatusTone> = {
-  PAID: 'positive',
-  SENT: 'warning',
-  DRAFT: 'neutral',
-  OVERDUE: 'danger',
-  VOID: 'neutral',
-}
+const INVOICE_SEGMENTS: Array<{ value: InvoiceTab; label: string }> = [
+  { value: 'unpaid', label: 'Unpaid' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'drafts', label: 'Drafts' },
+]
 
 function formatAUD(cents: number) {
   return new Intl.NumberFormat('en-AU', {
@@ -46,14 +36,16 @@ function formatAUD(cents: number) {
 export function InvoiceListScreen({ navigation }: any) {
   const { colors } = useTheme()
   const styles = useStyles()
+  const insets = useSafeAreaInsets()
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [tab, setTab] = useState<InvoiceTab>('unpaid')
 
   const loadInvoices = useCallback(async () => {
     try {
       setLoading(true)
-      const res = await api.get('/invoices') as any
+      const res = (await api.get('/invoices')) as any
       if (res && res.success) {
         setInvoices(res.data.invoices || [])
       }
@@ -69,16 +61,37 @@ export function InvoiceListScreen({ navigation }: any) {
     loadInvoices()
   }, [loadInvoices])
 
+  useEffect(
+    () =>
+      navigation.addListener?.('focus', async () => {
+        const res = (await api.get('/invoices').catch(() => undefined)) as any
+        if (res?.success) setInvoices(res.data.invoices || [])
+      }),
+    [navigation],
+  )
+
   const onRefresh = () => {
     setRefreshing(true)
     loadInvoices()
   }
 
   const handlePressInvoice = (invoice: Invoice) => {
-    if (invoice.jobId) {
-      navigation.navigate('InvoiceDetail', { invoiceId: invoice.id })
-    }
+    navigation.navigate('InvoiceDetail', { invoice })
   }
+
+  const totalToCollect = invoices
+    .filter((inv) => inv.status === 'SENT' || inv.status === 'OVERDUE' || inv.status === 'DRAFT')
+    .reduce((sum, inv) => sum + inv.totalCents, 0)
+
+  const totalPaid = invoices
+    .filter((inv) => inv.status === 'PAID')
+    .reduce((sum, inv) => sum + inv.totalCents, 0)
+
+  const filteredInvoices = invoices.filter((inv) => {
+    if (tab === 'paid') return inv.status === 'PAID'
+    if (tab === 'drafts') return inv.status === 'DRAFT'
+    return inv.status === 'SENT' || inv.status === 'OVERDUE'
+  })
 
   const renderInvoice = ({ item, index }: { item: Invoice; index: number }) => {
     const lines = [format(new Date(item.createdAt), 'd MMM yyyy')]
@@ -87,44 +100,48 @@ export function InvoiceListScreen({ navigation }: any) {
     return (
       <ListRow
         size="lg"
-        divider={index < invoices.length - 1}
+        divider={index < filteredInvoices.length - 1}
         title={item.invoiceNumber}
-        subtitle={lines.join('\n')}
+        subtitle={lines.join(' · ')}
         trailing={
           <View style={styles.cardRight}>
-            <AppText variant="bodyStrong">{formatAUD(item.totalCents)}</AppText>
-            <StatusText label={item.status} tone={STATUS_TONES[item.status] ?? 'neutral'} size="sm" />
+            <AppText variant="navTitle" tabular>
+              {formatAUD(item.totalCents)}
+            </AppText>
+            <StatusText
+              label={statusLabel(item.status)}
+              tone={INVOICE_STATUS_TONES[item.status] ?? 'neutral'}
+              size="sm"
+            />
           </View>
         }
-        chevron
         onPress={() => handlePressInvoice(item)}
       />
     )
   }
 
-  const totalPaid = invoices
-    .filter(inv => inv.status === 'PAID')
-    .reduce((sum, inv) => sum + inv.totalCents, 0)
-
-  const totalPending = invoices
-    .filter(inv => inv.status === 'SENT' || inv.status === 'DRAFT')
-    .reduce((sum, inv) => sum + inv.totalCents, 0)
-
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.headerPad}>
         <LargeTitle title="Invoices" />
       </View>
 
-      {/* Summary strip */}
       <StatStrip
         style={styles.summary}
         items={[
-          { value: formatAUD(totalPaid), label: 'Collected' },
-          { value: formatAUD(totalPending), label: 'Pending' },
-          { value: String(invoices.length), label: 'Total' },
+          { value: formatAUD(totalToCollect), label: 'To collect' },
+          { value: formatAUD(totalPaid), label: 'Paid' },
         ]}
       />
+
+      <View style={styles.segmentWrap}>
+        <SegmentedControl
+          accessibilityLabel="Invoice filter"
+          options={INVOICE_SEGMENTS}
+          value={tab}
+          onChange={setTab}
+        />
+      </View>
 
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
@@ -132,8 +149,8 @@ export function InvoiceListScreen({ navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={invoices}
-          keyExtractor={item => item.id}
+          data={filteredInvoices}
+          keyExtractor={(item) => item.id}
           renderItem={renderInvoice}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
@@ -143,8 +160,14 @@ export function InvoiceListScreen({ navigation }: any) {
           ListEmptyComponent={
             <EmptyState
               icon="receipt"
-              title="No invoices yet"
-              message="Create your first invoice after completing a job."
+              title={
+                tab === 'unpaid'
+                  ? 'No unpaid invoices'
+                  : tab === 'paid'
+                    ? 'No paid invoices yet'
+                    : 'No draft invoices'
+              }
+              message="Create an invoice after completing a job."
             />
           }
         />
@@ -160,9 +183,16 @@ const useStyles = makeStyles((t) => ({
   },
   headerPad: {
     paddingHorizontal: t.size.screenPadding,
+    paddingTop: t.space.s,
   },
   summary: {
-    marginBottom: t.space.sm,
+    marginTop: t.space.s,
+    paddingHorizontal: t.size.screenPadding,
+  },
+  segmentWrap: {
+    paddingHorizontal: t.size.screenPadding,
+    marginTop: t.space.m,
+    marginBottom: t.space.s,
   },
   loadingContainer: {
     flex: 1,
@@ -175,6 +205,6 @@ const useStyles = makeStyles((t) => ({
   },
   cardRight: {
     alignItems: 'flex-end',
-    gap: 6,
+    gap: 4,
   },
 }))

@@ -33,12 +33,13 @@ import { PartnerWebhookService } from '../services/partner-webhook.service'
 const documentOcrWorker = new Worker(
   'document-ocr',
   async (job: Job) => {
-    const { documentId, tradieId, storageUrl, documentType } = job.data
+    const { documentId, storagePath, storageUrl, documentType } = job.data
 
     console.log(`[OCR] Processing document ${documentId} (${documentType})`)
 
     try {
-      const ocr = await extractDocumentFields(storageUrl, documentType)
+      const storageRef = storagePath || storageUrl
+      const ocr = await extractDocumentFields(storageRef, documentType)
       const status = evaluateOcrForDocumentType(ocr, documentType)
 
       await db

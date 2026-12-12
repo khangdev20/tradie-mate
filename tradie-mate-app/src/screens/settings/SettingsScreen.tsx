@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
@@ -10,21 +10,24 @@ import {
   Screen,
   ScreenFooter,
   SectionLabel,
-  StatusText,
-  SwitchRow,
 } from '@tradiemate/ui-native'
 import { makeStyles } from '@tradiemate/ui-native'
+import api from '../../services/apiService'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Settings'>
 
-const PAYOUT_ACCOUNT = 'CommBank · ending 4821'
 const VERSION = 'Version 1.0.0'
 
 export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles()
-  const [payments, setPayments] = useState({ tapToPay: true, gst: true })
-  const [notifications, setNotifications] = useState({ jobs: true, payments: true, documents: false })
-  const [darkMode, setDarkMode] = useState(false)
+  // Unknown until the API answers: never show a status we have not read.
+  const [xeroConnected, setXeroConnected] = useState<boolean>()
+
+  useEffect(() => {
+    api.get('/integrations/xero/status')
+      .then((res: any) => setXeroConnected(res?.data?.isConnected))
+      .catch(() => setXeroConnected(undefined))
+  }, [])
 
   return (
     <Screen
@@ -43,21 +46,8 @@ export function SettingsScreen({ navigation }: Props) {
       <View style={styles.section}>
         <SectionLabel label="Payments" />
         <ListGroup>
-          <SwitchRow
-            title="Tap to Pay"
-            subtitle="Take card payments on this phone"
-            value={payments.tapToPay}
-            onValueChange={(next) => setPayments((current) => ({ ...current, tapToPay: next }))}
-          />
-          <SwitchRow
-            title="Add GST to invoices"
-            subtitle="Turn off if not registered for GST"
-            value={payments.gst}
-            onValueChange={(next) => setPayments((current) => ({ ...current, gst: next }))}
-          />
           <ListRow
             title="Payout account"
-            subtitle={PAYOUT_ACCOUNT}
             chevron
             divider={false}
             accessibilityHint="Opens payout setup"
@@ -67,45 +57,16 @@ export function SettingsScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.section}>
-        <SectionLabel label="Notifications" />
-        <ListGroup>
-          <SwitchRow
-            title="New jobs"
-            value={notifications.jobs}
-            onValueChange={(next) => setNotifications((current) => ({ ...current, jobs: next }))}
-          />
-          <SwitchRow
-            title="Payments received"
-            value={notifications.payments}
-            onValueChange={(next) => setNotifications((current) => ({ ...current, payments: next }))}
-          />
-          <SwitchRow
-            title="Document reminders"
-            value={notifications.documents}
-            divider={false}
-            onValueChange={(next) => setNotifications((current) => ({ ...current, documents: next }))}
-          />
-        </ListGroup>
-      </View>
-
-      <View style={styles.section}>
         <SectionLabel label="App" />
         <ListGroup>
-          <SwitchRow
-            title="Dark mode"
-            value={darkMode}
-            onValueChange={setDarkMode}
-          />
           <ListRow
             title="Xero"
-            trailing={<StatusText label="Connected" tone="positive" />}
+            value={xeroConnected === undefined ? undefined : xeroConnected ? 'Connected' : 'Not connected'}
+            valueTone={xeroConnected ? 'accent' : 'muted'}
+            chevron
+            onPress={() => navigation.navigate('Integrations')}
           />
-          <ListRow
-            title="Offline sync"
-            value="Syncs on Wi-Fi only"
-            valueTone="muted"
-            divider={false}
-          />
+          <ListRow title="Offline sync" chevron divider={false} onPress={() => navigation.navigate('SyncHealth')} />
         </ListGroup>
       </View>
     </Screen>

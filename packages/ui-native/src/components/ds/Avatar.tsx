@@ -1,6 +1,6 @@
 import React from 'react'
 import { View } from 'react-native'
-import { makeStyles } from '../../theme'
+import { makeStyles, useTheme } from '../../theme'
 import { AppText } from './AppText'
 
 export interface AvatarProps {
@@ -23,6 +23,7 @@ export function initialsOf(name: string): string {
 /** Initials avatar. Decorative: the name is read from the row next to it. */
 export function Avatar({ name, size = 44, tone = 'soft' }: AvatarProps) {
   const styles = useStyles()
+  const { colors } = useTheme()
   const fontSize = size >= 52 ? 20 : 15
   return (
     <View
@@ -30,7 +31,15 @@ export function Avatar({ name, size = 44, tone = 'soft' }: AvatarProps) {
       importantForAccessibility="no-hide-descendants"
       style={[styles.base, tone === 'strong' ? styles.strong : styles.soft, { width: size, height: size, borderRadius: size / 2 }]}
     >
-      <AppText variant="bodyStrong" weight="600" tone={tone === 'strong' ? 'onInverse' : 'default'} style={{ fontSize, lineHeight: fontSize + 4 }}>
+      <AppText
+        variant="bodyStrong"
+        weight="600"
+        style={{
+          fontSize,
+          lineHeight: fontSize + 4,
+          color: tone === 'strong' ? colors.avatarStrongFg : colors.text,
+        }}
+      >
         {initialsOf(name)}
       </AppText>
     </View>

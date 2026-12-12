@@ -1,25 +1,25 @@
 import React, { useState } from 'react'
 import {
   View,
-  SafeAreaView,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   Alert,
-  TouchableOpacity,
 } from 'react-native'
 import {
-  AppText,
   Button,
   EmptyState,
   TextField,
   makeStyles,
+  NavHeader,
 } from '@tradiemate/ui-native'
 import { useEntitlements } from '../../hooks/useEntitlements'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { trackEvent } from '../../services/analytics'
 import api from '../../services/apiService'
+import { DateTimeField } from '../../components/shared/DateTimeField'
+import { nextHalfHour } from '../../utils/when'
 
 export function QuickJobScreen({ navigation }: any) {
   const { isLimitReached } = useEntitlements()
@@ -30,7 +30,7 @@ export function QuickJobScreen({ navigation }: any) {
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [scheduledAt, setScheduledAt] = useState(new Date().toISOString())
+  const [scheduledAt, setScheduledAt] = useState(() => nextHalfHour())
   const [loading, setLoading] = useState(false)
 
   const handleSave = async () => {
@@ -51,7 +51,7 @@ export function QuickJobScreen({ navigation }: any) {
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       address: address.trim(),
-      scheduledAt,
+      scheduledAt: scheduledAt.toISOString(),
       estimatedDurationMin: 60,
       source: 'MANUAL',
     }
@@ -81,23 +81,17 @@ export function QuickJobScreen({ navigation }: any) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-          >
-            <AppText variant="label" tone="accent" weight="500">Cancel</AppText>
-          </TouchableOpacity>
-          <AppText variant="navTitle">Quick Job</AppText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <NavHeader
+          title="Quick Job"
+          leading="close"
+          leadingLabel="Cancel"
+          onLeadingPress={() => navigation.goBack()}
+        />
 
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <EmptyState
@@ -130,13 +124,7 @@ export function QuickJobScreen({ navigation }: any) {
             autoCapitalize="words"
           />
 
-          <TextField
-            label="Scheduled Date / Time"
-            placeholder="YYYY-MM-DD HH:MM"
-            value={scheduledAt}
-            onChangeText={setScheduledAt}
-            hint="Defaults to now if unchanged"
-          />
+          <DateTimeField label="When" value={scheduledAt} onChange={setScheduledAt} />
 
           <Button
             label="Add Quick Job"
@@ -148,7 +136,7 @@ export function QuickJobScreen({ navigation }: any) {
           />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -156,24 +144,6 @@ const useStyles = makeStyles((t) => ({
   container: {
     flex: 1,
     backgroundColor: t.colors.bg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: t.space.l,
-    paddingVertical: t.space.m,
-    backgroundColor: t.colors.surface,
-    borderBottomWidth: 1,
-    borderColor: t.colors.hairline,
-  },
-  backButton: {
-    width: 60,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  headerSpacer: {
-    width: 60,
   },
   scrollContent: {
     padding: t.space.l,

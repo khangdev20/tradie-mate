@@ -4,7 +4,7 @@ import { useIsFocused } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery } from '@tanstack/react-query'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Avatar, Button, EmptyState, Fab, ListRow, NavHeader, Pill, Screen, SegmentedControl, TextField } from '@tradiemate/ui-native'
+import { AppText, Avatar, Button, EmptyState, Fab, ListRow, NavHeader, Screen, SearchField, SegmentedControl, StatusText } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { useAuthStore } from '../../store/auth.store'
 import { makeStyles } from '@tradiemate/ui-native'
@@ -99,13 +99,9 @@ export function CustomersScreen({ navigation }: Props) {
     >
       <View style={styles.controls}>
         {summary ? <AppText variant="label" tone="muted" accessibilityLiveRegion={isFiltered ? 'none' : 'polite'}>{summary}</AppText> : null}
-        <TextField
+        <SearchField
           accessibilityLabel="Search customers by name, phone or suburb"
-          accessibilityRole="search"
-          leadingIcon="search"
           placeholder="Search name, phone or suburb"
-          returnKeyType="search"
-          autoCorrect={false}
           autoCapitalize="none"
           value={search}
           onChangeText={setSearch}
@@ -140,7 +136,15 @@ export function CustomersScreen({ navigation }: Props) {
                 subtitle={item.suburb ? `${item.suburb} · ${jobs}` : jobs}
                 leading={<Avatar name={item.name} size={52} tone="strong" />}
                 value={status}
-                trailing={<Pill label={status} style={onApp ? styles.onAppPill : styles.pill} />}
+                trailing={
+                  onApp ? (
+                    <StatusText label={status} tone="positive" />
+                  ) : (
+                    <AppText variant="label" tone="muted" style={styles.notInvited}>
+                      {status}
+                    </AppText>
+                  )
+                }
                 emphasis
                 divider={false}
                 style={styles.customer}
@@ -173,8 +177,7 @@ const useStyles = makeStyles((t) => ({
   customer: { flex: 1, minHeight: 84 },
   stackedRow: { flexDirection: 'column', alignItems: 'stretch' },
   stackedInvite: { alignSelf: 'flex-end', marginBottom: t.space.s },
-  pill: { alignSelf: 'center', backgroundColor: t.colors.fill },
-  onAppPill: { alignSelf: 'center', backgroundColor: t.colors.ctaTint },
+  notInvited: { alignSelf: 'center' },
   footer: {
     alignItems: 'flex-end',
     borderTopWidth: 1,

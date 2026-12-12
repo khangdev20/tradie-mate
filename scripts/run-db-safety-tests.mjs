@@ -17,7 +17,7 @@ const allowlist = new Set(JSON.parse(readFileSync(join(root, 'scripts/known-skip
 
 const suites = [
   { name: 'core', workspace: 'tradie-mate-api' },
-  { name: 'business-api', workspace: '@tradiemate/business-api' },
+  { name: 'business-api', workspace: '@tradiemate/business-panel', script: 'test:server' },
   { name: 'business-worker', workspace: '@tradiemate/business-worker' },
 ]
 
@@ -46,7 +46,7 @@ for (const suite of suites) {
   const result = spawnSync(
     'npm',
     [
-      'run', 'test', '-w', suite.workspace, '--',
+      'run', suite.script ?? 'test', '-w', suite.workspace, '--',
       '--reporter=default',
       '--reporter=json',
       `--outputFile=${outputFile}`,

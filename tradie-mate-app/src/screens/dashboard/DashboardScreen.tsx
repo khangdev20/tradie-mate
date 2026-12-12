@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
+  AccessibilityInfo,
   View,
   ScrollView,
-  TouchableOpacity,
   Linking,
   RefreshControl,
   ActivityIndicator,
@@ -18,18 +18,40 @@ import {
   Button,
   ListRow,
   SectionLabel,
+  StatusDot,
   StatusText,
   IconButton,
   AppText,
-  Icon,
+  Fab,
 } from '@tradiemate/ui-native'
 import { SyncIndicator } from '../../components/shared/SyncIndicator'
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { format } from 'date-fns'
+import { ActionSheet } from '../../components/shared/ActionSheet'
+import { format, isToday } from 'date-fns'
 import api from '../../services/apiService'
+import { formatNextUp } from '../../utils/when'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useAuthStore } from '../../store/auth.store'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
+import { statusLabel } from '../../utils/statusLabel'
+
+const DONE_STATUSES = ['COMPLETED', 'INVOICED', 'CANCELLED']
+
+function formatQueueAction(action: string): { title: string; subtitle: string } {
+  switch (action) {
+    case 'RECORD_CASH_PAYMENT':
+      return { title: 'Cash payment', subtitle: 'Saved on this phone' }
+    case 'SAVE_SIGNATURE':
+      return { title: 'Customer signature', subtitle: 'Saved on this phone' }
+    case 'CREATE_INVOICE':
+      return { title: 'Draft invoice', subtitle: 'Saved on this phone' }
+    case 'CREATE_JOB':
+      return { title: 'New job', subtitle: 'Queued to upload' }
+    case 'UPDATE_STATUS':
+      return { title: 'Job status update', subtitle: 'Queued to upload' }
+    default:
+      return { title: 'Pending change', subtitle: 'Saved on this phone' }
+  }
+}
 
 interface DashboardStats {
   jobs_today: number
@@ -72,6 +94,8 @@ export function DashboardScreen({ navigation }: any) {
   })
   const [unreadCount, setUnreadCount] = useState(0)
   const [laterJobs, setLaterJobs] = useState<any[]>([])
+  const [creating, setCreating] = useState(false)
+  const createButton = useRef<View>(null)
 
   const loadData = async () => {
     try {
@@ -86,9 +110,15 @@ export function DashboardScreen({ navigation }: any) {
       const jobsRes = await api.get('/jobs', { params: { limit: 10 } }) as any
       if (jobsRes && jobsRes.success) {
         const allJobs = jobsRes.data.jobs || []
-        // Filter next job from list if present, list others as later jobs
+        // Later Today = what is still to do today, other than the next job
         const nextJobId = statsRes.data?.next_job?.id
-        const filtered = allJobs.filter((job: any) => job.id !== nextJobId)
+        const filtered = allJobs.filter(
+          (job: any) =>
+            job.id !== nextJobId &&
+            !DONE_STATUSES.includes(job.status) &&
+            !!job.scheduledAt &&
+            isToday(new Date(job.scheduledAt)),
+        )
         setLaterJobs(filtered)
       }
 
@@ -125,6 +155,19 @@ export function DashboardScreen({ navigation }: any) {
     }).format(cents / 100)
   }
 
+  const startJob = (screen: 'QuickJob' | 'NewJob') => {
+    setCreating(false)
+    navigation.navigate('Jobs', { screen, initial: false })
+  }
+
+  const closeSheet = () => {
+    setCreating(false)
+    // Give the modal time to leave before moving the screen reader back.
+    setTimeout(() => {
+      if (createButton.current) AccessibilityInfo.sendAccessibilityEvent(createButton.current, 'focus')
+    }, 300)
+  }
+
   const getStatusTone = (status: string) => {
     switch (status) {
       case 'COMPLETED': return 'positive'
@@ -138,16 +181,6 @@ export function DashboardScreen({ navigation }: any) {
 
   return (
     <Screen padded={false} insetTop={false}>
-      {/* Offline Alert Banner */}
-      {networkStatus === 'offline' && (
-        <Banner
-          layout="strip"
-          tone="warning"
-          icon="wifiOff"
-          title="Working Offline — Changes will sync when signal returns"
-        />
-      )}
-
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
@@ -157,10 +190,7 @@ export function DashboardScreen({ navigation }: any) {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <AppText variant="title">{getGreeting()}</AppText>
-            <AppText variant="label" tone="muted" style={styles.date}>{format(today, 'EEEE, d MMMM')}</AppText>
-          </View>
+          <AppText variant="label" tone="muted" style={styles.date}>{format(today, 'EEEE, d MMMM')}</AppText>
           <View style={styles.headerActions}>
             <IconButton
               icon="calendar"
@@ -178,10 +208,26 @@ export function DashboardScreen({ navigation }: any) {
             <SyncIndicator
               status={networkStatus}
               queuedCount={queue.length}
-              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth' })}
+              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
             />
           </View>
         </View>
+        <AppText variant="title" style={styles.greeting}>{getGreeting()}</AppText>
+
+        {networkStatus === 'offline' ? (
+          <View style={styles.offlineBanner}>
+            <Banner
+              tone="warning"
+              title="You're offline"
+              message={
+                queue.length > 0
+                  ? `Your jobs and invoices still work. ${queue.length} ${queue.length === 1 ? 'change' : 'changes'} will sync when you're back in range.`
+                  : "Your jobs and invoices still work. Changes will sync when you're back in range."
+              }
+              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
+            />
+          </View>
+        ) : null}
 
         {loading && !refreshing ? (
           <View style={styles.loadingContainer}>
@@ -204,17 +250,17 @@ export function DashboardScreen({ navigation }: any) {
 
             {stats.next_job ? (
               <Card
-                tone="surface"
+                tone="fill"
                 padding="lg"
                 style={styles.nextJobCard}
-                onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', params: { jobId: stats.next_job?.id } })}
-                accessibilityLabel={`Next job ${stats.next_job.title}`}
+                onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: stats.next_job?.id } })}
+                accessibilityLabel={`Next job ${stats.next_job.title}, ${formatNextUp(new Date(stats.next_job.scheduledAt))}`}
               >
                 <View style={styles.cardHeaderRow}>
                   <AppText variant="bodyStrong" tone="accent">
-                    {format(new Date(stats.next_job.scheduledAt), 'HH:mm')}
+                    {formatNextUp(new Date(stats.next_job.scheduledAt))}
                   </AppText>
-                  <StatusText label={stats.next_job.status} tone={getStatusTone(stats.next_job.status)} size="sm" />
+                  <StatusText label={statusLabel(stats.next_job.status)} tone={getStatusTone(stats.next_job.status)} size="sm" />
                 </View>
                 <AppText variant="navTitle" style={styles.jobTitle}>{stats.next_job.title}</AppText>
                 <AppText variant="label" tone="muted" style={styles.customerName}>
@@ -256,7 +302,7 @@ export function DashboardScreen({ navigation }: any) {
                   variant="text"
                   size="sm"
                   style={styles.quickJobLink}
-                  onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob' })}
+                  onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob', initial: false })}
                 />
               </Card>
             )}
@@ -279,9 +325,9 @@ export function DashboardScreen({ navigation }: any) {
                   }
                   title={job.title}
                   subtitle={`${job.customerName || 'Customer'} · ${job.address}`}
-                  trailing={<StatusText label={job.status} tone={getStatusTone(job.status)} size="sm" />}
+                  trailing={<StatusText label={statusLabel(job.status)} tone={getStatusTone(job.status)} size="sm" />}
                   chevron
-                  onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', params: { jobId: job.id } })}
+                  onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: job.id } })}
                 />
               ))
             ) : (
@@ -289,53 +335,44 @@ export function DashboardScreen({ navigation }: any) {
                 <AppText tone="muted" align="center">No other jobs scheduled for today</AppText>
               </Card>
             )}
+
+            {queue.length > 0 ? (
+              <View style={styles.waitingSection}>
+                <SectionLabel label="Waiting to sync" style={styles.sectionHeader} />
+                {queue.slice(0, 3).map((item, idx) => {
+                  const info = formatQueueAction(item.action)
+                  return (
+                    <ListRow
+                      key={item.id ?? `${item.action}-${idx}`}
+                      leading={<StatusDot tone="warning" />}
+                      title={info.title}
+                      subtitle={info.subtitle}
+                      divider={idx < Math.min(queue.length, 3) - 1}
+                      onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
+                    />
+                  )
+                })}
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>
 
-      {/* FAB Row */}
-      <View style={styles.fabRow}>
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob' })}
-          accessibilityRole="button"
-          accessibilityLabel="Quick Job"
-        >
-          <MaterialCommunityIcons name="lightning-bolt" size={24} color={colors.onAccent} />
-          <AppText variant="bodySm" weight="500" tone="onAccent" style={styles.fabText}>Quick Job</AppText>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.fab, styles.fabSecondary]}
-          onPress={() => navigation.navigate('Jobs', { screen: 'NewJob' })}
-          accessibilityRole="button"
-          accessibilityLabel="New Job"
-        >
-          <Icon name="plus" size={24} color={colors.accentText} />
-          <AppText variant="bodySm" weight="500" tone="accent" style={styles.fabText}>New Job</AppText>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.fabRowSecondary}>
-        <TouchableOpacity
-          style={styles.fabTertiary}
-          onPress={() => navigation.navigate('Profile', { screen: 'Documents' })}
-          accessibilityRole="button"
-          accessibilityLabel="Scan Invoice"
-        >
-          <MaterialCommunityIcons name="camera-document" size={20} color={colors.accentText} />
-          <AppText variant="caption" weight="500" tone="accent" style={styles.fabText}>Scan Invoice</AppText>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.fabTertiary}
-          onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth' })}
-          accessibilityRole="button"
-          accessibilityLabel="Offline Mode"
-        >
-          <MaterialCommunityIcons name="cloud-sync" size={20} color={colors.accentText} />
-          <AppText variant="caption" weight="500" tone="accent" style={styles.fabText}>Offline Mode</AppText>
-        </TouchableOpacity>
-      </View>
+      <Fab
+        ref={createButton}
+        accessibilityLabel="Create job"
+        expanded={creating}
+        onPress={() => setCreating(true)}
+      />
+      <ActionSheet
+        visible={creating}
+        title="Create job"
+        options={[
+          { label: 'Quick job', onPress: () => startJob('QuickJob') },
+          { label: 'New job', onPress: () => startJob('NewJob') },
+        ]}
+        onClose={closeSheet}
+      />
     </Screen>
   )
 }
@@ -343,13 +380,15 @@ export function DashboardScreen({ navigation }: any) {
 const useStyles = makeStyles((t) => ({
   scrollContent: {
     padding: t.size.screenPadding,
-    paddingBottom: 120,
+    // Keeps the last row clear of the create button.
+    paddingBottom: t.size.fab + t.space.ml * 2,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: t.space.xl,
+    alignItems: 'center',
+    gap: t.space.s,
+    marginBottom: t.space.sm,
   },
   headerActions: {
     flexDirection: 'row',
@@ -366,7 +405,16 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.accent,
   },
   date: {
-    marginTop: t.space.xs,
+    flexShrink: 1,
+  },
+  greeting: {
+    marginBottom: t.space.l,
+  },
+  offlineBanner: {
+    marginBottom: t.space.m,
+  },
+  waitingSection: {
+    marginTop: t.space.sm,
   },
   loadingContainer: {
     height: 300,
@@ -414,49 +462,5 @@ const useStyles = makeStyles((t) => ({
   },
   laterJobTime: {
     width: 60,
-  },
-  fabRow: {
-    position: 'absolute',
-    bottom: t.space.l,
-    left: t.size.screenPadding,
-    right: t.size.screenPadding,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  fab: {
-    flex: 0.48,
-    height: 56,
-    backgroundColor: t.colors.accent,
-    borderRadius: t.radius.pill,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fabSecondary: {
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.hairline,
-  },
-  fabText: {
-    marginLeft: t.space.xs,
-  },
-  fabRowSecondary: {
-    position: 'absolute',
-    bottom: 88,
-    left: t.size.screenPadding,
-    right: t.size.screenPadding,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  fabTertiary: {
-    flex: 0.48,
-    height: 44,
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.pill,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: t.colors.hairline,
   },
 }))
