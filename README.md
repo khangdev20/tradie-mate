@@ -6,6 +6,8 @@ Tradie Mate is a multi-project workspace containing the mobile application and b
 
 - `tradie-mate-app`: React Native mobile app.
 - `tradie-mate-api`: Fastify + TypeScript backend API.
+- `tradie-mate-web`: Next.js web app.
+- `tradie-mate-business`: Next.js Panel with its Business HTTP endpoints, Astro publishing, and background jobs.
 - `docs`: Supporting documentation and implementation notes.
 
 ## Getting started
@@ -18,15 +20,14 @@ Each service owns a fixed port so they never collide:
 | ------------------ | ---- | -------------------------------------- |
 | Backend API        | 3000 | http://localhost:3000 (`npm run dev:api`) |
 | Web app            | 3001 | http://localhost:3001 (`npm run dev:web`) |
-| Business API       | 4100 | http://localhost:4100 (`npm run dev:business`) |
-| Business panel     | 4200 | http://localhost:4200                  |
+| Business Panel     | 4200 | http://localhost:4200 (`npm run dev:business`) |
 | Mobile Metro       | 8081 | `npm run dev:mobile`                   |
 | Redis              | 6379 | `redis-server`                         |
 
 ```bash
 npm install
 npm run dev          # API :3000 + Web :3001
-npm run dev:business # Business API :4100 + panel :4200 + worker
+npm run dev:business # Panel and Business HTTP at :4200 + Business worker
 npm run dev:all      # every service above
 npm run dev:mobile   # React Native Metro on :8081
 ```

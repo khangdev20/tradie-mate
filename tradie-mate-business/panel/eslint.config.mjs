@@ -14,7 +14,7 @@ const eslintConfig = defineConfig([
   {
     // Mount-time session resolution and client-only editor boot intentionally
     // sync state in an effect (ADR-0033 verification; behaviour unchanged).
-    files: ["src/app/panel-session.tsx", "src/app/edit-site/Editor.tsx"],
+    files: ["app/panel-session.tsx", "app/edit-site/Editor.tsx"],
     rules: {
       "react-hooks/set-state-in-effect": "warn",
     },

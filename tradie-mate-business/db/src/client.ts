@@ -10,6 +10,11 @@ export type BusinessTransaction = Parameters<Parameters<DB['transaction']>[0]>[0
 
 let database: DB | undefined
 
+export function createBusinessDatabase(url: string, options?: { max?: number; connect_timeout?: number; ssl?: 'verify-full' }): DB {
+  const client = postgres(url, { prepare: false, ...options })
+  return drizzle(tenantSql(client), { schema })
+}
+
 export function db(): DB {
   if (database) return database
 
@@ -19,8 +24,7 @@ export function db(): DB {
     process.exit(1)
   }
 
-  const client = postgres(result.data, { prepare: false })
-  database = drizzle(tenantSql(client), { schema })
+  database = createBusinessDatabase(result.data)
   return database
 }
 
