@@ -1,7 +1,8 @@
-// Tradie sign-up route — prototype UI only (no API wiring).
-// Design: design/Join.dc.html. Built from src/components/ds.
+// Tradie sign-up route (ADR-0056). Design: design/Join.dc.html. Built from components/ds.
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { CheckList, Wordmark } from "@/components/ds";
+import { signInConfig } from "../sign-in/config";
 import { JoinWizard } from "./JoinWizard";
 
 export const metadata: Metadata = {
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
   description: "Quotes, invoices and payments, built for tradies. Free to start. No lock-in.",
 };
 
-export default function JoinPage() {
+export default async function JoinPage() {
+  // Read Core URLs at request time so one build works in every environment.
+  await connection();
+  const config = signInConfig();
   return (
     <main id="main" className="flex min-h-screen flex-col bg-tm-canvas text-tm-ink lg:flex-row">
       {/* Left promo panel */}
@@ -37,7 +41,13 @@ export default function JoinPage() {
       {/* Right wizard */}
       <section className="flex flex-1 items-center justify-center px-5 py-12 sm:px-8 lg:py-16">
         <div className="w-full max-w-[440px]">
-          <JoinWizard />
+          {config ? (
+            <JoinWizard coreAuthUrl={config.coreAuthUrl} coreApiUrl={config.coreApiUrl} panelOrigin={config.panelOrigin} />
+          ) : (
+            <p className="rounded-xl bg-tm-danger-tint px-3.5 py-3 text-sm leading-5 text-tm-danger-text" role="alert">
+              Sign-up is temporarily unavailable. Try again later.
+            </p>
+          )}
         </div>
       </section>
     </main>

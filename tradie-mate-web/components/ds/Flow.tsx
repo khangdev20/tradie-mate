@@ -33,28 +33,44 @@ export function ProgressSteps({ steps, current, className }: ProgressStepsProps)
 interface UploadRowProps {
   title: string;
   hint?: string;
-  /** When set, shows status instead of the upload button */
+  /** Status text. Without `onUpload` it replaces the button; with it, both show (e.g. "Upload failed" + Try again). */
   status?: { label: string; tone: StatusTone };
   /** Accessible name for the button, e.g. "Upload trade licence" */
   actionLabel?: string;
+  /** Visible button text (default "Upload") */
+  actionText?: string;
+  /** Chosen file name, shown under the hint */
+  fileName?: string;
+  disabled?: boolean;
   onUpload?: () => void;
 }
 
 /** Document line in sign-up: name, hint, Upload button or status (Join step 3). */
-export function UploadRow({ title, hint, status, actionLabel, onUpload }: UploadRowProps) {
+export function UploadRow({ title, hint, status, actionLabel, actionText = "Upload", fileName, disabled, onUpload }: UploadRowProps) {
+  const showButton = !status || onUpload;
   return (
-    <li className="flex min-h-[72px] items-center justify-between gap-4 border-b border-tm-hairline py-3 last:border-b-0">
+    <li className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-tm-hairline py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="text-tm-body font-medium">{title}</p>
         {hint ? <p className="text-[14px] text-tm-muted">{hint}</p> : null}
+        {fileName ? <p className="text-[14px] break-all text-tm-muted">{fileName}</p> : null}
       </div>
-      {status ? (
-        <StatusText tone={status.tone}>{status.label}</StatusText>
-      ) : (
-        <Button variant="secondary" size="sm" icon="upload" onClick={onUpload} aria-label={actionLabel ?? `Upload ${title}`}>
-          Upload
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {status ? <StatusText tone={status.tone}>{status.label}</StatusText> : null}
+        {showButton ? (
+          // aria-disabled (not disabled) so the button keeps focus while an upload runs.
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="upload"
+            aria-disabled={disabled || undefined}
+            onClick={disabled ? undefined : onUpload}
+            aria-label={actionLabel ?? `Upload ${title}`}
+          >
+            {actionText}
+          </Button>
+        ) : null}
+      </div>
     </li>
   );
 }

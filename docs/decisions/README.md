@@ -44,4 +44,8 @@ Superseded or rejected decisions move to `docs/decisions/archive/` (history only
 - [ADR-0046 · CI database safety guards (migrate, immutability, loopback, fixtures)](./2026-12-05-ci-database-safety-guards.md)
 - [ADR-0047 · B8 launch Slices 1–2 — trust fixes, expenses, and tax report](./2026-12-05-b8-launch-slices-1-2-trust-and-expenses-tax.md)
 
+## Index — decisions added 2026-12-13
+- [ADR-0055 · Complete customer live tracking (commute → public track page)](./2026-12-13-customer-live-tracking-completion.md)
+- [ADR-0056 · Wire the web tradie sign-up wizard (`/join`) to Core](./2026-12-13-web-tradie-join-wiring.md)
+
 Superseded: [FullCalendar schedule (Option A)](./archive/2026-11-30-business-panel-schedule-fullcalendar.md) → replaced by [first-party schedule calendar](./2026-11-30-business-panel-first-party-schedule-calendar.md).

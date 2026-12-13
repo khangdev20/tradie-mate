@@ -7,6 +7,7 @@ import rateLimit from '@fastify/rate-limit'
 import multipart from '@fastify/multipart'
 import rawBody from 'fastify-raw-body'
 import { betterAuthRequest, forwardAuthCookies } from './utils/auth-request'
+import { corsOptionsForUrl } from './utils/cors-policy'
 import { sessionHeaders } from './middleware/auth.middleware'
 import { env } from './config/env'
 import { auth, authWebOrigins } from './config/auth'
@@ -54,12 +55,8 @@ export async function buildApp() {
 
   // Plugins
   await fastify.register(cors, {
-    delegator: (request, callback) => {
-      const browserAuth = request.url.startsWith('/api/auth/')
-      callback(null, browserAuth
-        ? { origin: authWebOrigins, credentials: true, methods: ['GET', 'POST', 'OPTIONS'], exposedHeaders: ['Retry-After'] }
-        : { origin: '*' })
-    },
+    // /api/auth/* and the ADR-0056 web paths answer only authWebOrigins, with credentials.
+    delegator: (request, callback) => callback(null, corsOptionsForUrl(request.url, authWebOrigins)),
   })
 
   fastify.addHook('onSend', async (_request, reply, payload) => {

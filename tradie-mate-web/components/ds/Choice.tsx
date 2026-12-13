@@ -37,17 +37,26 @@ interface ChipGroupProps<T extends string> {
   options: Array<Option<T>>;
   value: T | null;
   onChange: (value: T) => void;
+  /** Error under the chips, tied to the group with aria-describedby */
+  error?: string;
   className?: string;
 }
 
 /** Single-select chips (Today / Tomorrow / This week, trade picker). */
-export function ChipGroup<T extends string>({ label, hideLabel, options, value, onChange, className }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string>({ label, hideLabel, options, value, onChange, error, className }: ChipGroupProps<T>) {
   const { refs, onKeyDown, tabIndex } = useRoving(options, value, onChange);
   const labelId = useId();
+  const errorId = `${labelId}-error`;
   return (
     <div className={cn("min-w-0", className)}>
       <p id={labelId} className={cn("mb-2 text-[14px] font-medium text-tm-muted", hideLabel && "sr-only")}>{label}</p>
-      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+      <div
+        role="radiogroup"
+        aria-labelledby={labelId}
+        aria-describedby={error ? errorId : undefined}
+        aria-invalid={error ? true : undefined}
+        className="flex flex-wrap gap-2"
+      >
         {options.map((o, i) => {
           const on = o.value === value;
           return (
@@ -74,6 +83,12 @@ export function ChipGroup<T extends string>({ label, hideLabel, options, value, 
           );
         })}
       </div>
+      {error ? (
+        <p id={errorId} className="mt-2 flex items-center gap-1.5 text-[14px] text-tm-danger-text">
+          <Icon name="alert" size={16} />
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

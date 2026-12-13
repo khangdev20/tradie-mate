@@ -3,17 +3,12 @@
 import { Button, DashInput, Icon, Segmented } from '@tradiemate/ui'
 import Image from 'next/image'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { australianMobile, retryAfterMessage } from '@/lib/core-client'
 
 type SocialProvider = 'google' | 'apple'
 const providerOrigins: Record<SocialProvider, string> = {
   google: 'https://accounts.google.com',
   apple: 'https://appleid.apple.com',
-}
-
-function australianMobile(value: string) {
-  const compact = value.trim().replace(/[\s()-]/g, '')
-  const number = compact.startsWith('04') ? `+61${compact.slice(1)}` : compact
-  return /^\+614\d{8}$/.test(number) ? number : null
 }
 
 export function SignInForm({ coreAuthUrl, callbackUrl, errorUrl, providerFailed }: {
@@ -51,10 +46,7 @@ export function SignInForm({ coreAuthUrl, callbackUrl, errorUrl, providerFailed 
     } catch {
       throw new Error('Couldn’t reach TradieMate. Check your connection and try again.')
     }
-    if (response.status === 429) {
-      const seconds = Number(response.headers.get('retry-after'))
-      throw new Error(seconds > 0 ? `Too many attempts. Try again in ${Math.ceil(seconds)} seconds.` : 'Too many attempts. Wait a moment and try again.')
-    }
+    if (response.status === 429) throw new Error(retryAfterMessage(response))
     if (response.status >= 500) throw new Error('Sign-in is temporarily unavailable. Try again shortly.')
     if (!response.ok) throw new Error(fallback)
     return response

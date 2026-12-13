@@ -62,7 +62,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
   fastify.post('/upload', async (request: FastifyRequest, reply) => {
     const tradieId = request.tradie.id
 
-    const data = await request.file()
+    const data = await request.file({ limits: { fileSize: MAX_FILE_SIZE_BYTES } })
     if (!data) {
       throw new AppError('No file uploaded.', 400, 'MISSING_FILE')
     }
