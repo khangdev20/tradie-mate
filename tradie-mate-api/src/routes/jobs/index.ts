@@ -15,6 +15,7 @@ import twilio from 'twilio'
 import crypto from 'crypto'
 import { listCursorQuerySchema, jobCreateBodySchema, jobTransitionBodySchema } from '@tradiemate/contracts'
 import { decodeCreatedCursor, nextCreatedCursor } from '../../utils/cursor'
+import { trackingUrlFor } from '../../utils/tracking-link'
 
 const twilioClient = twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN)
 
@@ -173,23 +174,19 @@ export async function jobRoutes(fastify: FastifyInstance) {
     const trackingToken = crypto.randomUUID()
     const expiresAt = new Date(Date.now() + 4 * 60 * 60 * 1000) // 4 hours
 
-    // Upsert tracking session in Postgres
-    await db
-      .insert(trackingSessions)
-      .values({
+    // One session row per tradie and per job (both columns are UNIQUE), so replace
+    // whatever an earlier commute left behind instead of upserting on one column only.
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(trackingSessions)
+        .where(or(eq(trackingSessions.tradieId, tradieId), eq(trackingSessions.jobId, jobId)))
+      await tx.insert(trackingSessions).values({
         tradieId,
         jobId,
         isActive: true,
         startedAt: new Date(),
       })
-      .onConflictDoUpdate({
-        target: [trackingSessions.jobId],
-        set: {
-          isActive: true,
-          startedAt: new Date(),
-          endedAt: null,
-        },
-      })
+    })
 
     // Update job with tracking token
     await db
@@ -208,25 +205,31 @@ export async function jobRoutes(fastify: FastifyInstance) {
     const plateParts = [tradie.vehicleColor, tradie.vehicleMake, tradie.vehiclePlate].filter(Boolean)
     const plateDisplay = plateParts.join(' · ') || 'TradieMate Vehicle'
 
-    await firestore.collection('tracking').doc(jobId).set({
-      jobId,
-      tradieId,
-      tradieFirstName: tradie.firstName,
-      plateDisplay,
-      latitude: 0,
-      longitude: 0,
-      heading: 0,
-      speedMetersPerSecond: 0,
-      etaSeconds: null,
-      distanceRemainingMeters: null,
-      routePolyline: null,
-      status: 'COMMUTING',
-      updatedAt: new Date().toISOString(),
-      staleAfterSeconds: 20,
-    })
+    // Best-effort: the public track page falls back to tracking_sessions in Postgres.
+    try {
+      await firestore.collection('tracking').doc(jobId).set({
+        jobId,
+        tradieId,
+        tradieFirstName: tradie.firstName,
+        plateDisplay,
+        latitude: null,
+        longitude: null,
+        heading: 0,
+        speedMetersPerSecond: 0,
+        etaSeconds: null,
+        distanceRemainingMeters: null,
+        routePolyline: null,
+        status: 'COMMUTING',
+        updatedAt: new Date().toISOString(),
+        staleAfterSeconds: 20,
+      })
+    } catch (fsErr) {
+      fastify.log.warn({ fsErr, jobId }, 'Failed to create Firestore tracking doc')
+    }
 
     // Send Twilio SMS to customer with tracking link (best-effort)
-    const trackingUrl = `https://tradiemate.com.au/track/${trackingToken}`
+    const trackingUrl = trackingUrlFor(trackingToken)
+    let smsSent = false
     if (job.customerId) {
       try {
         const [customer] = await db
@@ -245,6 +248,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
             .update(jobs)
             .set({ trackingLinkSentAt: new Date() })
             .where(and(eq(jobs.id, jobId), eq(jobs.orgId, requireTenant(request).orgId)))
+          smsSent = true
         }
       } catch (smsErr) {
         fastify.log.warn({ smsErr, jobId }, 'Failed to send tracking SMS')
@@ -257,6 +261,7 @@ export async function jobRoutes(fastify: FastifyInstance) {
         trackingToken,
         trackingUrl,
         expiresAt: expiresAt.toISOString(),
+        smsSent,
       },
     })
   })

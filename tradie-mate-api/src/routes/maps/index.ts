@@ -1,10 +1,12 @@
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { requireAuth, requireOnboarded } from '../../middleware/auth.middleware'
 import { MapboxService } from '../../services/mapbox.service'
-import { LocationService } from '../../services/location.service'
+import { LocationService, isValidGpsPoint, type GpsPoint } from '../../services/location.service'
 import { db } from '../../config/db'
 import { locationEvents } from '../../db/schema/location'
 import { AppError } from '../../utils/errors'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function mapRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuth)
@@ -90,27 +92,21 @@ export async function mapRoutes(fastify: FastifyInstance) {
     }
   })
 
-  /** Batched GPS updates during commute — writes to Firestore + audit log. */
+  /**
+   * Batched GPS updates during commute — Postgres session + Firestore + audit log.
+   * Only the tradie who started the commute may write, and only while it is active
+   * (ADR-0055). ETA is computed here, so clients no longer send it.
+   */
   fastify.post('/location-batch', async (request: FastifyRequest<{
     Body: {
       jobId: string
-      points: Array<{
-        lat: number
-        lng: number
-        accuracy?: number
-        heading?: number
-        speedMetersPerSecond?: number
-        recorded_at: string
-      }>
-      etaSeconds?: number | null
-      distanceRemainingMeters?: number | null
-      routePolyline?: string | null
+      points: GpsPoint[]
     }
   }>) => {
-    const { jobId, points, etaSeconds, distanceRemainingMeters, routePolyline } = request.body
+    const { jobId, points } = request.body ?? ({} as { jobId?: string; points?: GpsPoint[] })
     const tradieId = request.tradie.id
 
-    if (!jobId || !points?.length) {
+    if (typeof jobId !== 'string' || !UUID.test(jobId) || !Array.isArray(points) || points.length === 0) {
       throw new AppError('jobId and at least one GPS point are required.', 400, 'VALIDATION_ERROR')
     }
 
@@ -118,18 +114,20 @@ export async function mapRoutes(fastify: FastifyInstance) {
       throw new AppError('Maximum 20 GPS points per batch.', 400, 'VALIDATION_ERROR')
     }
 
-    await LocationService.writeTrackingBatch({
-      tradieId,
-      jobId,
-      points,
-      etaSeconds,
-      distanceRemainingMeters,
-      routePolyline,
-    })
+    if (!points.every(isValidGpsPoint)) {
+      throw new AppError('Every GPS point needs a valid lat and lng.', 400, 'VALIDATION_ERROR')
+    }
+
+    const session = await LocationService.activeSession(jobId, tradieId)
+    if (!session) {
+      throw new AppError('Live tracking is not active for this job.', 409, 'TRACKING_NOT_ACTIVE')
+    }
+
+    const result = await LocationService.writeTrackingBatch({ tradieId, jobId, points, session })
 
     return {
       success: true,
-      data: { recorded: points.length },
+      data: { recorded: points.length, etaSeconds: result.etaSeconds },
     }
   })
 }

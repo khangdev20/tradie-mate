@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { View, Linking, TextInput, Alert, ActivityIndicator, Image, KeyboardAvoidingView, Platform } from 'react-native'
+import { View, Linking, TextInput, Alert, ActivityIndicator, Image, KeyboardAvoidingView, Platform, Share } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   useTheme,
@@ -44,6 +44,9 @@ export function JobDetailScreen({ route, navigation }: any) {
   const [routePolyline, setRoutePolyline] = useState<string | null>(null)
   const [etaMins, setEtaMins] = useState<number | null>(null)
   const [etaStatus, setEtaStatus] = useState<'LIVE' | 'STALE' | 'NO SIGNAL' | 'ROUTE UNAVAILABLE'>('LIVE')
+  // Customer tracking link from start-commute (or the job, after a restart). null = SMS state unknown.
+  const [trackingUrl, setTrackingUrl] = useState<string | null>(null)
+  const [smsSent, setSmsSent] = useState<boolean | null>(null)
 
   const destinationCoords = useMemo(() => {
     const latitude = parseFloat(job?.lat)
@@ -80,11 +83,31 @@ export function JobDetailScreen({ route, navigation }: any) {
     loadJob()
     trackEvent('job_detail_opened', { jobId })
     return () => {
-      stopTracking()
+      // Tracking keeps running when the tradie leaves this screen; it stops on the
+      // next status change (ADR-0055).
       // Clear any pending notes save timer on unmount
       if (notesSaveTimerRef.current) clearTimeout(notesSaveTimerRef.current)
     }
   }, [jobId, loadJob])
+
+  // Resume GPS when a commute is already running (app restart, screen reopened).
+  const jobStatus = job?.status
+  const jobTrackingUrl = job?.trackingUrl
+  useEffect(() => {
+    if (jobStatus !== 'COMMUTING') return
+    if (jobTrackingUrl) setTrackingUrl((current) => current ?? jobTrackingUrl)
+    startTracking(jobId).catch((err) => console.warn('Could not resume tracking:', err))
+  }, [jobId, jobStatus, jobTrackingUrl])
+
+  const shareTrackingLink = useCallback(async () => {
+    if (!trackingUrl) return
+    const name = job?.customerName ? ` ${job.customerName.split(' ')[0]}` : ''
+    try {
+      await Share.share({ message: `Hi${name}, I'm on my way. Track my arrival: ${trackingUrl}` })
+    } catch (err) {
+      console.warn('Share failed:', err)
+    }
+  }, [trackingUrl, job?.customerName])
 
   // Debounced notes auto-save (1.5s after user stops typing)
   const handleNotesChange = useCallback((text: string) => {
@@ -170,7 +193,9 @@ export function JobDetailScreen({ route, navigation }: any) {
         if (res?.success) {
           triggerSuccess()
           trackEvent('job_status_changed', { jobId, status: 'COMMUTING' })
-          setJob({ ...job, status: 'COMMUTING' })
+          setTrackingUrl(res.data?.trackingUrl ?? null)
+          setSmsSent(typeof res.data?.smsSent === 'boolean' ? res.data.smsSent : null)
+          setJob({ ...job, status: 'COMMUTING', trackingUrl: res.data?.trackingUrl ?? null })
           await startTracking(jobId)
         }
         return
@@ -179,6 +204,8 @@ export function JobDetailScreen({ route, navigation }: any) {
       if (job.status === 'COMMUTING') {
         await stopTracking()
         await api.post(`/jobs/${jobId}/end-commute`).catch(() => undefined)
+        setTrackingUrl(null)
+        setSmsSent(null)
       }
 
       const res = await api.patch(`/jobs/${jobId}/status`, { status: newStatus }) as any
@@ -331,6 +358,27 @@ export function JobDetailScreen({ route, navigation }: any) {
           />
         </View>
 
+        {job.status === 'COMMUTING' && trackingUrl ? (
+          <View style={styles.trackingCard}>
+            <SectionLabel label="Customer tracking link" />
+            <AppText tone="muted">
+              {smsSent === true
+                ? 'Sent to your customer by text. You can share it again.'
+                : smsSent === false
+                  ? 'Not sent by text. Share it with your customer so they can follow your arrival.'
+                  : 'Your customer can follow your arrival with this link.'}
+            </AppText>
+            <Button
+              label="Share tracking link"
+              icon="message"
+              variant="secondary"
+              size="lg"
+              onPress={shareTrackingLink}
+              accessibilityLabel="Share tracking link with customer"
+            />
+          </View>
+        ) : null}
+
         <TradieMapView
           tradieCoords={tradieCoords}
           destinationCoords={destinationCoords}
@@ -398,6 +446,7 @@ const useStyles = makeStyles((t) => ({
   timing: { flexShrink: 1 },
   contactButtons: { flexDirection: 'row', gap: t.space.sm },
   contactButton: { flex: 1 },
+  trackingCard: { gap: t.space.s },
   sectionLabel: {
     marginBottom: t.space.s,
   },

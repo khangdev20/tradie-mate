@@ -3,6 +3,7 @@ import { jobs } from '../db/schema/jobs'
 import { customers } from '../db/schema/customers'
 import { eq, and, sql } from 'drizzle-orm'
 import { AppError } from '../utils/errors'
+import { activeTrackingUrl } from '../utils/tracking-link'
 import { MapboxService } from './mapbox.service'
 import { PartnerWebhookService } from './partner-webhook.service'
 
@@ -63,6 +64,7 @@ export class JobService {
       ...job,
       customerName: customer?.name ?? null,
       customerPhone: customer?.phone ?? null,
+      trackingUrl: activeTrackingUrl(job),
     }
   }
 
