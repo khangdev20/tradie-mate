@@ -1,0 +1,73 @@
+# Run from the repository root with -f Dockerfile.dokploy --target <service>.
+FROM node:22-bookworm-slim AS workspace
+
+RUN install -d -o node -g node /app
+WORKDIR /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node packages/auth/package.json packages/auth/
+COPY --chown=node:node packages/contracts/package.json packages/contracts/
+COPY --chown=node:node packages/domain/package.json packages/domain/
+COPY --chown=node:node packages/site-schema/package.json packages/site-schema/
+COPY --chown=node:node packages/site-sections/package.json packages/site-sections/
+COPY --chown=node:node packages/ui/package.json packages/ui/
+COPY --chown=node:node tradie-mate-business/api/package.json tradie-mate-business/api/
+COPY --chown=node:node tradie-mate-business/db/package.json tradie-mate-business/db/
+COPY --chown=node:node tradie-mate-business/panel/package.json tradie-mate-business/panel/
+COPY --chown=node:node tradie-mate-business/sites/package.json tradie-mate-business/sites/
+COPY --chown=node:node tradie-mate-business/worker/package.json tradie-mate-business/worker/
+COPY --chown=node:node tradie-mate-web/package.json tradie-mate-web/
+RUN npm ci --workspace packages/auth --workspace packages/contracts --workspace packages/domain \
+    --workspace packages/site-schema --workspace packages/site-sections --workspace packages/ui \
+    --workspace tradie-mate-business/api --workspace tradie-mate-business/db --workspace tradie-mate-business/panel \
+    --workspace tradie-mate-business/sites --workspace tradie-mate-business/worker --workspace tradie-mate-web \
+    --include=dev --no-audit --no-fund
+
+COPY --chown=node:node . .
+RUN npm run build --workspace @tradiemate/business-db \
+    && npm run build --workspace @tradiemate/auth \
+    && npm run build --workspace @tradiemate/site-sections \
+    && npm run build --workspace @tradiemate/ui
+
+FROM workspace AS business-api
+WORKDIR /app/tradie-mate-business/api
+ENV NODE_ENV=production
+EXPOSE 4100
+CMD ["node", "--import", "tsx", "src/server.ts"]
+
+FROM workspace AS business-worker
+WORKDIR /app/tradie-mate-business/worker
+ENV NODE_ENV=production ASTRO_TELEMETRY_DISABLED=1
+CMD ["node", "--import", "tsx", "src/index.ts"]
+
+FROM workspace AS business-panel
+WORKDIR /app/tradie-mate-business/panel
+ARG CORE_AUTH_URL
+ARG PANEL_URL
+ARG NEXT_PUBLIC_BUSINESS_API_URL
+ARG NEXT_PUBLIC_WEB_URL
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
+    CORE_AUTH_URL=${CORE_AUTH_URL} PANEL_URL=${PANEL_URL} \
+    NEXT_PUBLIC_BUSINESS_API_URL=${NEXT_PUBLIC_BUSINESS_API_URL} NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL}
+RUN test -n "$CORE_AUTH_URL" && test -n "$PANEL_URL" \
+    && test -n "$NEXT_PUBLIC_BUSINESS_API_URL" && test -n "$NEXT_PUBLIC_WEB_URL" \
+    && npm run build
+EXPOSE 4200
+CMD ["npm", "exec", "--", "next", "start", "--hostname", "0.0.0.0", "--port", "4200"]
+
+FROM workspace AS website
+WORKDIR /app/tradie-mate-web
+ARG CORE_AUTH_URL
+ARG WEB_APP_URL
+ARG BUSINESS_PANEL_URL
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_MAPBOX_TOKEN
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
+    CORE_AUTH_URL=${CORE_AUTH_URL} WEB_APP_URL=${WEB_APP_URL} BUSINESS_PANEL_URL=${BUSINESS_PANEL_URL} \
+    NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN}
+RUN test -n "$CORE_AUTH_URL" && test -n "$WEB_APP_URL" \
+    && test -n "$BUSINESS_PANEL_URL" && test -n "$NEXT_PUBLIC_API_URL" \
+    && npm run build
+EXPOSE 3001
+CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0", "--port", "3001"]
