@@ -102,3 +102,13 @@ Route auth (`src/middleware/auth.middleware.ts`) verifies the bearer token via `
 
 ### Migration metadata
 `drizzle/meta/_journal.json` was malformed (missing `},` between entries) which silently broke `npm run db:migrate`; this has been fixed in the repo.
+
+---
+
+## Coship MCP Workflow
+- Proactively use the `coship` MCP tools whenever starting a task/bug fix or finishing meaningful code changes, without waiting to be reminded each turn.
+- Always identify yourself with your own real agent name (e.g. "Claude Code", "Cursor", "Codex", "Antigravity", "Gemini", "Windsurf", "GitHub Copilot") via `agentName` on MCP write calls. Never hardcode or copy another agent's name.
+- Start work: call `fpm_list_tickets` or `fpm_claim_next_ticket` (or `fpm_create_ticket` if tracking new work) before editing code.
+- Progress & logs: post technical notes, PR links, and debugging output with `fpm_add_comment` (`visibility: "internal"`, never leak secrets or stack traces to clients). Use `visibility: "all"` only for short client-safe summaries.
+- Time & handoff: record work time with `fpm_log_time`, verify every acceptance criterion, attach proof (`fpm_upload_attachment` or presigned upload), post a `resolution` comment, and move to `in_review` via `fpm_transition_ticket`. Never move tickets to `done` unless explicitly asked.
+- Blocked: release immediately with `fpm_release_ticket(status: "blocked", note: "<exact reason>")`.
