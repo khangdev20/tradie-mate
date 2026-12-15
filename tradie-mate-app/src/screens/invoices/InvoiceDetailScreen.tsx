@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { AccessibilityInfo, Alert, Linking, View } from 'react-native'
-import { format } from 'date-fns'
+import { AccessibilityInfo, Alert, Linking, View, useWindowDimensions } from 'react-native'
+import { differenceInCalendarDays, format } from 'date-fns'
 import {
   AppText,
   Banner,
@@ -11,6 +11,7 @@ import {
   NavHeader,
   Screen,
   ScreenFooter,
+  StatusDot,
   StatusText,
   makeStyles,
   type StatusTone,
@@ -19,7 +20,6 @@ import api from '../../services/apiService'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { ActionSheet } from '../../components/shared/ActionSheet'
-import { statusLabel } from '../../utils/statusLabel'
 import { formatAUD } from '../../utils/gst'
 
 export interface InvoiceSummary {
@@ -33,6 +33,8 @@ export interface InvoiceSummary {
   createdAt: string
   dueAt: string | null
   paidAt: string | null
+  /** Returned by GET /invoices; null until the customer has signed. */
+  signedAt?: string | null
 }
 
 export const INVOICE_STATUS_TONES: Record<InvoiceSummary['status'], StatusTone> = {
@@ -41,6 +43,33 @@ export const INVOICE_STATUS_TONES: Record<InvoiceSummary['status'], StatusTone> 
   DRAFT: 'neutral',
   OVERDUE: 'danger',
   VOID: 'neutral',
+}
+
+/**
+ * Board words for an invoice status (Invoices.dc.html): "Overdue 3 days", "Awaiting payment",
+ * "Paid", "Draft". Used by the list, this screen and Earnings so the same invoice reads the same.
+ */
+export function invoiceStatusDisplay(
+  invoice: Pick<InvoiceSummary, 'status' | 'dueAt'>,
+  now: Date = new Date(),
+): { label: string; tone: StatusTone } {
+  const tone = INVOICE_STATUS_TONES[invoice.status] ?? 'neutral'
+  switch (invoice.status) {
+    case 'OVERDUE': {
+      const days = invoice.dueAt ? differenceInCalendarDays(now, new Date(invoice.dueAt)) : 0
+      return { label: days > 0 ? `Overdue ${days} ${days === 1 ? 'day' : 'days'}` : 'Overdue', tone }
+    }
+    case 'SENT':
+      return { label: 'Awaiting payment', tone }
+    case 'PAID':
+      return { label: 'Paid', tone }
+    case 'DRAFT':
+      return { label: 'Draft', tone }
+    case 'VOID':
+      return { label: 'Void', tone }
+    default:
+      return { label: String(invoice.status), tone: 'neutral' }
+  }
 }
 
 const day = (iso: string) => format(new Date(iso), 'd MMM yyyy')
@@ -55,8 +84,10 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
   const [openingPdf, setOpeningPdf] = useState(false)
   const [choosingMethod, setChoosingMethod] = useState(false)
   const [markingPaid, setMarkingPaid] = useState(false)
+  const [xeroConnected, setXeroConnected] = useState(false)
   const { isConnected } = useNetworkState()
   const offline = isConnected === false
+  const { fontScale } = useWindowDimensions()
 
   const refresh = useCallback(async () => {
     const res = (await api.get('/invoices').catch(() => undefined)) as any
@@ -66,6 +97,23 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
 
   // The payment screen sits above this one: read the status again when we come back.
   useEffect(() => navigation.addListener('focus', refresh), [navigation, refresh])
+
+  // "Syncs to Xero when paid" is only true when Xero is connected (GET /integrations/xero/status).
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const res = (await api.get('/integrations/xero/status')) as any
+        if (alive) setXeroConnected(res?.data?.isConnected === true)
+      } catch {
+        // Unknown status: leave the Xero line hidden.
+      }
+    }
+    load()
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const markPaid = async (method: ManualMethod) => {
     setMarkingPaid(true)
@@ -115,10 +163,20 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
     (item) => item.action === 'RECORD_CASH_PAYMENT' && item.payload.invoiceId === invoice.id,
   )
   const unpaid = invoice.status !== 'PAID' && invoice.status !== 'VOID'
+  const canCollect = unpaid && !cashQueued
+  const canSign = canCollect && !invoice.signedAt
+  const status = invoiceStatusDisplay(invoice)
+  // Two buttons side by side need room; stack them at large text sizes.
+  const stackActions = fontScale > 1.3
+
+  const collectPayment = () =>
+    navigation.navigate('Payment', { invoiceId: invoice.id, amountCents: invoice.totalCents })
+  const getSignature = () =>
+    navigation.navigate('Signature', { invoiceId: invoice.id, amountCents: invoice.totalCents })
 
   const rows = [
     ['Subtotal', formatAUD(invoice.subtotalCents)],
-    ['GST', formatAUD(invoice.gstCents)],
+    ['GST (10%)', formatAUD(invoice.gstCents)],
     ['Created', day(invoice.createdAt)],
     ...(invoice.dueAt ? [['Due', day(invoice.dueAt)]] : []),
     ...(invoice.paidAt ? [['Paid on', day(invoice.paidAt)]] : []),
@@ -131,15 +189,28 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
       header={<NavHeader title="Invoice" onLeadingPress={() => navigation.goBack()} />}
       footer={
         <ScreenFooter divider>
-          {unpaid && !cashQueued ? (
-            <Button
-              label="Take payment"
-              size="lg"
-              onPress={() => navigation.navigate('Payment', { invoiceId: invoice.id, amountCents: invoice.totalCents })}
-            />
+          {canSign ? (
+            <View style={[styles.actions, stackActions && styles.actionsStacked]}>
+              <Button
+                label="Get signature"
+                size="lg"
+                variant="secondary"
+                accessibilityHint="Opens the signature pad for the customer"
+                style={stackActions ? undefined : styles.signAction}
+                onPress={getSignature}
+              />
+              <Button
+                label="Collect payment"
+                size="lg"
+                style={stackActions ? undefined : styles.collectAction}
+                onPress={collectPayment}
+              />
+            </View>
+          ) : canCollect ? (
+            <Button label="Collect payment" size="lg" onPress={collectPayment} />
           ) : null}
           <Button label="View PDF" size="lg" variant="secondary" loading={openingPdf} onPress={viewPdf} />
-          {unpaid && !cashQueued ? (
+          {canCollect ? (
             <Button
               label="Mark as paid"
               variant="text"
@@ -151,7 +222,7 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
               onPress={() => setChoosingMethod(true)}
             />
           ) : null}
-          {unpaid && !cashQueued && offline ? (
+          {canCollect && offline ? (
             <AppText variant="caption" tone="muted" align="center">
               Connect to record a payment
             </AppText>
@@ -161,9 +232,19 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
     >
       <View style={styles.heading}>
         <AppText variant="navTitle">{invoice.invoiceNumber}</AppText>
-        <StatusText label={statusLabel(invoice.status)} tone={INVOICE_STATUS_TONES[invoice.status] ?? 'neutral'} />
+        <StatusText label={status.label} tone={status.tone} />
       </View>
-      <HeroValue label="Total" value={formatAUD(invoice.totalCents)} />
+      <View>
+        <HeroValue label="Total" value={formatAUD(invoice.totalCents)} />
+        {unpaid && xeroConnected ? (
+          <View style={styles.note}>
+            <StatusDot tone="positive" />
+            <AppText variant="caption" tone="muted">
+              Syncs to Xero when paid
+            </AppText>
+          </View>
+        ) : null}
+      </View>
       {unpaid && cashQueued ? (
         <Banner title="Cash payment queued" message="It will be recorded when you are back online." />
       ) : null}
@@ -190,4 +271,10 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
 const useStyles = makeStyles((t) => ({
   content: { gap: t.space.ml, paddingVertical: t.space.ml },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.space.sm },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: t.space.xs },
+  actions: { flexDirection: 'row', gap: 10 },
+  actionsStacked: { flexDirection: 'column', gap: t.space.sm },
+  // Board: Get signature flex 1, Collect payment flex 1.2
+  signAction: { flex: 1 },
+  collectAction: { flex: 1.2 },
 }))

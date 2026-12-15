@@ -4,6 +4,7 @@ import {
   View,
   ScrollView,
   Linking,
+  Pressable,
   RefreshControl,
   ActivityIndicator,
 } from 'react-native'
@@ -20,19 +21,21 @@ import {
   SectionLabel,
   StatusDot,
   StatusText,
+  type StatusTone,
   IconButton,
   AppText,
   Fab,
 } from '@tradiemate/ui-native'
-import { SyncIndicator } from '../../components/shared/SyncIndicator'
 import { ActionSheet } from '../../components/shared/ActionSheet'
-import { format, isToday } from 'date-fns'
+import { addDays, format, isSameDay, isToday } from 'date-fns'
 import api from '../../services/apiService'
-import { formatNextUp } from '../../utils/when'
+import { formatClock, formatDuration } from '../../utils/when'
 import { useNetworkState } from '../../hooks/useNetworkState'
 import { useAuthStore } from '../../store/auth.store'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
-import { statusLabel } from '../../utils/statusLabel'
+import { devSample } from '../../sample/devSample'
+import { SAMPLE_NEXT_JOB_TRAVEL_MIN } from '../../sample/jobs'
+import { jobSubtitle } from '../jobs/JobListScreen'
 
 const DONE_STATUSES = ['COMPLETED', 'INVOICED', 'CANCELLED']
 
@@ -61,11 +64,34 @@ interface DashboardStats {
     id: string
     title: string
     address: string
+    suburb?: string | null
     status: string
     scheduledAt: string
-    customerPhone?: string
-    customerName?: string
+    estimatedDurationMin?: number | null
+    customerPhone?: string | null
+    customerName?: string | null
   } | null
+}
+
+const EMPTY_STATS: DashboardStats = {
+  jobs_today: 0,
+  pending_invoices: 0,
+  estimated_revenue_today_cents: 0,
+  next_job: null,
+}
+
+/** Main.dc.html shows the day only when the next job is not today. */
+function nextJobDay(date: Date, now: Date): string | null {
+  if (isSameDay(date, now)) return null
+  if (isSameDay(date, addDays(now, 1))) return 'Tomorrow'
+  return format(date, 'EEE d MMM')
+}
+
+/** Header sync state as a dot plus words (Main.dc.html "● Online"). */
+function syncState(status: 'online' | 'syncing' | 'offline', queued: number): { label: string; tone: StatusTone } {
+  if (status === 'syncing') return { label: 'Syncing', tone: 'warning' }
+  if (status === 'offline') return { label: queued > 0 ? `Offline · ${queued} queued` : 'Offline', tone: 'warning' }
+  return queued > 0 ? { label: `${queued} queued`, tone: 'warning' } : { label: 'Online', tone: 'positive' }
 }
 
 export function DashboardScreen({ navigation }: any) {
@@ -86,12 +112,7 @@ export function DashboardScreen({ navigation }: any) {
   const { queue } = useOfflineQueue()
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [stats, setStats] = useState<DashboardStats>({
-    jobs_today: 0,
-    pending_invoices: 0,
-    estimated_revenue_today_cents: 0,
-    next_job: null,
-  })
+  const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
   const [unreadCount, setUnreadCount] = useState(0)
   const [laterJobs, setLaterJobs] = useState<any[]>([])
   const [creating, setCreating] = useState(false)
@@ -103,7 +124,7 @@ export function DashboardScreen({ navigation }: any) {
       // Fetch stats
       const statsRes = await api.get('/tradies/dashboard') as any
       if (statsRes && statsRes.success) {
-        setStats(statsRes.data)
+        setStats({ ...EMPTY_STATS, ...statsRes.data })
       }
 
       // Fetch jobs for today
@@ -168,21 +189,26 @@ export function DashboardScreen({ navigation }: any) {
     }, 300)
   }
 
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case 'COMPLETED': return 'positive'
-      case 'COMMUTING': return 'neutral'
-      case 'IN_PROGRESS': return 'positive'
-      case 'PENDING': return 'warning'
-      case 'CANCELLED': return 'danger'
-      default: return 'neutral'
-    }
-  }
+  const nextJob = stats.next_job
+  const nextAt = nextJob?.scheduledAt ? new Date(nextJob.scheduledAt) : null
+  const [nextClock, nextMeridiem] = nextAt ? formatClock(nextAt).split(' ') : ['', '']
+  const nextDay = nextAt ? nextJobDay(nextAt, today) : null
+  // No API gives the drive time before the commute starts: dev builds show the board's sample.
+  const travelMin = nextJob ? devSample(SAMPLE_NEXT_JOB_TRAVEL_MIN) : undefined
+  const nextMeta = nextJob
+    ? [
+        nextJob.customerName,
+        travelMin !== undefined ? `${travelMin} min away` : null,
+        nextJob.estimatedDurationMin ? `${formatDuration(nextJob.estimatedDurationMin)} job` : null,
+      ].filter(Boolean).join(' · ')
+    : ''
+  const callName = nextJob?.customerName?.trim().split(/\s+/)[0]
+  const sync = syncState(networkStatus, queue.length)
 
   return (
     <Screen padded={false} insetTop={false}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 8 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
@@ -190,8 +216,16 @@ export function DashboardScreen({ navigation }: any) {
       >
         {/* Header */}
         <View style={styles.header}>
-          <AppText variant="label" tone="muted" style={styles.date}>{format(today, 'EEEE, d MMMM')}</AppText>
+          <AppText variant="label" tone="muted" style={styles.date}>{format(today, 'EEEE d MMMM')}</AppText>
           <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Sync status: ${sync.label}`}
+              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
+              style={({ pressed }) => [styles.syncStatus, pressed && styles.pressed]}
+            >
+              <StatusText label={sync.label} tone={sync.tone} emphasis="quiet" size="sm" />
+            </Pressable>
             <IconButton
               icon="calendar"
               accessibilityLabel="Calendar"
@@ -205,14 +239,9 @@ export function DashboardScreen({ navigation }: any) {
               />
               {unreadCount > 0 ? <View style={styles.unreadDot} pointerEvents="none" /> : null}
             </View>
-            <SyncIndicator
-              status={networkStatus}
-              queuedCount={queue.length}
-              onPress={() => navigation.navigate('Profile', { screen: 'SyncHealth', initial: false })}
-            />
           </View>
         </View>
-        <AppText variant="title" style={styles.greeting}>{getGreeting()}</AppText>
+        <AppText variant="title" accessibilityRole="header" style={styles.greeting}>{getGreeting()}</AppText>
 
         {networkStatus === 'offline' ? (
           <View style={styles.offlineBanner}>
@@ -239,99 +268,103 @@ export function DashboardScreen({ navigation }: any) {
             <StatStrip
               style={styles.stats}
               items={[
-                { value: String(stats.jobs_today), label: 'Jobs Today' },
-                { value: String(stats.pending_invoices), label: 'Pending Invoices' },
-                { value: formatCentsToAUD(stats.estimated_revenue_today_cents), label: 'Est. Revenue' },
+                { value: String(stats.jobs_today), label: 'Jobs' },
+                { value: String(stats.pending_invoices), label: 'To invoice' },
+                { value: formatCentsToAUD(stats.estimated_revenue_today_cents), label: 'Expected' },
               ]}
             />
 
             {/* Next Job Card */}
-            <SectionLabel label="Next Up" style={styles.sectionHeader} />
-
-            {stats.next_job ? (
-              <Card
-                tone="fill"
-                padding="lg"
-                style={styles.nextJobCard}
-                onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: stats.next_job?.id } })}
-                accessibilityLabel={`Next job ${stats.next_job.title}, ${formatNextUp(new Date(stats.next_job.scheduledAt))}`}
-              >
-                <View style={styles.cardHeaderRow}>
-                  <AppText variant="bodyStrong" tone="accent">
-                    {formatNextUp(new Date(stats.next_job.scheduledAt))}
+            {nextJob && nextAt ? (
+              <Card tone="fill" padding="lg" style={[styles.nextJobCard, styles.nextJobPad]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    `Next job ${nextJob.title}`,
+                    nextDay ? `${nextDay} ${formatClock(nextAt)}` : formatClock(nextAt),
+                    nextJob.address,
+                    nextMeta,
+                  ].filter(Boolean).join(', ')}
+                  accessibilityHint="Opens the job"
+                  onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: nextJob.id } })}
+                  style={({ pressed }) => pressed && styles.pressed}
+                >
+                  <AppText variant="label" tone="muted">
+                    {nextDay ? `Next job · ${nextDay}` : 'Next job'}
                   </AppText>
-                  <StatusText label={statusLabel(stats.next_job.status)} tone={getStatusTone(stats.next_job.status)} size="sm" />
-                </View>
-                <AppText variant="navTitle" style={styles.jobTitle}>{stats.next_job.title}</AppText>
-                <AppText variant="label" tone="muted" style={styles.customerName}>
-                  {stats.next_job.customerName || 'Customer'} · {stats.next_job.address}
-                </AppText>
+                  <AppText variant="hero" style={styles.heroTime}>
+                    {nextClock}{' '}
+                    <AppText variant="headline" tone="muted">{nextMeridiem}</AppText>
+                  </AppText>
+                  <AppText variant="headline" style={styles.jobTitle}>{nextJob.title}</AppText>
+                  {nextJob.address ? (
+                    <AppText variant="bodySm" tone="muted" style={styles.jobAddress}>{nextJob.address}</AppText>
+                  ) : null}
+                  {nextMeta ? <AppText variant="bodySm" tone="muted">{nextMeta}</AppText> : null}
+                </Pressable>
 
-                <View style={styles.cardActions}>
-                  <Button
-                    label="Call"
-                    icon="phone"
-                    variant="secondary"
-                    size="md"
-                    style={styles.actionButton}
-                    onPress={() => {
-                      if (stats.next_job?.customerPhone) {
-                        Linking.openURL(`tel:${stats.next_job.customerPhone}`)
-                      }
-                    }}
-                  />
-                  <Button
-                    label="Navigate"
-                    icon="navigate"
-                    variant="primary"
-                    size="md"
-                    style={styles.actionButton}
-                    onPress={() => {
-                      if (stats.next_job?.address) {
-                        Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stats.next_job.address)}`)
-                      }
-                    }}
-                  />
-                </View>
+                <Button
+                  label="Navigate"
+                  icon="navigate"
+                  variant="primary"
+                  size="md"
+                  style={styles.navigateButton}
+                  disabled={!nextJob.address}
+                  onPress={() => {
+                    if (nextJob.address) {
+                      Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(nextJob.address)}`)
+                    }
+                  }}
+                />
+                {nextJob.customerPhone ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Call ${nextJob.customerName || 'customer'}`}
+                    onPress={() => Linking.openURL(`tel:${nextJob.customerPhone}`)}
+                    style={({ pressed }) => [styles.callButton, pressed && styles.pressed]}
+                  >
+                    <AppText variant="bodySm" weight="500">{callName ? `Call ${callName}` : 'Call customer'}</AppText>
+                  </Pressable>
+                ) : null}
               </Card>
             ) : (
-              <Card tone="fill" padding="lg" style={styles.noJobCard}>
-                <AppText tone="muted" align="center">Add today's first job</AppText>
-                <Button
-                  label="Quick Job →"
-                  variant="text"
-                  size="sm"
-                  style={styles.quickJobLink}
-                  onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob', initial: false })}
-                />
+              <Card tone="fill" padding="lg" style={[styles.nextJobCard, styles.nextJobPad]}>
+                <AppText variant="label" tone="muted">Next job</AppText>
+                <View style={styles.noJobBody}>
+                  <AppText tone="muted" align="center">Add today's first job</AppText>
+                  <Button
+                    label="Quick Job →"
+                    variant="text"
+                    size="sm"
+                    style={styles.quickJobLink}
+                    onPress={() => navigation.navigate('Jobs', { screen: 'QuickJob', initial: false })}
+                  />
+                </View>
               </Card>
             )}
 
             {/* Later Jobs */}
-            <SectionLabel label="Later Today" style={styles.sectionHeader} />
+            <SectionLabel label="Later today" />
 
             {laterJobs.length > 0 ? (
               laterJobs.map((job, i) => (
                 <ListRow
                   key={job.id}
-                  size="lg"
                   divider={i < laterJobs.length - 1}
                   leading={
                     <View style={styles.laterJobTime}>
-                      <AppText variant="bodyStrong">
-                        {format(new Date(job.scheduledAt), 'HH:mm')}
+                      <AppText variant="bodySm" tone="muted" numberOfLines={1}>
+                        {formatClock(new Date(job.scheduledAt))}
                       </AppText>
                     </View>
                   }
                   title={job.title}
-                  subtitle={`${job.customerName || 'Customer'} · ${job.address}`}
-                  trailing={<StatusText label={statusLabel(job.status)} tone={getStatusTone(job.status)} size="sm" />}
-                  chevron
+                  subtitle={jobSubtitle(job) || undefined}
                   onPress={() => navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: job.id } })}
                 />
               ))
             ) : (
-              <Card tone="fill" padding="lg" style={styles.noJobCard}>
+              <Card tone="fill" padding="lg" style={[styles.noJobCard, styles.laterEmpty]}>
                 <AppText tone="muted" align="center">No other jobs scheduled for today</AppText>
               </Card>
             )}
@@ -388,17 +421,22 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: t.space.s,
-    marginBottom: t.space.sm,
+    // Main.dc.html: the 44px buttons overhang the 28px header row by 8px top and bottom.
+    marginVertical: -t.space.s,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.space.xs,
+  },
+  syncStatus: {
+    minHeight: t.size.touch,
+    justifyContent: 'center',
+    paddingHorizontal: t.space.xs,
   },
   unreadDot: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 10,
+    right: 10,
     width: 8,
     height: 8,
     borderRadius: 4,
@@ -408,10 +446,10 @@ const useStyles = makeStyles((t) => ({
     flexShrink: 1,
   },
   greeting: {
-    marginBottom: t.space.l,
+    marginTop: 6,
   },
   offlineBanner: {
-    marginBottom: t.space.m,
+    marginTop: t.space.m,
   },
   waitingSection: {
     marginTop: t.space.sm,
@@ -422,45 +460,60 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
   },
   stats: {
-    marginBottom: t.space.xl,
+    marginTop: t.space.m,
   },
   sectionHeader: {
     marginBottom: t.space.m,
     marginTop: t.space.sm,
   },
   nextJobCard: {
-    marginBottom: t.space.xl,
+    marginTop: t.space.ml,
+    marginBottom: t.space.m,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: t.space.s,
+  // Main.dc.html: 20px top, 24px sides, 16px bottom.
+  nextJobPad: {
+    paddingTop: t.space.ml,
+    paddingBottom: t.space.m,
+  },
+  heroTime: {
+    marginTop: t.space.xs,
   },
   jobTitle: {
-    marginBottom: t.space.xs,
+    marginTop: t.space.m,
   },
-  customerName: {
-    marginBottom: t.space.l,
+  jobAddress: {
+    marginTop: t.space.xs,
   },
-  cardActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: t.space.s,
+  navigateButton: {
+    marginTop: t.space.m,
   },
-  actionButton: {
-    flex: 0.48,
+  callButton: {
+    alignSelf: 'center',
+    minHeight: t.size.touch,
+    justifyContent: 'center',
+    paddingHorizontal: t.space.m,
+    marginTop: t.space.xs,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  noJobBody: {
+    alignItems: 'center',
+    marginTop: t.space.sm,
   },
   noJobCard: {
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: t.space.xl,
   },
+  laterEmpty: {
+    marginTop: t.space.sm,
+  },
   quickJobLink: {
     marginTop: t.space.sm,
     alignSelf: 'center',
   },
   laterJobTime: {
-    width: 60,
+    width: 72,
   },
 }))

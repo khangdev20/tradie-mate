@@ -21,8 +21,14 @@ import { useNetworkState } from '../../hooks/useNetworkState'
 import { startTracking, stopTracking, getCurrentPosition } from '../../services/location'
 import { useHaptics } from '@tradiemate/ui-native'
 import { trackEvent } from '../../services/analytics'
-import { statusLabel } from '../../utils/statusLabel'
-import { formatDuration, formatWhen } from '../../utils/when'
+import { isToday } from 'date-fns'
+import { jobStatusDisplay } from '../../utils/jobStatus'
+import { formatClock, formatDuration, formatNextUp } from '../../utils/when'
+
+/** JobDetail.dc.html status line: "Today 8:00 AM", "Tomorrow 9:00 AM", "Thu 17 Dec 9:00 AM". */
+function formatJobTime(date: Date): string {
+  return isToday(date) ? `Today ${formatClock(date)}` : formatNextUp(date)
+}
 
 export function JobDetailScreen({ route, navigation }: any) {
   const { jobId } = route.params
@@ -231,27 +237,16 @@ export function JobDetailScreen({ route, navigation }: any) {
     }
   }
 
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case 'COMPLETED': return 'positive'
-      case 'COMMUTING': return 'neutral'
-      case 'IN_PROGRESS': return 'positive'
-      case 'PENDING': return 'warning'
-      case 'CANCELLED': return 'danger'
-      default: return 'neutral'
-    }
-  }
-
   const getSlideTextAndAction = () => {
     if (!job) return { text: '', action: () => {} }
     switch (job.status) {
       case 'UPCOMING':
       case 'PENDING':
-        return { text: 'Slide to Start Commute', action: () => handleStatusTransition('COMMUTING') }
+        return { text: 'Slide to start commute', action: () => handleStatusTransition('COMMUTING') }
       case 'COMMUTING':
-        return { text: 'Slide to Arrive & Start Job', action: () => handleStatusTransition('IN_PROGRESS') }
+        return { text: 'Slide to arrive and start job', action: () => handleStatusTransition('IN_PROGRESS') }
       case 'IN_PROGRESS':
-        return { text: 'Slide to Complete Job', action: () => handleStatusTransition('COMPLETED') }
+        return { text: 'Slide to complete job', action: () => handleStatusTransition('COMPLETED') }
       default:
         return { text: '', action: () => {} }
     }
@@ -296,15 +291,16 @@ export function JobDetailScreen({ route, navigation }: any) {
 
   const hasUnsyncedStatus = queue.some(item => item.action === 'UPDATE_STATUS' && item.payload.jobId === jobId)
   const photos: string[] = job.photos ?? []
+  const status = jobStatusDisplay(job.status)
   const timing = [
-    job.scheduledAt ? formatWhen(new Date(job.scheduledAt)) : '',
+    job.scheduledAt ? formatJobTime(new Date(job.scheduledAt)) : '',
     job.estimatedDurationMin ? formatDuration(job.estimatedDurationMin) : '',
   ].filter(Boolean).join(' · ')
 
   const primaryAction = slideText ? (
     <SlideAction label={slideText} onComplete={slideAction} />
   ) : job.status === 'COMPLETED' ? (
-    <Button label="Generate Invoice" size="lg" onPress={() => navigation.navigate('Invoice', { jobId: job.id })} />
+    <Button label="Generate invoice" size="lg" onPress={() => navigation.navigate('Invoice', { jobId: job.id })} />
   ) : null
 
   return (
@@ -329,12 +325,13 @@ export function JobDetailScreen({ route, navigation }: any) {
       >
         <View style={styles.summary}>
           <View style={styles.statusRow}>
-            <StatusText label={statusLabel(job.status)} tone={getStatusTone(job.status)} size="sm" />
-            {timing ? <AppText variant="label" tone="muted" style={styles.timing}>{timing}</AppText> : null}
+            <StatusText label={status.label} tone={status.tone} emphasis={status.emphasis} />
+            {timing ? <AppText variant="label" tone="muted" style={styles.timing}>· {timing}</AppText> : null}
           </View>
-          <AppText variant="title" accessibilityRole="header">{job.title}</AppText>
-          <AppText tone="muted">{job.address}</AppText>
-          <AppText tone="muted">{job.customerName || 'No customer name'}</AppText>
+          <AppText variant="title" accessibilityRole="header" style={styles.title}>{job.title}</AppText>
+          <AppText variant="bodySm" tone="muted" style={styles.place}>
+            {[job.address, job.customerName || 'No customer name'].filter(Boolean).join('\n')}
+          </AppText>
         </View>
 
         <View style={styles.contactButtons}>
@@ -441,8 +438,11 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  summary: { gap: t.space.xs },
-  statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space.s },
+  summary: {},
+  // JobDetail.dc.html: one muted line, "● Confirmed · Today 8:00 AM · 1 hr".
+  statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  title: { marginTop: t.space.s },
+  place: { marginTop: 6 },
   timing: { flexShrink: 1 },
   contactButtons: { flexDirection: 'row', gap: t.space.sm },
   contactButton: { flex: 1 },

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Alert, Linking } from 'react-native'
 import ReactTestRenderer, { act } from 'react-test-renderer'
+import { format } from 'date-fns'
 import { SegmentedControl, ThemeProvider } from '@tradiemate/ui-native'
 import api from '../../src/services/apiService'
 import { NotificationsScreen } from '../../src/screens/notifications/NotificationsScreen'
@@ -244,8 +245,11 @@ describe('statuses are written as words', () => {
       '/jobs': { jobs: [job({ id: 'j2', status: 'ON_THE_WAY' })] },
     })
     const r = await render(<DashboardScreen navigation={navigation} />)
-    expectWords(r, 'In progress')
-    expect(hasText(r, 'On the way')).toBe(true)
+    // ADR-0057: Today follows Main.dc.html, which shows no status on the card or rows;
+    // raw API enums must still never leak through.
+    expect(hasText(r, 'Fix leaking tap')).toBe(true)
+    expect(hasText(r, 'IN_PROGRESS')).toBe(false)
+    expect(hasText(r, 'ON_THE_WAY')).toBe(false)
   })
 
   it('Dashboard Next Up shows the day when the job is not today', async () => {
@@ -261,8 +265,11 @@ describe('statuses are written as words', () => {
       },
     })
     const r = await render(<DashboardScreen navigation={navigation} />)
-    expect(texts(r)).toContain('Tomorrow 09:00')
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Next job Fix leaking tap, Tomorrow 09:00').length).toBeGreaterThan(0)
+    expect(texts(r)).toContain('Next job · Tomorrow')
+    expect(texts(r)).toContain('9:00 AM')
+    expect(
+      r.root.findAll((n) => String(n.props.accessibilityLabel).startsWith('Next job Fix leaking tap, Tomorrow 9:00 AM')).length,
+    ).toBeGreaterThan(0)
   })
 
   it('JobDetail header', async () => {
@@ -290,12 +297,14 @@ describe('statuses are written as words', () => {
 })
 
 describe('job list date groups', () => {
-  it('puts past jobs under Earlier, after the work still to come', async () => {
+  it('puts past jobs after the work still to come, under day headers', async () => {
+    const lastWeek = new Date(Date.now() - 7 * DAY)
+    const nextWeek = new Date(Date.now() + 7 * DAY)
     serve({
       '/jobs': {
         jobs: [
-          job({ id: 'old', title: 'Done last week', status: 'COMPLETED', scheduledAt: new Date(Date.now() - 7 * DAY).toISOString() }),
-          job({ id: 'next', title: 'Booked next week', status: 'PENDING', scheduledAt: new Date(Date.now() + 7 * DAY).toISOString() }),
+          job({ id: 'old', title: 'Done last week', status: 'COMPLETED', scheduledAt: lastWeek.toISOString() }),
+          job({ id: 'next', title: 'Booked next week', status: 'PENDING', scheduledAt: nextWeek.toISOString() }),
         ],
       },
     })
@@ -303,9 +312,10 @@ describe('job list date groups', () => {
     await act(async () => {
       r.root.findByType(SegmentedControl).props.onChange('all')
     })
-    const order = texts(r).filter((t) => ['Upcoming', 'Booked next week', 'Earlier', 'Done last week'].includes(t))
-    // "Upcoming" also appears in the segmented control.
-    expect(order.slice(order.lastIndexOf('Upcoming'))).toEqual(['Upcoming', 'Booked next week', 'Earlier', 'Done last week'])
+    // ADR-0057: Jobs.dc.html day headers, e.g. "Thu 26 Nov".
+    const day = (d: Date) => format(d, 'EEE d MMM')
+    const order = texts(r).filter((t) => [day(nextWeek), 'Booked next week', day(lastWeek), 'Done last week'].includes(t))
+    expect(order).toEqual([day(nextWeek), 'Booked next week', day(lastWeek), 'Done last week'])
   })
 })
 

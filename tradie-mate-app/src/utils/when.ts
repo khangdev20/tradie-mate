@@ -22,9 +22,14 @@ export function formatDuration(minutes: number): string {
   return [hours ? `${hours} hr` : '', rest ? `${rest} min` : ''].filter(Boolean).join(' ')
 }
 
-/** Next Up card: "16:30" today, "Tomorrow 09:00", "Fri 18 Dec 09:00" later. */
+/** 12-hour clock used across the app, as on the boards: "8:00 AM". */
+export function formatClock(date: Date): string {
+  return format(date, 'h:mm a')
+}
+
+/** Next Up card: "4:30 PM" today, "Tomorrow 9:00 AM", "Fri 18 Dec 9:00 AM" later. */
 export function formatNextUp(date: Date, now: Date = new Date()): string {
-  const time = format(date, 'HH:mm')
+  const time = formatClock(date)
   if (isSameDay(date, now)) return time
   if (isSameDay(date, addDays(now, 1))) return `Tomorrow ${time}`
   return `${format(date, 'EEE d MMM')} ${time}`

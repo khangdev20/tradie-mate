@@ -11,7 +11,7 @@ import {
   TextField,
   Chip,
   IconButton,
-  KeyValue,
+  AmountSummary,
   SectionLabel,
   AppText,
 } from '@tradiemate/ui-native'
@@ -133,11 +133,12 @@ export function InvoiceScreen({ route, navigation }: any) {
 
   return (
     <Screen
-      header={<NavHeader title="Invoice Builder" onLeadingPress={() => navigation.goBack()} />}
+      header={<NavHeader title="Invoice" onLeadingPress={() => navigation.goBack()} />}
       footer={
         <ScreenFooter>
           <Button
-            label={`Generate Invoice · ${formatAUD(total)}`}
+            label="Create invoice"
+            accessibilityHint={`Creates the invoice for ${formatAUD(total)}, then asks the customer to sign`}
             onPress={handleGenerateInvoice}
             variant="primary"
             size="lg"
@@ -209,10 +210,10 @@ export function InvoiceScreen({ route, navigation }: any) {
               </Card>
             ) : (
               <Button
-                label="Add Custom Line Item"
+                label="Add item"
                 icon="plus"
                 variant="text"
-                size="sm"
+                size="md"
                 style={styles.addItemButton}
                 onPress={() => setShowCustomForm(true)}
               />
@@ -235,12 +236,19 @@ export function InvoiceScreen({ route, navigation }: any) {
         </ScrollView>
       </View>
 
-      {/* Invoice Summary */}
-      <Card tone="surface" padding="lg" style={styles.summaryContainer}>
-        <KeyValue label="Subtotal" value={formatAUD(subtotal)} />
-        <KeyValue label="GST (10%)" value={formatAUD(gst)} />
-        <KeyValue label="TOTAL" value={formatAUD(total)} strong valueTone="accent" divider={false} />
-      </Card>
+      {/* Invoice summary (Invoice.dc.html): muted subtotal / GST, hairline, 40px total */}
+      <View style={styles.summaryContainer}>
+        <AmountSummary
+          lines={[
+            { label: 'Subtotal', value: formatAUD(subtotal) },
+            { label: 'GST (10%)', value: formatAUD(gst) },
+          ]}
+          total={formatAUD(total)}
+        />
+        <AppText variant="caption" tone="muted" align="right">
+          incl. GST
+        </AppText>
+      </View>
     </Screen>
   )
 }
@@ -275,8 +283,8 @@ const useStyles = makeStyles((t) => ({
     textAlign: 'right',
   },
   addItemButton: {
-    marginTop: t.space.sm,
-    alignSelf: 'center',
+    marginTop: t.space.xs,
+    alignSelf: 'flex-start',
   },
   customForm: {
     marginTop: t.space.sm,

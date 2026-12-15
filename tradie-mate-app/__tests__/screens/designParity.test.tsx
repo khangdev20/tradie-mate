@@ -212,19 +212,19 @@ describe('invoice detail', () => {
 
   it.each(['DRAFT', 'SENT', 'OVERDUE'])('takes payment for a %s invoice', async (status) => {
     const r = await open({ status })
-    await press(r, 'Take payment')
+    await press(r, 'Collect payment')
     expect(navigation.navigate).toHaveBeenCalledWith('Payment', { invoiceId: 'i1', amountCents: 33990 })
   })
 
   it.each(['PAID', 'VOID'])('does not take payment for a %s invoice', async (status) => {
     const r = await open({ status })
-    expect(pressable(r, 'Take payment')).toBeUndefined()
+    expect(pressable(r, 'Collect payment')).toBeUndefined()
   })
 
   it('does not offer to take cash twice while one is queued offline', async () => {
     mockQueue.push({ action: 'RECORD_CASH_PAYMENT', payload: { invoiceId: 'i1' } })
     const r = await open()
-    expect(pressable(r, 'Take payment')).toBeUndefined()
+    expect(pressable(r, 'Collect payment')).toBeUndefined()
     expect(hasText(r, 'Cash payment queued')).toBe(true)
   })
 
@@ -237,7 +237,7 @@ describe('invoice detail', () => {
       onFocus()
     })
     expect(texts(r)).toContain('Paid')
-    expect(pressable(r, 'Take payment')).toBeUndefined()
+    expect(pressable(r, 'Collect payment')).toBeUndefined()
   })
 
   it('opens the PDF', async () => {
@@ -314,6 +314,8 @@ describe('job time is picked, not typed', () => {
   const fill = async (r: Renderer, values: Record<string, string>) => {
     for (const [label, value] of Object.entries(values)) {
       const [field] = r.root.findAll((n) => n.props.label === label && typeof n.props.onChangeText === 'function')
+      // Screens name their fields differently (New job follows NewJob.dc.html, ADR-0057).
+      if (!field) continue
       await act(async () => {
         field.props.onChangeText(value)
       })
@@ -321,7 +323,7 @@ describe('job time is picked, not typed', () => {
   }
 
   it.each([
-    ['New job', NewJobScreen, 'Schedule Job', { 'Job Title': 'Leak' }],
+    ['New job', NewJobScreen, 'Save job', { Job: 'Leak', Customer: 'Sam', Phone: '0412345678', Address: '1 Pipe St' }],
     ['Quick job', QuickJobScreen, 'Add Quick Job', {}],
   ])('%s sends the picked time as ISO 8601', async (_name, Screen: React.ComponentType<any>, save, extra) => {
     mockApi.post.mockImplementation((url: string) => body(url === '/maps/geocode' ? { confidence: 100 } : {}))
@@ -401,7 +403,7 @@ describe('job detail follows the board', () => {
 
   it('leads with status, time, title, address and customer', async () => {
     const r = await open()
-    for (const shown of ['Upcoming', 'Today, 8:00 AM · 1 hr 30 min', 'Blocked drain, Kitchen', '14 Cleveland St', 'Sarah K.']) {
+    for (const shown of ['Confirmed', '· Today 8:00 AM · 1 hr 30 min', 'Blocked drain, Kitchen', '14 Cleveland St', 'Sarah K.']) {
       expect(hasText(r, shown)).toBe(true)
     }
     expect(texts(r)).toContain('Job')
@@ -437,17 +439,17 @@ describe('job detail follows the board', () => {
     expect(insideScroll(r, (n) => n.type === SlideAction)).toHaveLength(0)
   })
 
-  it('pins Generate Invoice for a completed job', async () => {
+  it('pins Generate invoice for a completed job', async () => {
     const r = await open({ status: 'COMPLETED' })
-    expect(insideScroll(r, (n) => n.props.label === 'Generate Invoice')).toHaveLength(0)
-    await press(r, 'Generate Invoice')
+    expect(insideScroll(r, (n) => n.props.label === 'Generate invoice')).toHaveLength(0)
+    await press(r, 'Generate invoice')
     expect(navigation.navigate).toHaveBeenCalledWith('Invoice', { jobId: 'j1' })
   })
 
   it('offers no action for a cancelled job', async () => {
     const r = await open({ status: 'CANCELLED' })
     expect(r.root.findAllByType(SlideAction)).toHaveLength(0)
-    expect(pressable(r, 'Generate Invoice')).toBeUndefined()
+    expect(pressable(r, 'Generate invoice')).toBeUndefined()
   })
 })
 

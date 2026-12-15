@@ -10,6 +10,7 @@ import {
   Screen,
   ScreenFooter,
   SectionLabel,
+  StatusText,
 } from '@tradiemate/ui-native'
 import { makeStyles } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
@@ -35,10 +36,10 @@ export function SettingsScreen({ navigation }: Props) {
       contentStyle={styles.content}
       header={<NavHeader title="Settings" onLeadingPress={navigation.goBack} />}
       footer={
-        <ScreenFooter divider>
+        <ScreenFooter>
           <View style={styles.legal}>
-            <AppText variant="caption" tone="muted">Help · Privacy · Terms</AppText>
-            <AppText variant="caption" tone="muted">{VERSION}</AppText>
+            <AppText variant="caption" tone="subtle">Help · Privacy · Terms</AppText>
+            <AppText variant="caption" tone="subtle">{VERSION}</AppText>
           </View>
         </ScreenFooter>
       }
@@ -61,8 +62,16 @@ export function SettingsScreen({ navigation }: Props) {
         <ListGroup>
           <ListRow
             title="Xero"
-            value={xeroConnected === undefined ? undefined : xeroConnected ? 'Connected' : 'Not connected'}
-            valueTone={xeroConnected ? 'accent' : 'muted'}
+            trailing={
+              xeroConnected === undefined ? undefined : xeroConnected ? (
+                <StatusText label="Connected" tone="positive" emphasis="quiet" />
+              ) : (
+                <AppText variant="label" tone="muted">Not connected</AppText>
+              )
+            }
+            accessibilityLabel={
+              xeroConnected === undefined ? 'Xero' : `Xero, ${xeroConnected ? 'Connected' : 'Not connected'}`
+            }
             chevron
             onPress={() => navigation.navigate('Integrations')}
           />

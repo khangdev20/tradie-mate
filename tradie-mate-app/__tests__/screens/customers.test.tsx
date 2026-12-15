@@ -2,7 +2,7 @@ import React from 'react'
 import { Share } from 'react-native'
 import ReactTestRenderer, { act } from 'react-test-renderer'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Pill, StatusText, ThemeProvider } from '@tradiemate/ui-native'
+import { Fab, NavHeader, Pill, SearchField, StatusText, ThemeProvider } from '@tradiemate/ui-native'
 import api from '../../src/services/apiService'
 import { CustomersScreen } from '../../src/screens/customers/CustomersScreen'
 
@@ -79,7 +79,8 @@ describe('CustomersScreen (ADR-0051 Slice 1)', () => {
 
     for (const scheme of ['light', 'dark'] as const) {
       const r = await render(<CustomersScreen navigation={navigation} route={route} />, scheme)
-      expect(hasText(r, '2 customers · 1 on the app')).toBe(true)
+      // ADR-0057: the on-app count is a dev-only sample (no real app-link flag yet).
+      expect(hasText(r, '2 customers · 2 on the app')).toBe(true)
       expect(hasText(r, 'Tom Reilly')).toBe(true)
       expect(hasText(r, 'Sarah Jenkins')).toBe(true)
       expect(r.root.findAllByType(Pill)).toHaveLength(0)
@@ -113,5 +114,37 @@ describe('CustomersScreen (ADR-0051 Slice 1)', () => {
     mockApi.get.mockRejectedValueOnce(new Error('offline'))
     const errored = await render(<CustomersScreen navigation={navigation} route={route} />)
     expect(hasText(errored, 'Could not load customers')).toBe(true)
+  })
+})
+
+// ADR-0057: board re-sync.
+describe('CustomersScreen board re-sync', () => {
+  it('uses the board copy and puts Add customer in the header', async () => {
+    mockApi.get.mockResolvedValue({ success: true, data: { customers: CUSTOMERS } })
+    const r = await render(<CustomersScreen navigation={navigation} route={route} />)
+    expect(r.root.findByType(SearchField).props.placeholder).toBe('Search name or suburb')
+    expect(r.root.findByType(NavHeader).props.leadingLabel).toBe('Back to Account')
+    expect(r.root.findAllByType(Fab)).toHaveLength(0)
+    const add = r.root.find(
+      (n) => typeof n.type !== 'string' && n.props.accessibilityLabel === 'Add customer' && typeof n.props.onPress === 'function',
+    )
+    await act(async () => {
+      add.props.onPress()
+    })
+    expect(navigation.navigate).toHaveBeenCalledWith('CustomerDetail', {})
+  })
+
+  it('shows only the real total in release builds', async () => {
+    const dev = (global as any).__DEV__
+    ;(global as any).__DEV__ = false
+    try {
+      mockApi.get.mockResolvedValue({ success: true, data: { customers: CUSTOMERS } })
+      const r = await render(<CustomersScreen navigation={navigation} route={route} />)
+      expect(hasText(r, '2 customers')).toBe(true)
+      expect(hasText(r, 'on the app ·')).toBe(false)
+      expect(texts(r).some((t) => /\d+ on the app/.test(t))).toBe(false)
+    } finally {
+      ;(global as any).__DEV__ = dev
+    }
   })
 })

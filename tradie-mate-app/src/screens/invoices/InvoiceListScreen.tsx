@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { format } from 'date-fns'
+import { format, startOfWeek } from 'date-fns'
 import {
   AppText,
   EmptyState,
@@ -14,8 +14,7 @@ import {
   useTheme,
 } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
-import { statusLabel } from '../../utils/statusLabel'
-import { INVOICE_STATUS_TONES, type InvoiceSummary as Invoice } from './InvoiceDetailScreen'
+import { invoiceStatusDisplay, type InvoiceSummary as Invoice } from './InvoiceDetailScreen'
 
 type InvoiceTab = 'unpaid' | 'paid' | 'drafts'
 
@@ -33,6 +32,9 @@ function formatAUD(cents: number) {
   }).format(cents / 100)
 }
 
+/** Totals use one page; ask for the API maximum so "To collect" is not cut at the default 25. */
+const INVOICES_URL = '/invoices?limit=100'
+
 export function InvoiceListScreen({ navigation }: any) {
   const { colors } = useTheme()
   const styles = useStyles()
@@ -45,7 +47,7 @@ export function InvoiceListScreen({ navigation }: any) {
   const loadInvoices = useCallback(async () => {
     try {
       setLoading(true)
-      const res = (await api.get('/invoices')) as any
+      const res = (await api.get(INVOICES_URL)) as any
       if (res && res.success) {
         setInvoices(res.data.invoices || [])
       }
@@ -64,7 +66,7 @@ export function InvoiceListScreen({ navigation }: any) {
   useEffect(
     () =>
       navigation.addListener?.('focus', async () => {
-        const res = (await api.get('/invoices').catch(() => undefined)) as any
+        const res = (await api.get(INVOICES_URL).catch(() => undefined)) as any
         if (res?.success) setInvoices(res.data.invoices || [])
       }),
     [navigation],
@@ -79,12 +81,16 @@ export function InvoiceListScreen({ navigation }: any) {
     navigation.navigate('InvoiceDetail', { invoice })
   }
 
+  // Money the customer has been asked for: sent or overdue. Drafts are not issued yet.
   const totalToCollect = invoices
-    .filter((inv) => inv.status === 'SENT' || inv.status === 'OVERDUE' || inv.status === 'DRAFT')
+    .filter((inv) => inv.status === 'SENT' || inv.status === 'OVERDUE')
     .reduce((sum, inv) => sum + inv.totalCents, 0)
 
-  const totalPaid = invoices
-    .filter((inv) => inv.status === 'PAID')
+  // Paid since Monday (same week start as GET /earnings/stats?period=week), from paidAt.
+  const now = new Date()
+  const weekStart = startOfWeek(now, { weekStartsOn: 1 })
+  const paidThisWeek = invoices
+    .filter((inv) => inv.status === 'PAID' && inv.paidAt && new Date(inv.paidAt) >= weekStart)
     .reduce((sum, inv) => sum + inv.totalCents, 0)
 
   const filteredInvoices = invoices.filter((inv) => {
@@ -97,22 +103,21 @@ export function InvoiceListScreen({ navigation }: any) {
     const lines = [format(new Date(item.createdAt), 'd MMM yyyy')]
     if (item.dueAt && item.status !== 'PAID') lines.push(`Due ${format(new Date(item.dueAt), 'd MMM yyyy')}`)
     if (item.paidAt) lines.push(`Paid ${format(new Date(item.paidAt), 'd MMM yyyy')}`)
+    const status = invoiceStatusDisplay(item, now)
+    const amount = formatAUD(item.totalCents)
     return (
       <ListRow
         size="lg"
         divider={index < filteredInvoices.length - 1}
         title={item.invoiceNumber}
         subtitle={lines.join(' · ')}
+        accessibilityLabel={`${item.invoiceNumber}, ${amount}, ${status.label}, ${lines.join(', ')}`}
         trailing={
           <View style={styles.cardRight}>
             <AppText variant="navTitle" tabular>
-              {formatAUD(item.totalCents)}
+              {amount}
             </AppText>
-            <StatusText
-              label={statusLabel(item.status)}
-              tone={INVOICE_STATUS_TONES[item.status] ?? 'neutral'}
-              size="sm"
-            />
+            <StatusText label={status.label} tone={status.tone} size="sm" />
           </View>
         }
         onPress={() => handlePressInvoice(item)}
@@ -127,10 +132,11 @@ export function InvoiceListScreen({ navigation }: any) {
       </View>
 
       <StatStrip
+        order="labelFirst"
         style={styles.summary}
         items={[
           { value: formatAUD(totalToCollect), label: 'To collect' },
-          { value: formatAUD(totalPaid), label: 'Paid' },
+          { value: formatAUD(paidThisWeek), label: 'Paid this week' },
         ]}
       />
 
@@ -185,13 +191,17 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.size.screenPadding,
     paddingTop: t.space.s,
   },
+  // Board: label above value, one vertical divider, no hairlines above or below.
   summary: {
-    marginTop: t.space.s,
-    paddingHorizontal: t.size.screenPadding,
+    marginTop: t.space.m,
+    marginHorizontal: t.size.screenPadding,
+    paddingVertical: 0,
+    borderTopWidth: 0,
+    borderBottomWidth: 0,
   },
   segmentWrap: {
     paddingHorizontal: t.size.screenPadding,
-    marginTop: t.space.m,
+    marginTop: t.space.ml,
     marginBottom: t.space.s,
   },
   loadingContainer: {

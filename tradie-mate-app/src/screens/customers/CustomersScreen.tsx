@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react'
-import { AccessibilityInfo, Alert, FlatList, Platform, Share, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, Alert, FlatList, Platform, Pressable, Share, useWindowDimensions, View } from 'react-native'
 import { useIsFocused } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useQuery } from '@tanstack/react-query'
 import type { ProfileStackParamList } from '../../app/navigation/types'
-import { AppText, Avatar, Button, EmptyState, Fab, ListRow, NavHeader, Screen, SearchField, SegmentedControl, StatusText } from '@tradiemate/ui-native'
+import { AppText, Avatar, Button, EmptyState, ListRow, NavHeader, Screen, SearchField, SegmentedControl, StatusText } from '@tradiemate/ui-native'
 import api from '../../services/apiService'
 import { useAuthStore } from '../../store/auth.store'
-import { makeStyles } from '@tradiemate/ui-native'
+import { makeStyles, useTheme } from '@tradiemate/ui-native'
 import { customerKeys, type Customer } from './customerTypes'
+import { sampleCustomersOnApp } from '../../sample/business'
 
 type Filter = 'all' | 'on_app' | 'not_invited'
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Customers'>
@@ -42,6 +44,8 @@ async function inviteCustomer(name: string) {
 export function CustomersScreen({ navigation }: Props) {
   const styles = useStyles()
   const isFocused = useIsFocused()
+  const insets = useSafeAreaInsets()
+  const { space } = useTheme()
   const { width, fontScale } = useWindowDimensions()
   const stackInvite = width < 360 || fontScale > 1.25
   const tradieId = useAuthStore((state) => state.tradieId)
@@ -70,8 +74,15 @@ export function CustomersScreen({ navigation }: Props) {
   })
   const results = isFiltered ? filteredCustomers : allCustomers
   const total = allCustomers.data?.length
-  const onAppCount = allCustomers.data?.filter(isOnApp).length ?? 0
-  const summary = total === undefined ? undefined : `${customerCount(total)} · ${onAppCount} on the app`
+  // "N on the app" has no real app-link flag behind it yet (the API's on_app filter is a
+  // placeholder), so the count is a dev-only sample and release builds show the total alone (ADR-0057).
+  const onAppSample = sampleCustomersOnApp()
+  const summary =
+    total === undefined
+      ? undefined
+      : onAppSample === undefined
+        ? customerCount(total)
+        : `${customerCount(total)} · ${Math.min(onAppSample, total)} on the app`
   const resultCount = results.data?.length
   const resultLabel = resultCount === undefined ? undefined : `${customerCount(resultCount)} found`
   const announcement = isFiltered ? resultLabel : summary
@@ -90,18 +101,34 @@ export function CustomersScreen({ navigation }: Props) {
 
   return (
     <Screen
-      header={<NavHeader title="Customers" leadingLabel="Back to Profile" onLeadingPress={navigation.goBack} />}
-      footer={
-        <View style={styles.footer}>
-          <Fab accessibilityLabel="Add customer" floating={false} onPress={() => navigation.navigate('CustomerDetail', {})} />
-        </View>
+      header={
+        <NavHeader
+          title="Customers"
+          leadingLabel="Back to Account"
+          onLeadingPress={navigation.goBack}
+          right={
+            // The board has no add button (its footer is the out-of-scope Invite flow), so Add customer
+            // is a header text action instead of a footer button (ADR-0057).
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add customer"
+              hitSlop={8}
+              onPress={() => navigation.navigate('CustomerDetail', {})}
+              style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+            >
+              <AppText variant="bodySm" weight="500" tone="accent">
+                Add
+              </AppText>
+            </Pressable>
+          }
+        />
       }
     >
       <View style={styles.controls}>
         {summary ? <AppText variant="label" tone="muted" accessibilityLiveRegion={isFiltered ? 'none' : 'polite'}>{summary}</AppText> : null}
         <SearchField
           accessibilityLabel="Search customers by name, phone or suburb"
-          placeholder="Search name, phone or suburb"
+          placeholder="Search name or suburb"
           autoCapitalize="none"
           value={search}
           onChangeText={setSearch}
@@ -118,7 +145,7 @@ export function CustomersScreen({ navigation }: Props) {
         keyExtractor={(customer) => customer.id}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + space.sm }]}
         refreshing={results.isRefetching}
         onRefresh={() => {
           if (isFiltered) allCustomers.refetch()
@@ -178,11 +205,6 @@ const useStyles = makeStyles((t) => ({
   stackedRow: { flexDirection: 'column', alignItems: 'stretch' },
   stackedInvite: { alignSelf: 'flex-end', marginBottom: t.space.s },
   notInvited: { alignSelf: 'center' },
-  footer: {
-    alignItems: 'flex-end',
-    borderTopWidth: 1,
-    borderTopColor: t.colors.hairline,
-    paddingVertical: t.space.sm,
-    paddingHorizontal: t.size.screenPadding,
-  },
+  add: { minWidth: t.size.touch, minHeight: t.size.touch, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 }))

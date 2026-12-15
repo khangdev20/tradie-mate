@@ -26,6 +26,8 @@ interface TradeDocument {
   docType: string
   status: 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'EXPIRING_SOON' | 'EXPIRED' | 'REJECTED'
   expiresAt?: string
+  /** GET /documents `issuingAuthority`, e.g. "QBCC". */
+  issuingAuthority?: string | null
   verifiedAt?: string
   hasFile?: boolean
   filePath?: string | null
@@ -97,7 +99,10 @@ function uploadErrorMessage(err: any): string {
 function documentSubtitle(doc: TradeDocument | undefined): string {
   if (!doc) return 'Tap to upload'
   if (doc.expiresAt) {
-    return doc.status === 'EXPIRED' ? `Expired ${shortDate(doc.expiresAt)}` : `to ${shortDate(doc.expiresAt)}`
+    if (doc.status === 'EXPIRED') return `Expired ${shortDate(doc.expiresAt)}`
+    const issuer = doc.issuingAuthority?.trim()
+    // Board: "QBCC · to 14 Aug 2027"; date only when the issuer is not on file.
+    return issuer ? `${issuer} · to ${shortDate(doc.expiresAt)}` : `to ${shortDate(doc.expiresAt)}`
   }
   return `Uploaded ${shortDate(doc.createdAt)}`
 }
@@ -211,7 +216,7 @@ export function DocumentsScreen({ navigation }: any) {
       header={header}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       footer={
-        <ScreenFooter divider>
+        <ScreenFooter>
           <AppText variant="caption" tone="subtle" style={styles.footerNote}>
             We review new uploads within 1 to 2 business days. Tradies with expired documents are paused from new bookings.
           </AppText>

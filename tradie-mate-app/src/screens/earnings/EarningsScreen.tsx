@@ -21,6 +21,7 @@ import {
 import api from '../../services/apiService'
 import { useActiveRole } from '../../hooks/useActiveRole'
 import { formatAUD } from '../../utils/gst'
+import { invoiceStatusDisplay, type InvoiceSummary } from '../invoices/InvoiceDetailScreen'
 
 type Period = 'week' | 'month' | 'year'
 
@@ -67,6 +68,18 @@ const payoutStatus = (raw: string): { label: string; tone: StatusTone } =>
 
 const day = (iso: string) => format(new Date(iso), 'd MMM yyyy')
 
+/** Board "Recent" shows three rows. */
+const RECENT_COUNT = 3
+
+/** Newest paid or still-unpaid issued invoices (drafts and voids are not money in or owed). */
+function recentInvoices(list: InvoiceSummary[]): InvoiceSummary[] {
+  const when = (inv: InvoiceSummary) => new Date(inv.status === 'PAID' && inv.paidAt ? inv.paidAt : inv.createdAt).getTime()
+  return list
+    .filter((inv) => inv.status === 'PAID' || inv.status === 'SENT' || inv.status === 'OVERDUE')
+    .sort((a, b) => when(b) - when(a))
+    .slice(0, RECENT_COUNT)
+}
+
 export function EarningsScreen({ navigation }: any) {
   const styles = useStyles()
   const { colors } = useTheme()
@@ -79,6 +92,7 @@ export function EarningsScreen({ navigation }: any) {
   const [payoutLoading, setPayoutLoading] = useState(false)
   const [payouts, setPayouts] = useState<PayoutItem[]>([])
   const [payoutsState, setPayoutsState] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
+  const [recent, setRecent] = useState<InvoiceSummary[]>([])
 
   const fetchStats = useCallback(async (p: Period) => {
     try {
@@ -111,9 +125,24 @@ export function EarningsScreen({ navigation }: any) {
     }
   }, [])
 
+  // Recent (board): GET /invoices, newest first. Hidden when it fails or there is nothing yet.
+  const fetchRecent = useCallback(async () => {
+    try {
+      const res = (await api.get('/invoices?limit=25')) as any
+      const list = res?.data?.invoices
+      setRecent(Array.isArray(list) ? recentInvoices(list) : [])
+    } catch {
+      setRecent([])
+    }
+  }, [])
+
   useEffect(() => {
     fetchStats(period)
   }, [period, fetchStats])
+
+  useEffect(() => {
+    fetchRecent()
+  }, [fetchRecent])
 
   useEffect(() => {
     if (ownerAllowed) fetchPayouts()
@@ -122,8 +151,9 @@ export function EarningsScreen({ navigation }: any) {
   const onRefresh = useCallback(() => {
     setRefreshing(true)
     fetchStats(period)
+    fetchRecent()
     if (ownerAllowed) fetchPayouts()
-  }, [period, fetchStats, ownerAllowed, fetchPayouts])
+  }, [period, fetchStats, fetchRecent, ownerAllowed, fetchPayouts])
 
   const requestPayout = useCallback(async () => {
     Alert.alert(
@@ -211,6 +241,7 @@ export function EarningsScreen({ navigation }: any) {
               )
             })}
           </View>
+          <View style={styles.baseline} testID="earnings-chart-baseline" />
           <View style={[styles.chartLabels, { gap: barGap }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {chartData.map((item, index) => {
               const labelled = !crowded || index === 0 || (index + 1) % 5 === 0
@@ -240,6 +271,44 @@ export function EarningsScreen({ navigation }: any) {
           { label: 'Pending', value: formatAUD(data?.pendingPayout ?? 0) },
         ]}
       />
+
+      {recent.length > 0 ? (
+        <View style={styles.section}>
+          <SectionLabel label="Recent" />
+          <ListGroup topDivider={false}>
+            {recent.map((inv, i) => {
+              const paid = inv.status === 'PAID'
+              const status = invoiceStatusDisplay(inv)
+              const amount = formatAUD(inv.totalCents)
+              const subtitle = paid && inv.paidAt ? `Paid ${format(new Date(inv.paidAt), 'EEE d MMM')}` : status.label
+              return (
+                <View
+                  key={inv.id}
+                  accessible
+                  accessibilityLabel={`${inv.invoiceNumber}, ${subtitle}, ${amount}`}
+                  style={[styles.recentRow, i < recent.length - 1 && styles.recentDivider]}
+                >
+                  <View style={styles.recentText}>
+                    <AppText variant="bodyStrong" numberOfLines={1}>
+                      {inv.invoiceNumber}
+                    </AppText>
+                    {paid ? (
+                      <AppText variant="label" tone="muted">
+                        {subtitle}
+                      </AppText>
+                    ) : (
+                      <StatusText label={status.label} tone={status.tone} size="sm" />
+                    )}
+                  </View>
+                  <AppText variant="bodyStrong" tone={paid ? 'default' : 'muted'} tabular>
+                    {amount}
+                  </AppText>
+                </View>
+              )
+            })}
+          </ListGroup>
+        </View>
+      ) : null}
 
       {ownerAllowed ? (
         <View style={styles.payoutAction}>
@@ -325,9 +394,9 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'flex-end',
     height: 90,
-    borderBottomWidth: 1,
-    borderBottomColor: t.colors.hairline,
   },
+  // Board: 1px hairline under the bars, drawn as its own line so empty days cannot hide it.
+  baseline: { height: 1, backgroundColor: t.colors.hairline },
   barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { width: '100%', borderRadius: 8 },
   barEmpty: { borderRadius: 1 },
@@ -335,6 +404,9 @@ const useStyles = makeStyles((t) => ({
   barLabel: { flex: 1 },
   barLabelWide: { minWidth: 18 },
   payoutAction: { gap: t.space.xs },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.m, minHeight: 60, paddingVertical: t.space.s },
+  recentDivider: { borderBottomWidth: 1, borderBottomColor: t.colors.hairline },
+  recentText: { flex: 1, minWidth: 0, gap: 1 },
   section: { gap: t.space.xs },
   errorCard: { gap: t.space.sm },
 }))

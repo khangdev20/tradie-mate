@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from 'react-native'
 import {
+  AppText,
   Banner,
+  Button,
   EmptyState,
   InboxItem,
   NavHeader,
   Screen,
   SectionLabel,
+  StatusText,
+  type TextTone,
   makeStyles,
   useTheme,
 } from '@tradiemate/ui-native'
@@ -19,7 +23,54 @@ interface Notification {
   body: string
   isRead: boolean
   createdAt: string
-  data?: Record<string, unknown>
+  data?: Record<string, unknown> | null
+}
+
+/** What a notification points at, from the ids Core puts in `data` (NotificationService.notifyTradie). */
+type NotificationTarget = { kind: 'job'; jobId: string } | { kind: 'documents' } | null
+
+const DOCUMENT_TYPES = new Set(['DOC_EXPIRING', 'DOC_EXPIRED'])
+/** Job requests: Core creates a DRAFT job from a call and asks the tradie to confirm it. */
+const JOB_REQUEST_TYPES = new Set(['CALL_JOB_CREATED'])
+const JOB_TYPES = new Set(['CALL_JOB_CREATED', 'JOB_ASSIGNED', 'JOB_REMINDER'])
+
+function idFrom(data: Record<string, unknown> | undefined, ...keys: string[]): string | null {
+  for (const key of keys) {
+    const value = data?.[key]
+    if (typeof value === 'string' && value) return value
+  }
+  return null
+}
+
+export function notificationTarget(item: { type: string; data?: Record<string, unknown> | null }): NotificationTarget {
+  const data = item.data ?? undefined
+  if (DOCUMENT_TYPES.has(item.type)) return { kind: 'documents' }
+  const jobId = idFrom(data, 'jobId', 'job_id')
+  if (jobId && JOB_TYPES.has(item.type)) return { kind: 'job', jobId }
+  return null
+}
+
+function InlineAction({ label, accessibilityLabel, tone = 'default', flush, onPress }: {
+  label: string
+  accessibilityLabel?: string
+  tone?: TextTone
+  /** First action in the row: lines up with the body text (board "Renew now") */
+  flush?: boolean
+  onPress: () => void
+}) {
+  const styles = useStyles()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.inlineAction, flush && styles.flush, pressed && styles.pressed]}
+    >
+      <AppText variant="bodySm" weight="500" tone={tone}>
+        {label}
+      </AppText>
+    </Pressable>
+  )
 }
 
 function isSameCalendarDay(a: Date, b: Date): boolean {
@@ -53,6 +104,8 @@ export function NotificationsScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [accepting, setAccepting] = useState<string | null>(null)
+  const [accepted, setAccepted] = useState<Set<string>>(() => new Set())
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -88,6 +141,75 @@ export function NotificationsScreen({ navigation }: any) {
       // Non-critical
     }
   }, [])
+
+  const openTarget = useCallback(
+    (target: NotificationTarget) => {
+      if (!target) return
+      if (target.kind === 'job') {
+        navigation.navigate('Jobs', { screen: 'JobDetail', initial: false, params: { jobId: target.jobId } })
+      } else {
+        navigation.navigate('Profile', { screen: 'Documents', initial: false })
+      }
+    },
+    [navigation],
+  )
+
+  const openItem = useCallback(
+    (item: Notification) => {
+      if (!item.isRead) markRead(item.id)
+      openTarget(notificationTarget(item))
+    },
+    [markRead, openTarget],
+  )
+
+  /** Confirms the DRAFT job Core made from a call (PATCH /jobs/:id/status → UPCOMING). */
+  const acceptJob = useCallback(
+    async (item: Notification, jobId: string) => {
+      setAccepting(item.id)
+      try {
+        const res = (await api.patch(`/jobs/${jobId}/status`, { status: 'UPCOMING' })) as any
+        if (res?.success === false) throw new Error(res?.error?.message || 'The job could not be accepted.')
+        setAccepted((prev) => new Set(prev).add(item.id))
+        if (!item.isRead) markRead(item.id)
+      } catch (err: any) {
+        Alert.alert(
+          'Could not accept job',
+          err?.code === 'INVALID_JOB_TRANSITION'
+            ? 'This job is no longer waiting to be accepted. Open it to see where it is up to.'
+            : err?.message || 'Please try again.',
+        )
+      } finally {
+        setAccepting(null)
+      }
+    },
+    [markRead],
+  )
+
+  const renderActions = (item: Notification) => {
+    const target = notificationTarget(item)
+    if (!target) return undefined
+    if (target.kind === 'documents') {
+      return <InlineAction label="Renew now" tone="warning" flush onPress={() => openItem(item)} />
+    }
+    const canAccept = JOB_REQUEST_TYPES.has(item.type)
+    return (
+      <>
+        {canAccept && accepted.has(item.id) ? (
+          <StatusText label="Accepted" tone="positive" emphasis="quiet" style={styles.accepted} />
+        ) : canAccept ? (
+          <Button
+            label="Accept"
+            accessibilityLabel="Accept job"
+            size="sm"
+            fullWidth={false}
+            loading={accepting === item.id}
+            onPress={() => acceptJob(item, target.jobId)}
+          />
+        ) : null}
+        <InlineAction label="View details" flush={!canAccept} onPress={() => openItem(item)} />
+      </>
+    )
+  }
 
   const onRefresh = useCallback(() => {
     setRefreshing(true)
@@ -142,17 +264,24 @@ export function NotificationsScreen({ navigation }: any) {
           {items.map((item, idx) => {
             const time = formatNotificationTime(item.createdAt, now)
             const a11yLabel = `${!item.isRead ? 'Unread. ' : ''}${item.title}. ${item.body} ${time}`.trim()
+            const target = notificationTarget(item)
+            const actions = renderActions(item)
             return (
               <Pressable
                 key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={a11yLabel}
-                accessibilityHint={!item.isRead ? 'Marks notification as read' : undefined}
-                onPress={() => {
-                  if (!item.isRead) {
-                    markRead(item.id)
-                  }
-                }}
+                // With inline actions the row is read as text and each action is its own
+                // button; a focusable row would hide them from screen readers.
+                accessible={!actions}
+                accessibilityRole={actions ? undefined : 'button'}
+                accessibilityLabel={actions ? undefined : a11yLabel}
+                accessibilityHint={
+                  actions
+                    ? undefined
+                    : target
+                      ? target.kind === 'job' ? 'Opens the job' : 'Opens documents'
+                      : !item.isRead ? 'Marks notification as read' : undefined
+                }
+                onPress={() => openItem(item)}
                 style={({ pressed }) => [pressed && styles.pressed]}
               >
                 <InboxItem
@@ -160,6 +289,7 @@ export function NotificationsScreen({ navigation }: any) {
                   body={item.body}
                   time={time}
                   unread={!item.isRead}
+                  actions={actions}
                   divider={idx < items.length - 1}
                 />
               </Pressable>
@@ -228,5 +358,18 @@ const useStyles = makeStyles((t) => ({
   },
   pressed: {
     opacity: 0.7,
+  },
+  // Board .b2: 44px text action with 12px side padding.
+  inlineAction: {
+    minHeight: t.size.touch,
+    justifyContent: 'center',
+    paddingHorizontal: t.space.sm,
+  },
+  flush: {
+    paddingHorizontal: 0,
+  },
+  accepted: {
+    minHeight: t.size.touch,
+    paddingHorizontal: t.space.sm,
   },
 }))

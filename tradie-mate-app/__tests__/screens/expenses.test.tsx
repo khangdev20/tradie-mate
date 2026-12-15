@@ -1,7 +1,8 @@
 import React from 'react'
 import { Alert } from 'react-native'
 import ReactTestRenderer, { act } from 'react-test-renderer'
-import { ThemeProvider } from '@tradiemate/ui-native'
+import { format, subDays } from 'date-fns'
+import { Button, ScreenFooter, ThemeProvider } from '@tradiemate/ui-native'
 import api from '../../src/services/apiService'
 import { ExpensesScreen } from '../../src/screens/expenses/ExpensesScreen'
 import { AddExpenseScreen } from '../../src/screens/expenses/AddExpenseScreen'
@@ -107,9 +108,11 @@ describe('ExpensesScreen', () => {
   })
 
   it('loads more with the next cursor', async () => {
-    mockApi.get
-      .mockImplementationOnce(() => body({ expenses: [expense()], nextCursor: 'c1' }))
-      .mockImplementationOnce(() => body({ expenses: [expense({ id: 'e2', supplier: 'Reece' })], nextCursor: null }))
+    mockApi.get.mockImplementation((url: string) =>
+      url.includes('cursor=c1')
+        ? body({ expenses: [expense({ id: 'e2', supplier: 'Reece' })], nextCursor: null })
+        : body({ expenses: [expense()], nextCursor: 'c1' }),
+    )
     const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
     await press(r, 'Load more expenses')
     expect(mockApi.get).toHaveBeenLastCalledWith('/earnings/expenses?limit=25&cursor=c1')
@@ -213,5 +216,81 @@ describe('AddExpenseScreen', () => {
     expect(mockApi.post).not.toHaveBeenCalled()
     expect(hasText(r, 'Enter the supplier.')).toBe(true)
     expect(hasText(r, 'Enter an amount above $0.')).toBe(true)
+  })
+})
+
+// ADR-0057: board re-sync (month summary, Tax report card, date order, footer).
+describe('ExpensesScreen board re-sync', () => {
+  const day = (daysAgo: number) => format(subDays(new Date(), daysAgo), 'yyyy-MM-dd')
+  const serve = (expenses: unknown[], taxReport: unknown = { from: '2025-07-01', empty: false, bas: { basGstToPayCents: 335900 } }, nextCursor: string | null = null) =>
+    mockApi.get.mockImplementation((url: string) =>
+      url.startsWith('/earnings/tax-report') ? body(taxReport) : body({ expenses, nextCursor }),
+    )
+
+  it('sorts by spend date, newest first, with the board date format', async () => {
+    serve([
+      expense({ id: 'a', supplier: 'Older', spentOn: day(3), createdAt: '2026-12-09T00:00:00.000Z' }),
+      expense({ id: 'b', supplier: 'Newer', spentOn: day(0), createdAt: '2026-12-01T00:00:00.000Z' }),
+    ])
+    const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    const all = texts(r)
+    expect(all.indexOf('Newer')).toBeLessThan(all.indexOf('Older'))
+    expect(hasText(r, format(new Date(), 'EEE d MMM'))).toBe(true)
+  })
+
+  it('shows this month so far from the loaded expenses, with the GST you can claim', async () => {
+    const lastMonth = format(subDays(new Date(new Date().getFullYear(), new Date().getMonth(), 1), 1), 'yyyy-MM-dd')
+    serve([
+      expense({ id: 'a', spentOn: format(new Date(), 'yyyy-MM-01'), amountCents: 12850, gstCents: 1168 }),
+      expense({ id: 'b', spentOn: format(new Date(), 'yyyy-MM-01'), amountCents: 7500, gstCents: 682 }),
+      expense({ id: 'c', spentOn: lastMonth, amountCents: 99900, gstCents: 9082 }),
+    ])
+    const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(hasText(r, `${format(new Date(), 'MMMM')} so far`)).toBe(true)
+    expect(hasText(r, '$203.50')).toBe(true)
+    expect(hasText(r, '$18.50 GST you can claim')).toBe(true)
+    expect(hasText(r, '3 expenses')).toBe(true)
+  })
+
+  it('hides the month summary while another page is still to load', async () => {
+    serve([expense({ spentOn: day(0) })], undefined, 'c1')
+    const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(hasText(r, 'so far')).toBe(false)
+    expect(hasText(r, 'Recent')).toBe(true)
+  })
+
+  it('gives the Tax report card a live financial-year subtitle', async () => {
+    serve([expense()])
+    const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(mockApi.get).toHaveBeenCalledWith('/earnings/tax-report?period=year')
+    expect(hasText(r, 'FY 2025-26 · GST to pay $3,359.00')).toBe(true)
+    await press(r, 'Tax report, FY 2025-26 · GST to pay $3,359.00')
+    expect(navigation.navigate).toHaveBeenCalledWith('TaxReport')
+  })
+
+  it('says refund, not a negative amount, and falls back when there is no BAS', async () => {
+    serve([expense()], { from: '2025-07-01', empty: false, bas: { basGstToPayCents: -8910 } })
+    const refund = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(hasText(refund, 'FY 2025-26 · GST refund $89.10')).toBe(true)
+    expect(hasText(refund, '-$')).toBe(false)
+
+    serve([expense()], { from: '2025-07-01', empty: true, bas: null })
+    const none = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(hasText(none, 'GST collected and GST on expenses')).toBe(true)
+  })
+
+  it('a manager makes no tax report request', async () => {
+    mockRole = 'manager'
+    serve([expense()])
+    await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    expect(mockApi.get.mock.calls.some(([url]) => String(url).startsWith('/earnings/tax-report'))).toBe(false)
+  })
+
+  it('keeps Add expense inside the footer, clear of the GST note', async () => {
+    serve([expense()])
+    const r = await render(<ExpensesScreen navigation={navigation as any} route={{} as any} />)
+    const footer = r.root.findByType(ScreenFooter)
+    expect(footer.props.divider).toBe(true)
+    expect(footer.findAllByType(Button).some((b) => b.props.label === 'Add expense')).toBe(true)
   })
 })

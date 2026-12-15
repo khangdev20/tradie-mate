@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-import { format, isPast, isToday, isTomorrow } from 'date-fns'
+import { differenceInMinutes, format, isToday, isTomorrow, startOfDay } from 'date-fns'
 import {
   AppText,
   EmptyState,
   Fab,
   IconButton,
   LargeTitle,
-  ListRow,
   SearchField,
   SectionLabel,
   SegmentedControl,
@@ -20,7 +19,8 @@ import {
 import api from '../../services/apiService'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { getLocalJobs, saveLocalJobs } from '../../offline/repositories/jobRepository'
-import { statusLabel } from '../../utils/statusLabel'
+import { jobStatusDisplay } from '../../utils/jobStatus'
+import { formatDuration } from '../../utils/when'
 
 type JobTab = 'upcoming' | 'done' | 'all'
 
@@ -32,12 +32,77 @@ const JOB_SEGMENTS: Array<{ value: JobTab; label: string }> = [
   { value: 'all', label: 'All' },
 ]
 
-function formatDuration(minutes?: number | null): string | null {
-  if (!minutes || minutes <= 0) return null
-  if (minutes < 60) return `${minutes} min`
-  const hrs = Math.floor(minutes / 60)
-  const rem = minutes % 60
-  return rem > 0 ? `${hrs} hr ${rem} min` : `${hrs} hr`
+const STATE_AND_POSTCODE = /(^|\s+)(QLD|NSW|VIC|SA|WA|TAS|NT|ACT)\b.*$/i
+const TRAILING_POSTCODE = /\s*\d{4}$/
+
+/**
+ * Suburb for a job row: the API's `suburb` when set, otherwise the part of the address
+ * after the street ("14 Cleveland St, Paddington QLD 4064" → "Paddington").
+ */
+export function jobSuburb(job: { suburb?: string | null; address?: string | null }): string | null {
+  if (job.suburb?.trim()) return job.suburb.trim()
+  const parts = (job.address ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+  // Without a comma we cannot tell the street from the suburb.
+  for (let i = parts.length - 1; i >= 1; i--) {
+    if (/^australia$/i.test(parts[i])) continue
+    const place = parts[i].replace(STATE_AND_POSTCODE, '').replace(TRAILING_POSTCODE, '').trim()
+    if (place) return place
+  }
+  return null
+}
+
+/** Jobs.dc.html / Main.dc.html row subtitle: "Paddington · Sarah K.". */
+export function jobSubtitle(job: { suburb?: string | null; address?: string | null; customerName?: string | null }): string {
+  return [jobSuburb(job), job.customerName].filter(Boolean).join(' · ')
+}
+
+/** "Today · Tue 24 Nov", "Tomorrow · Wed 25 Nov", "Thu 26 Nov". */
+export function jobDayLabel(date: Date): string {
+  const day = format(date, 'EEE d MMM')
+  if (isToday(date)) return `Today · ${day}`
+  if (isTomorrow(date)) return `Tomorrow · ${day}`
+  return day
+}
+
+const timeOf = (job: any) => (job.scheduledAt ? new Date(job.scheduledAt).getTime() : NaN)
+
+/** Scheduled jobs by time; jobs with no time go last. */
+function byTime(direction: 1 | -1) {
+  return (a: any, b: any) => {
+    const ta = timeOf(a)
+    const tb = timeOf(b)
+    if (Number.isNaN(ta) || Number.isNaN(tb)) return Number.isNaN(ta) ? (Number.isNaN(tb) ? 0 : 1) : -1
+    return (ta - tb) * direction
+  }
+}
+
+type JobSection = { key: string; title: string; data: any[] }
+
+function groupByDay(jobList: any[], keyPrefix: string): JobSection[] {
+  const sections: JobSection[] = []
+  for (const job of jobList) {
+    const time = timeOf(job)
+    const dayKey = Number.isNaN(time) ? 'none' : String(startOfDay(time).getTime())
+    const last = sections[sections.length - 1]
+    if (last && last.key === `${keyPrefix}-${dayKey}`) {
+      last.data.push(job)
+    } else {
+      sections.push({
+        key: `${keyPrefix}-${dayKey}`,
+        title: Number.isNaN(time) ? 'No date' : jobDayLabel(new Date(time)),
+        data: [job],
+      })
+    }
+  }
+  return sections
+}
+
+/** "Next, in 40 min" for a job later today; "Next" otherwise. */
+function nextHint(job: any, now: Date): string {
+  const time = new Date(job.scheduledAt)
+  if (!isToday(time)) return 'Next'
+  const minutes = differenceInMinutes(time, now)
+  return minutes >= 1 ? `Next, in ${formatDuration(minutes)}` : 'Next, now'
 }
 
 export function JobListScreen({ navigation }: any) {
@@ -95,70 +160,105 @@ export function JobListScreen({ navigation }: any) {
   const isJobUnsynced = (jobId: string) =>
     queue.some((item) => item.action === 'UPDATE_STATUS' && item.payload.jobId === jobId)
 
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case 'COMPLETED':
-      case 'IN_PROGRESS':
-        return 'positive'
-      case 'COMMUTING':
-        return 'neutral'
-      case 'UPCOMING':
-      case 'PENDING':
-        return 'warning'
-      case 'CANCELLED':
-        return 'danger'
-      default:
-        return 'neutral'
-    }
-  }
-
-  const filteredJobs = jobs.filter((job) => {
-    const isDone = DONE_STATUSES.has(job.status)
-    const matchesTab = tab === 'all' || (tab === 'done' ? isDone : !isDone)
-    const q = search.trim().toLowerCase()
-    const matchesSearch =
+  const q = search.trim().toLowerCase()
+  const matching = jobs.filter(
+    (job) =>
       !q ||
       job.title?.toLowerCase().includes(q) ||
       job.customerName?.toLowerCase().includes(q) ||
-      job.address?.toLowerCase().includes(q)
-    return matchesTab && matchesSearch
-  })
+      job.address?.toLowerCase().includes(q),
+  )
+  // Work still to do runs soonest first; finished work runs newest first (Jobs.dc.html).
+  const toDo = matching.filter((job) => !DONE_STATUSES.has(job.status)).sort(byTime(1))
+  const done = matching.filter((job) => DONE_STATUSES.has(job.status)).sort(byTime(-1))
 
-  const firstUpcomingId =
+  const now = new Date()
+  const nextJob =
+    tab === 'upcoming' ? toDo.find((job) => timeOf(job) >= now.getTime()) : undefined
+
+  const jobSections =
     tab === 'upcoming'
-      ? filteredJobs.find((j) => !DONE_STATUSES.has(j.status))?.id
-      : undefined
+      ? groupByDay(toDo, 'todo')
+      : tab === 'done'
+        ? groupByDay(done, 'done')
+        : [...groupByDay(toDo, 'todo'), ...groupByDay(done, 'done')]
 
-  const groupJobs = (jobList: any[]) => {
-    const groups: { [key: string]: any[] } = {
-      Today: [],
-      Tomorrow: [],
-      Upcoming: [],
-      Earlier: [],
-    }
+  const renderRow = (job: any, divider: boolean) => {
+    const unsynced = isJobUnsynced(job.id)
+    const scheduled = job.scheduledAt ? new Date(job.scheduledAt) : null
+    const isNext = job.id === nextJob?.id
+    const duration = job.estimatedDurationMin > 0 ? formatDuration(job.estimatedDurationMin) : null
+    const hint = isNext ? nextHint(job, now) : null
+    const subtitle = jobSubtitle(job)
+    const status = jobStatusDisplay(job.status)
+    const spoken = [
+      job.title,
+      scheduled ? format(scheduled, 'h:mm a') : null,
+      hint ?? duration,
+      subtitle,
+      status.label,
+      unsynced ? 'waiting to sync' : null,
+    ]
+      .filter(Boolean)
+      .join(', ')
 
-    jobList.forEach((job) => {
-      const scheduledDate = new Date(job.scheduledAt)
-      if (isToday(scheduledDate)) {
-        groups.Today.push(job)
-      } else if (isTomorrow(scheduledDate)) {
-        groups.Tomorrow.push(job)
-      } else if (isPast(scheduledDate)) {
-        groups.Earlier.push(job)
-      } else {
-        groups.Upcoming.push(job)
-      }
-    })
-
-    return [
-      { title: 'Today', data: groups.Today },
-      { title: 'Tomorrow', data: groups.Tomorrow },
-      { title: 'Upcoming', data: groups.Upcoming },
-      { title: 'Earlier', data: groups.Earlier },
-    ].filter((g) => g.data.length > 0)
+    return (
+      <Pressable
+        key={job.id}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        onPress={() => navigation.navigate('JobDetail', { jobId: job.id })}
+        style={({ pressed }) => [
+          styles.row,
+          divider && styles.rowDivider,
+          isNext && styles.nextRow,
+          pressed && styles.pressed,
+        ]}
+      >
+        {isNext ? <View style={styles.nextBar} /> : null}
+        <View style={styles.timeColumn}>
+          {scheduled ? (
+            <View style={styles.timeRow}>
+              <AppText variant="navTitle">
+                {format(scheduled, 'h:mm')}
+              </AppText>
+              <AppText variant="micro" tone="muted">
+                {format(scheduled, 'a').toLowerCase()}
+              </AppText>
+            </View>
+          ) : null}
+          {hint ? (
+            <AppText variant="micro" weight="600" tone="accent" style={styles.timeNote}>
+              {hint}
+            </AppText>
+          ) : duration ? (
+            <AppText variant="caption" tone="muted" style={styles.timeNote}>
+              {duration}
+            </AppText>
+          ) : null}
+          {unsynced ? (
+            <MaterialCommunityIcons
+              name="alert-circle"
+              size={14}
+              color={colors.warnText}
+              style={styles.unsyncedDot}
+            />
+          ) : null}
+        </View>
+        <View style={styles.rowText}>
+          <AppText variant="bodyStrong" numberOfLines={1}>
+            {job.title}
+          </AppText>
+          {subtitle ? (
+            <AppText variant="label" tone="muted" numberOfLines={1} style={styles.subtitle}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+        <StatusText label={status.label} tone={status.tone} emphasis={status.emphasis} size="sm" />
+      </Pressable>
+    )
   }
-
-  const jobSections = groupJobs(filteredJobs)
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -220,67 +320,18 @@ export function JobListScreen({ navigation }: any) {
       ) : (
         <FlatList
           data={jobSections}
-          keyExtractor={(item) => item.title}
+          keyExtractor={(item) => item.key}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
           }
           renderItem={({ item: section }) => (
-            <View style={styles.sectionContainer}>
-              <SectionLabel label={section.title} style={styles.sectionLabel} />
-              {section.data.map((job, i) => {
-                const unsynced = isJobUnsynced(job.id)
-                const scheduled = new Date(job.scheduledAt)
-                const isNext = job.id === firstUpcomingId
-                const duration = formatDuration(job.estimatedDurationMin)
-                return (
-                  <View key={job.id} style={isNext ? styles.nextRowWrap : undefined}>
-                    {isNext ? <View style={styles.nextBar} /> : null}
-                    <ListRow
-                      size="lg"
-                      divider={i < section.data.length - 1}
-                      leading={
-                        <View style={styles.jobTimeContainer}>
-                          <View style={styles.timeRow}>
-                            <AppText variant="navTitle" tabular>
-                              {format(scheduled, 'h:mm')}
-                            </AppText>
-                            <AppText variant="micro" tone="muted">
-                              {format(scheduled, 'a').toLowerCase()}
-                            </AppText>
-                          </View>
-                          {isNext ? (
-                            <AppText variant="micro" tone="accent">
-                              Next
-                            </AppText>
-                          ) : duration ? (
-                            <AppText variant="caption" tone="muted">
-                              {duration}
-                            </AppText>
-                          ) : null}
-                          {unsynced ? (
-                            <MaterialCommunityIcons
-                              name="alert-circle"
-                              size={14}
-                              color={colors.warnText}
-                              style={styles.unsyncedDot}
-                            />
-                          ) : null}
-                        </View>
-                      }
-                      title={job.title}
-                      subtitle={`${job.customerName || 'Customer'} · ${job.address}`}
-                      trailing={
-                        <StatusText
-                          label={statusLabel(job.status)}
-                          tone={getStatusTone(job.status)}
-                          size="sm"
-                        />
-                      }
-                      onPress={() => navigation.navigate('JobDetail', { jobId: job.id })}
-                    />
-                  </View>
-                )
-              })}
+            <View>
+              <SectionLabel
+                label={section.title}
+                meta={`${section.data.length} ${section.data.length === 1 ? 'job' : 'jobs'}`}
+                style={styles.dayHead}
+              />
+              {section.data.map((job, i) => renderRow(job, i > 0))}
             </View>
           )}
           contentContainerStyle={styles.listContent}
@@ -311,7 +362,7 @@ const useStyles = makeStyles((t) => ({
   segmentWrap: {
     paddingHorizontal: t.size.screenPadding,
     marginTop: t.space.m,
-    marginBottom: t.space.s,
+    marginBottom: t.space.xs,
   },
   loaderContainer: {
     flex: 1,
@@ -322,13 +373,23 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.size.screenPadding,
     paddingBottom: t.size.fab + t.space.xxl,
   },
-  sectionContainer: {
-    marginTop: t.space.m,
+  // Jobs.dc.html .dayhead: 20px above, 4px below.
+  dayHead: {
+    paddingTop: t.space.ml,
+    paddingBottom: t.space.xs,
   },
-  sectionLabel: {
-    marginBottom: t.space.xs,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: t.size.rowLg,
+    paddingVertical: t.space.sm,
   },
-  nextRowWrap: {
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: t.colors.hairline,
+  },
+  nextRow: {
     position: 'relative',
     paddingLeft: t.space.sm,
   },
@@ -341,16 +402,28 @@ const useStyles = makeStyles((t) => ({
     borderRadius: 2,
     backgroundColor: t.colors.accent,
   },
-  jobTimeContainer: {
+  timeColumn: {
     width: 72,
-    gap: 2,
   },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 3,
   },
+  timeNote: {
+    marginTop: 3,
+  },
+  rowText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  subtitle: {
+    marginTop: 1,
+  },
   unsyncedDot: {
     marginTop: 2,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 }))

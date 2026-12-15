@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactTestRenderer, { act } from 'react-test-renderer'
-import { ThemeProvider } from '@tradiemate/ui-native'
+import { Card, ThemeProvider } from '@tradiemate/ui-native'
 import api from '../../src/services/apiService'
 import { TaxReportScreen } from '../../src/screens/expenses/TaxReportScreen'
 
@@ -132,6 +132,26 @@ describe('TaxReportScreen', () => {
     const r = await render(<TaxReportScreen navigation={navigation as any} route={{} as any} />)
     expect(mockApi.get).not.toHaveBeenCalled()
     expect(hasText(r, 'Connect to see your tax report')).toBe(true)
+  })
+
+  it('shows a negative BAS figure as a refund, never "GST to pay -$"', async () => {
+    mockApi.get.mockImplementation(() =>
+      body(report({ bas: { salesInclGstCents: 0, gstCollectedCents: 0, gstOnExpensesCents: 8910, basGstToPayCents: -8910 } })),
+    )
+    const r = await render(<TaxReportScreen navigation={navigation as any} route={{} as any} />)
+    expect(hasText(r, 'GST refund (BAS estimate)')).toBe(true)
+    expect(hasText(r, 'GST to pay')).toBe(false)
+    expect(hasText(r, '-$')).toBe(false)
+    expect(texts(r).filter((t) => t === '$89.10')).toHaveLength(2)
+  })
+
+  it('lays the BAS rows out flat under a section heading (no bordered card)', async () => {
+    mockApi.get.mockImplementation(() => body(report()))
+    const r = await render(<TaxReportScreen navigation={navigation as any} route={{} as any} />)
+    expect(r.root.findAllByType(Card)).toHaveLength(0)
+    const headers = r.root.findAll((n) => String(n.type) === 'Text' && n.props.accessibilityRole === 'header').map((n) => collectText(n.props.children))
+    expect(headers).toEqual(expect.arrayContaining(['Tax report', 'GST for your BAS', 'Not included']))
+    expect(hasText(r, 'This quarter')).toBe(true)
   })
 
   it('a manager is told only the owner can see it, without a request', async () => {

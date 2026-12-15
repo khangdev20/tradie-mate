@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Alert, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '../../app/navigation/types'
@@ -9,7 +10,6 @@ import {
   Card,
   Icon,
   IconButton,
-  LargeTitle,
   ListGroup,
   ListRow,
   Screen,
@@ -29,8 +29,71 @@ import {
   type ReadinessItem,
   type TradeDocumentPayload,
 } from '../../utils/readiness'
+import { accountAbnSample, accountContactSample, customersOnAppSample } from '../../sample/money'
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'ProfileMain' | 'Account'>
+
+/** Board distance from the top of the screen to the title block (matches ui-native LargeTitle). */
+const BOARD_TOP = 52
+
+/**
+ * Account.dc.html info row: small muted label, 16/500 value, optional muted line under it.
+ * Tappable rows get the button role and speak label and value together.
+ */
+function InfoRow({
+  label,
+  value,
+  caption,
+  onPress,
+  accessibilityHint,
+  divider = true,
+}: {
+  label: string
+  value: string
+  caption?: string
+  onPress?: () => void
+  accessibilityHint?: string
+  divider?: boolean
+}) {
+  const styles = useStyles()
+  const { colors } = useTheme()
+  const spoken = [label, value, caption].filter(Boolean).join(', ')
+  const body = (
+    <>
+      <View style={styles.infoText}>
+        <AppText variant="label" tone="muted">
+          {label}
+        </AppText>
+        <AppText variant="bodyStrong">{value}</AppText>
+        {caption ? (
+          <AppText variant="label" tone="muted">
+            {caption}
+          </AppText>
+        ) : null}
+      </View>
+      {onPress ? <Icon name="chevronRight" size={20} color={colors.textMuted} /> : null}
+    </>
+  )
+  const rowStyle = [styles.infoRow, divider && styles.infoDivider]
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        accessibilityHint={accessibilityHint}
+        onPress={onPress}
+        style={({ pressed }) => [...rowStyle, pressed && styles.pressed]}
+      >
+        {body}
+      </Pressable>
+    )
+  }
+  return (
+    <View accessible accessibilityLabel={spoken} style={rowStyle}>
+      {body}
+    </View>
+  )
+}
 
 const TILES: { label: string; icon: IconName; route: 'Documents' | 'Earnings' | 'Expenses' | 'Settings' }[] = [
   { label: 'Documents', icon: 'document', route: 'Documents' },
@@ -43,6 +106,9 @@ export function AccountScreen({ navigation, route }: Props) {
   const { t } = useTranslation('common')
   const styles = useStyles()
   const { colors, space, size } = useTheme()
+  const insets = useSafeAreaInsets()
+  // Same top offset LargeTitle uses: the board's 52 pt, minus the inset Screen already adds.
+  const titleTop = Math.max(0, BOARD_TOP - insets.top - 8)
   const { width, fontScale } = useWindowDimensions()
   const twoColumns = width < 2 * size.screenPadding + 4 * 78 + 3 * space.s || fontScale > 1.15
 
@@ -167,10 +233,22 @@ export function AccountScreen({ navigation, route }: Props) {
   const businessName =
     profileContext?.activeProfile.orgName || onboarding?.tradie?.business_name || 'Your business'
   const hasMultipleProfiles = (profileContext?.profiles?.length ?? 0) > 1
+  // "· N on the app" has no API yet: dev builds only (src/sample/money.ts), never more than the total.
+  const onApp =
+    customerCount !== null && customersOnAppSample !== undefined
+      ? Math.min(customersOnAppSample, customerCount)
+      : undefined
   const customersSubtitle =
     customerCount !== null
-      ? `${customerCount} ${customerCount === 1 ? 'customer' : 'customers'}`
+      ? `${customerCount} ${customerCount === 1 ? 'customer' : 'customers'}${
+          onApp !== undefined ? ` · ${onApp} on the app` : ''
+        }`
       : 'Manage your customers'
+  const contact = accountContactSample
+  const businessCaption =
+    [accountAbnSample ? `ABN ${accountAbnSample}` : null, hasMultipleProfiles ? 'Tap to switch' : null]
+      .filter(Boolean)
+      .join(' · ') || undefined
   const planLabel = subscription?.planCode
     ? subscription.planCode
         .split(/[_\s-]+/)
@@ -198,26 +276,31 @@ export function AccountScreen({ navigation, route }: Props) {
         <IconButton icon="chevronLeft" accessibilityLabel="Back" onPress={navigation.goBack} />
       ) : null}
 
-      <View style={styles.headerBlock}>
-        <LargeTitle title={displayName} right={<Avatar name={displayName} size={64} />} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={readinessSummary}
-          accessibilityHint="Opens the readiness checklist"
-          onPress={() => navigation.navigate('Readiness')}
-          style={({ pressed }) => [styles.readinessRow, pressed && styles.pressed]}
-        >
-          <StatusDot tone={readinessTone} />
-          <AppText
-            variant="bodySm"
-            weight="500"
-            tone={readinessTone === 'danger' ? 'danger' : readinessTone === 'warning' ? 'warning' : 'accent'}
-            style={styles.readinessText}
-          >
-            {readinessSummary}
+      <View style={[styles.headerBlock, { paddingTop: titleTop }]}>
+        <View style={styles.headerText}>
+          <AppText variant="title" accessibilityRole="header">
+            {displayName}
           </AppText>
-          <Icon name="chevronRight" size={18} color={colors.textSubtle} />
-        </Pressable>
+          {/* Board: the readiness line sits right under the name, coloured by its worst item. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={readinessSummary}
+            accessibilityHint="Opens the readiness checklist"
+            onPress={() => navigation.navigate('Readiness')}
+            style={({ pressed }) => [styles.readinessRow, pressed && styles.pressed]}
+          >
+            <StatusDot tone={readinessTone} />
+            <AppText
+              variant="bodySm"
+              weight="500"
+              tone={readinessTone === 'danger' ? 'danger' : readinessTone === 'warning' ? 'warning' : 'accent'}
+              style={styles.readinessText}
+            >
+              {readinessSummary}
+            </AppText>
+          </Pressable>
+        </View>
+        <Avatar name={displayName} size={64} />
       </View>
 
       <View style={styles.tiles}>
@@ -242,10 +325,9 @@ export function AccountScreen({ navigation, route }: Props) {
           Account info
         </AppText>
         <ListGroup>
-          <ListRow
-            title="Customers"
-            subtitle={customersSubtitle}
-            chevron
+          <InfoRow
+            label="Customers"
+            value={customersSubtitle}
             onPress={() => navigation.navigate('Customers')}
           />
           <ListRow
@@ -266,10 +348,14 @@ export function AccountScreen({ navigation, route }: Props) {
             chevron
             onPress={() => navigation.navigate('Website')}
           />
-          <ListRow
-            title="Business"
-            subtitle={hasMultipleProfiles ? `${businessName} · Tap to switch` : businessName}
-            chevron={hasMultipleProfiles}
+          {contact ? (
+            <InfoRow label="Contact" value={contact.phone} caption={contact.email} />
+          ) : null}
+          <InfoRow
+            label="Business"
+            value={businessName}
+            caption={businessCaption}
+            accessibilityHint={hasMultipleProfiles ? 'Switch business profile' : undefined}
             onPress={hasMultipleProfiles ? handleSwitchProfile : undefined}
           />
           <ListRow
@@ -333,13 +419,21 @@ const useStyles = makeStyles((t) => ({
     paddingBottom: t.space.xxl,
   },
   headerBlock: {
-    gap: t.space.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space.m,
   },
+  headerText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // Board: margin -6 / padding 10 keeps a 44 pt target without pushing the tiles down.
   readinessRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.space.s,
+    gap: 6,
     minHeight: t.size.touch,
+    marginVertical: -6,
   },
   readinessText: {
     flex: 1,
@@ -361,6 +455,21 @@ const useStyles = makeStyles((t) => ({
   },
   half: {
     flexBasis: '46%',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space.sm,
+    minHeight: 60,
+    paddingVertical: t.space.s,
+  },
+  infoDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: t.colors.hairline,
+  },
+  infoText: {
+    flex: 1,
+    minWidth: 0,
   },
   info: {
     gap: t.space.xs,

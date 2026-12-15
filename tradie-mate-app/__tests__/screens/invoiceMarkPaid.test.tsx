@@ -165,7 +165,7 @@ describe('Invoice detail: Mark as paid', () => {
       await confirmButtons(alert).buttons.find((b) => b.text === 'Mark as paid').onPress()
     })
     expect(alert).toHaveBeenLastCalledWith('Couldn’t mark as paid', 'Resolve the card payment before recording a manual payment.')
-    expect(hasText(r, 'Sent')).toBe(true)
+    expect(hasText(r, 'Awaiting payment')).toBe(true)
   })
 
   it('is disabled offline with a reason', async () => {

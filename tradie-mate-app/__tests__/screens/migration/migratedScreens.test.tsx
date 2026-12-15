@@ -153,8 +153,8 @@ describe('migrated screens render in light and dark', () => {
         const r = await render(
           <ThemeProvider scheme={scheme}><DashboardScreen navigation={navigation} /></ThemeProvider>,
         )
-        expect(hasText(r, 'Next Up')).toBe(true)
-        expect(hasText(r, 'Later Today')).toBe(true)
+        expect(hasText(r, 'Next job')).toBe(true)
+        expect(hasText(r, 'Later today')).toBe(true)
       })
 
       it('JobList', async () => {
@@ -179,8 +179,8 @@ describe('migrated screens render in light and dark', () => {
         const r = await render(
           <ThemeProvider scheme={scheme}><NewJobScreen navigation={navigation} /></ThemeProvider>,
         )
-        expect(hasText(r, 'New Job')).toBe(true)
-        expect(hasText(r, 'Schedule Job')).toBe(true)
+        expect(hasText(r, 'New job')).toBe(true)
+        expect(hasText(r, 'Save job')).toBe(true)
       })
 
       it('InvoiceList', async () => {
@@ -195,8 +195,8 @@ describe('migrated screens render in light and dark', () => {
         const r = await render(
           <ThemeProvider scheme={scheme}><InvoiceScreen route={{ params: {} }} navigation={navigation} /></ThemeProvider>,
         )
-        expect(hasText(r, 'Invoice Builder')).toBe(true)
-        expect(hasText(r, 'Generate Invoice')).toBe(true)
+        expect(hasText(r, 'Invoice')).toBe(true)
+        expect(hasText(r, 'Create invoice')).toBe(true)
       })
 
       it('DocumentUpload', async () => {

@@ -5,13 +5,17 @@ import { format, parseISO } from 'date-fns'
 import {
   AppText,
   Button,
+  Card,
   EmptyState,
-  ListGroup,
+  HeroValue,
+  Icon,
   ListRow,
   NavHeader,
   Screen,
+  ScreenFooter,
   SectionLabel,
   makeStyles,
+  useTheme,
 } from '@tradiemate/ui-native'
 import type { ProfileStackParamList } from '../../app/navigation/types'
 import api from '../../services/apiService'
@@ -32,15 +36,45 @@ export type Expense = {
   updatedAt: string
 }
 
+type YearReport = {
+  from: string
+  empty: boolean
+  bas: { basGstToPayCents: number } | null
+}
+
 const PAGE = 25
+const TAX_ROW_FALLBACK = 'GST collected and GST on expenses'
 
 const expenseName = (e: Expense) => `${e.supplier}, ${formatAUD(e.amountCents)}`
+
+/** Newest spend first (board), then newest entry for the same day. */
+const byDateDesc = (a: Expense, b: Expense) =>
+  b.spentOn.localeCompare(a.spentOn) || b.createdAt.localeCompare(a.createdAt)
+
+/** "Tue 24 Nov" (board); the year is added only when it is not this year. */
+function formatSpentOn(spentOn: string, now: Date) {
+  const day = parseISO(spentOn)
+  return format(day, day.getFullYear() === now.getFullYear() ? 'EEE d MMM' : 'EEE d MMM yyyy')
+}
+
+/** "FY 2025-26 · GST to pay $3,359.00" from the financial-year BAS estimate; undefined when there is none. */
+export function taxRowSubtitle(report: YearReport | null | undefined): string | undefined {
+  if (!report || report.empty || !report.bas || typeof report.from !== 'string') return undefined
+  const start = Number(report.from.slice(0, 4))
+  if (!Number.isFinite(start)) return undefined
+  const fy = `FY ${start}-${String(start + 1).slice(2)}`
+  const cents = report.bas.basGstToPayCents
+  return cents < 0 ? `${fy} · GST refund ${formatAUD(-cents)}` : `${fy} · GST to pay ${formatAUD(cents)}`
+}
 
 /** Expenses from Core (ADR-0047 / ADR-0050). Owner and manager only; no cached or invented amounts. */
 export function ExpensesScreen({ navigation }: Props) {
   const styles = useStyles()
+  const { colors } = useTheme()
   const role = useActiveRole()
   const canKeepBooks = role !== 'tradie'
+  const canSeeTax = role === 'owner' || role === null
+  const [taxSubtitle, setTaxSubtitle] = useState<string>()
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -59,9 +93,24 @@ export function ExpensesScreen({ navigation }: Props) {
     }
   }, [])
 
+  // Tax report row subtitle: this financial year's BAS estimate (owner only). Quiet on failure:
+  // the row keeps its plain subtitle and the report itself shows any error.
+  const loadTaxSubtitle = useCallback(async () => {
+    try {
+      const res = (await api.get('/earnings/tax-report?period=year')) as any
+      setTaxSubtitle(taxRowSubtitle(res?.data))
+    } catch {
+      setTaxSubtitle(undefined)
+    }
+  }, [])
+
   useEffect(() => {
     if (canKeepBooks) load()
   }, [canKeepBooks, load])
+
+  useEffect(() => {
+    if (canSeeTax) loadTaxSubtitle()
+  }, [canSeeTax, loadTaxSubtitle])
 
   // Coming back from Add expense: read the list again (the first focus is the mount above).
   useEffect(
@@ -72,8 +121,9 @@ export function ExpensesScreen({ navigation }: Props) {
           return
         }
         if (canKeepBooks) load()
+        if (canSeeTax) loadTaxSubtitle()
       }),
-    [navigation, canKeepBooks, load],
+    [navigation, canKeepBooks, canSeeTax, load, loadTaxSubtitle],
   )
 
   const loadMore = async () => {
@@ -110,7 +160,7 @@ export function ExpensesScreen({ navigation }: Props) {
     ])
   }
 
-  const header = <NavHeader title="Expenses" onLeadingPress={navigation.goBack} />
+  const header = <NavHeader title="Expenses" leadingLabel="Back to Account" onLeadingPress={navigation.goBack} />
 
   if (!canKeepBooks) {
     return (
@@ -124,24 +174,57 @@ export function ExpensesScreen({ navigation }: Props) {
     )
   }
 
+  const now = new Date()
+  const sorted = [...expenses].sort(byDateDesc)
+  // The month summary only counts what is loaded (ADR-0051 Slice 1), so it shows once the whole
+  // list is in: with another page to load the total could be short.
+  const complete = state === 'ready' && nextCursor === null
+  const monthKey = format(now, 'yyyy-MM')
+  const thisMonth = expenses.filter((expense) => expense.spentOn.startsWith(monthKey))
+  const monthTotal = thisMonth.reduce((sum, expense) => sum + expense.amountCents, 0)
+  const monthGst = thisMonth.reduce((sum, expense) => sum + expense.gstCents, 0)
+  const taxSubtitleText = taxSubtitle ?? TAX_ROW_FALLBACK
+  const countLabel = complete ? `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'}` : 'Recent'
+
   return (
     <Screen
+      scroll
       contentStyle={styles.content}
       header={header}
       footer={
-        <Button label="Add expense" size="lg" fullWidth icon="plus" onPress={() => navigation.navigate('AddExpense')} />
+        <ScreenFooter divider>
+          <Button label="Add expense" size="lg" fullWidth icon="plus" onPress={() => navigation.navigate('AddExpense')} />
+        </ScreenFooter>
       }
     >
-      {role === 'owner' || role === null ? (
-        <ListGroup>
-          <ListRow
-            title="Tax report"
-            subtitle="GST collected and GST on expenses"
-            chevron
-            onPress={() => navigation.navigate('TaxReport')}
-            accessibilityHint="Opens the BAS estimate"
-          />
-        </ListGroup>
+      {complete && expenses.length > 0 ? (
+        <HeroValue
+          label={`${format(now, 'MMMM')} so far`}
+          value={formatAUD(monthTotal)}
+          delta={monthGst > 0 ? `${formatAUD(monthGst)} GST you can claim` : undefined}
+          deltaTone="accent"
+        />
+      ) : null}
+
+      {canSeeTax ? (
+        <Card
+          tone="fill"
+          padding="sm"
+          style={styles.taxRow}
+          onPress={() => navigation.navigate('TaxReport')}
+          accessibilityLabel={`Tax report, ${taxSubtitleText}`}
+          accessibilityHint="Opens the BAS estimate"
+        >
+          <View style={styles.taxText}>
+            <AppText variant="bodySm" weight="600">
+              Tax report
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              {taxSubtitleText}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textSubtle} />
+        </Card>
       ) : null}
 
       {state === 'loading' ? (
@@ -164,35 +247,38 @@ export function ExpensesScreen({ navigation }: Props) {
         />
       ) : (
         <View>
-          <SectionLabel label="Recent" />
-          <ListGroup>
-            {expenses.map((expense) => (
+          <SectionLabel label={countLabel} />
+          <View>
+            {sorted.map((expense, index) => (
               <ListRow
                 key={expense.id}
                 title={expense.supplier}
-                subtitle={[
-                  format(parseISO(expense.spentOn), 'd MMM yyyy'),
-                  expense.gstCents > 0 ? `GST ${formatAUD(expense.gstCents)}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                subtitle={formatSpentOn(expense.spentOn, now)}
+                divider={index < sorted.length - 1}
+                style={styles.row}
                 trailing={
                   <View style={styles.trailing}>
-                    <AppText variant="bodyStrong" tabular>
+                    <AppText variant="bodyStrong" weight="600" tabular>
                       {formatAUD(expense.amountCents)}
                     </AppText>
+                    {expense.gstCents > 0 ? (
+                      <AppText variant="caption" tone="muted" tabular>
+                        {`GST ${formatAUD(expense.gstCents)}`}
+                      </AppText>
+                    ) : null}
                     <Button
                       label="Delete"
                       variant="text"
                       size="sm"
                       accessibilityLabel={`Delete expense from ${expenseName(expense)}`}
                       onPress={() => confirmDelete(expense)}
+                      style={styles.delete}
                     />
                   </View>
                 }
               />
             ))}
-          </ListGroup>
+          </View>
           {nextCursor ? (
             <Button
               label="Load more"
@@ -214,9 +300,21 @@ export function ExpensesScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((t) => ({
-  content: { paddingVertical: t.space.ml, gap: t.space.m },
+  content: { paddingTop: t.space.ml, paddingBottom: t.space.ml, gap: t.space.m },
   centered: { paddingVertical: t.space.xxl, alignItems: 'center' },
+  taxRow: {
+    borderRadius: t.radius.control,
+    minHeight: t.size.row,
+    paddingHorizontal: t.space.m,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.space.sm,
+  },
+  taxText: { flex: 1, minWidth: 0 },
+  row: { minHeight: 84 },
   trailing: { alignItems: 'flex-end' },
+  delete: { alignSelf: 'flex-end' },
   more: { marginTop: t.space.m },
-  note: { marginTop: t.space.m, textAlign: 'center' },
+  note: { marginTop: t.space.m },
 }))
